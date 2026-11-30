@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-30",
+  "scope": "Static audit of all 11 B1 catalog JSON files and recheck inventory; no runtime/browser test or level migration",
+  "catalog": 3659,
+  "independent": 2653,
+  "aliases": 1006,
+  "duplicate_ids": 0,
+  "inventory_duplicate_ids": 0,
+  "missing_required_fields_excluding_intentionally_nullable_level": [],
+  "inventory_mismatches": [],
+  "internal_alias_cycles": [],
+  "external_alias_targets_not_validated": 981,
+  "inventory_counts": {
+    "catalog": 3659,
+    "aliases": 1006,
+    "independent": 2653,
+    "fresh_recheck": 2539,
+    "meaning_pending": 0,
+    "existing_confirmed": 114,
+    "cefr_scope_pending": 0,
+    "both_pending": 0,
+    "pending": 0
+  },
+  "evidence_scopes": {
+    "sense": 2081,
+    "attested_at_a2": 156,
+    "headword_or_attested_sense": 15,
+    "attested_at_a1": 86,
+    "context": 212,
+    "regional_equivalent": 17,
+    "regional_or_contextual_equivalent": 18,
+    "grammatical_context": 26,
+    "regional_variant": 7,
+    "attested_context": 31,
+    "dictionary_extension": 4
+  },
+  "independent_runtime_levels": {
+    "B1": 2653
+  },
+  "completed_fixes": {
+    "page102": 18,
+    "page89_dictionary_flags": 27,
+    "missing_grammar_hints": 3
+  },
+  "remaining": [
+    "Validate external alias targets against the actual runtime A1/A2/base dictionary.",
+    "Reconcile lower-level attestation and ambiguous scope against runtime level display policy; preserve IDs and learning progress.",
+    "Run build, browser and progress migration tests on test deployment before production."
+  ],
+  "ci_status": {
+    "statuses": []
+  }
+}

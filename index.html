@@ -354,14 +354,30 @@ function grammarSupportHtml(w) {
     }).filter(w=>w.de);
   }
 
-  function verifiedB1Level(card) {
+  // The latest sense-level review supersedes the original B1 catalog classification.
+  // Empty level means no strict exam-list level is supported; IDs are never changed.
+  function reviewedCatalogLevel(card) {
     const evidence = card.source_evidence;
-    const source = evidence?.level;
-    return card.level === 'B1' && source?.scope === 'sense' &&
-      Number.isInteger(source.page) && source.page > 0 &&
-      source.url === 'https://www.goethe.de/pro/relaunch/prf/mao/Goethe-Zertifikat_B1_Wortliste.pdf' &&
-      evidence.independent_meaning_checked === true &&
-      evidence.meaning_review !== 'merged_source_status_requires_confirmation';
+    const original = evidence?.level;
+    const recheck = evidence?.recheck_2026_11_28;
+    if (card.combined_into || evidence?.independent_meaning_checked !== true ||
+        evidence.meaning_review === 'merged_source_status_requires_confirmation') return '';
+    const scope = recheck ? recheck.scope : original?.scope;
+    const url = recheck ? recheck.goethe_url : original?.url;
+    const page = recheck ? recheck.goethe_printed_page : original?.page;
+    const b1Sources = ['https://www.goethe.de/pro/relaunch/prf/mao/Goethe-Zertifikat_B1_Wortliste.pdf',
+      'https://www.goethe.de/pro/relaunch/prf/de/Goethe-Zertifikat_B1_Wortliste.pdf'];
+    if (!b1Sources.includes(url) || !Number.isInteger(page) || page <= 0) return '';
+    if (scope === 'sense') return 'B1';
+    const lowerSource = {
+      attested_at_a1:'https://www.goethe.de/pro/relaunch/prf/de/A1_SD1_Wortliste_02.pdf',
+      attested_at_a2:'https://www.goethe.de/pro/relaunch/prf/de/Goethe-Zertifikat_A2_Wortliste.pdf'
+    }[scope];
+    if (lowerSource && Array.isArray(recheck?.lower_level_sources) &&
+        recheck.lower_level_sources.includes(lowerSource) && recheck.lower_level_check?.trim()) {
+      return scope === 'attested_at_a1' ? 'A1' : 'A2';
+    }
+    return '';
   }
 
   function refreshCatalog() {
@@ -380,12 +396,15 @@ function grammarSupportHtml(w) {
         usageSearch:variants.map(v => `${v.de} ${v.translations_ru.join(' ')}`).join(' ')} : card;
     };
     const confirmedCards = [...reviewed, ...a2Cards].map(withVariants);
-    const b1Cards = b1Reviewed.map(entry => withVariants({
+    const b1Cards = b1Reviewed.map(entry => {
+      const level = reviewedCatalogLevel(entry);
+      return withVariants({
       ...entry, part:reviewedParts[entry.part] || entry.part,
       ru:entry.translations_ru.join('; '), uk:'', official:true, b1Reviewed:true,
-      level_verified:verifiedB1Level(entry),
+      level, level_verified:Boolean(level),
       dictionary_duplicate:Boolean(entry.combined_into)
-    }));
+      });
+    });
     const ids = new Set([...confirmedCards, ...b1Cards].map(w => w.id));
     const key = w => `${fold(w.de)}|${w.part}`;
     const current = new Map();

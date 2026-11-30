@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-30",
+  "source_branch": "fix/b1-cefr-evidence-audit",
+  "scope": "Static referential integrity and replication of current index.html loader predicates; not semantic re-evaluation or browser execution",
+  "counts": {
+    "catalog": 3659,
+    "visible": 2653,
+    "aliases": 1006,
+    "targetCounts": {
+      "A1": 522,
+      "A2": 459,
+      "internal_B1": 25
+    },
+    "uniqueLowerTargets": 831,
+    "uniqueInternalTargets": 25,
+    "missingTargets": 0,
+    "aliasChains": 0,
+    "lowerIDCollisions": 0,
+    "b1IDCollisions": 0,
+    "invalidA1": 0,
+    "invalidA2": 0,
+    "invalidB1": 0,
+    "manifestMatches": true,
+    "currentVerifiedB1": 1225,
+    "currentUnverifiedB1": 1428
+  },
+  "actions": {
+    "same": 806,
+    "variant": 175,
+    "undefined": 25
+  },
+  "inventoryScopes": {
+    "sense": 2081,
+    "attested_at_a2": 156,
+    "headword_or_attested_sense": 15,
+    "attested_at_a1": 86,
+    "context": 212,
+    "regional_equivalent": 17,
+    "regional_or_contextual_equivalent": 18,
+    "grammatical_context": 26,
+    "regional_variant": 7,
+    "attested_context": 31,
+    "dictionary_extension": 4
+  },
+  "remaining": [
+    "Reconcile reviewed evidence scopes with runtime level policy, including lower-level attestation; do not blindly promote contextual or ambiguous records.",
+    "Run actual browser/Firebase emulator progress tests before release."
+  ]
+}

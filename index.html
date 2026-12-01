@@ -134,8 +134,8 @@ function calendarEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&am
 function calendarView(){const api=window.integraticumCourse,admin=api?.accountProfile()?.role==='super_admin';if(!admin&&!api?.hasMembership?.())return '<h1>'+uiText("Календарь курса","Kurskalender")+'</h1><section class="card"><p>'+uiText("Расписание доступно участникам учебных групп.","Der Stundenplan ist für Mitglieder der Lerngruppen verfügbar.")+'</p></section>';const now=new Date(),d=new Date(now.getFullYear(),now.getMonth()+calendarOffset,1),year=d.getFullYear(),month=d.getMonth(),first=(d.getDay()+6)%7,days=new Date(year,month+1,0).getDate(),events=api.calendarEvents(),cells=Array(first).fill('<span></span>');for(let n=1;n<=days;n++){const date=new Date(year,month,n),key=calendarDate(date),day=date.getDay(),matches=events.filter(e=>e.start<=key&&e.end>=key),group=[1,4].includes(day)?'1':[2,5].includes(day)?'2':'',cancel=matches.some(e=>['cancel','holiday','move'].includes(e.type)&&(e.group==='all'||e.group===group));cells.push('<span class="cal-day '+(group&&!cancel?'lesson ':'')+(key===calendarDate(now)?'today':'')+'" style="'+(matches.length?'background:#f4d8cb;':'')+(cancel?'text-decoration:line-through;':'')+'">'+n+'</span>')}const visible=events.filter(e=>e.start<=calendarDate(new Date(year,month+1,0))&&e.end>=calendarDate(d));const edit=events.find(e=>e.id===calendarEdit)||{};return '<h1>'+uiText("Календарь занятий","Unterrichtskalender")+'</h1><section class="card"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><button onclick="calendarShift(-1)">‹</button><h2>'+d.toLocaleDateString(uiLanguage==='de'?'de-CH':'ru-RU',{month:'long',year:'numeric'})+'</h2><button onclick="calendarShift(1)">›</button></div><button onclick="calendarShift(0)">'+uiText("Сегодня","Heute")+'</button><div class="calendar-grid">'+(uiLanguage==='de'?['Mo','Di','Mi','Do','Fr','Sa','So']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']).map(x=>'<b>'+x+'</b>').join('')+cells.join('')+'</div><div class="note">'+uiText('Группа 1: Пн / Чт, 18:00–20:30','Gruppe 1: Mo / Do, 18:00–20:30')+'<br>'+uiText('Группа 2: Вт / Пт, 18:00–20:30','Gruppe 2: Di / Fr, 18:00–20:30')+'</div></section><section class="card"><h2>'+uiText("Изменения расписания","Änderungen im Stundenplan")+'</h2>'+ (visible.map(e=>'<p><b>'+calendarTypeLabel(e.type)+'</b> · '+calendarEscape(e.start)+' — '+calendarEscape(e.end)+' · '+(e.group==='all'?uiText("Обе группы","Beide Gruppen"):uiText("Группа ","Gruppe ")+e.group)+'<br>'+calendarEscape(e.note)+(admin?' <button onclick="calendarEdit=\''+calendarEscape(e.id)+'\';render()">'+uiText("Изменить","Bearbeiten")+'</button> <button onclick="integraticumCourse.deleteCalendar(\''+calendarEscape(e.id)+'\')">'+uiText("Удалить","Löschen")+'</button>':'')+'</p>').join('')||'<p>'+uiText("Нет изменений.","Keine Änderungen.")+'</p>')+'</section>'+(admin?'<section class="card"><h2>'+ (calendarEdit?uiText("Редактировать событие","Termin bearbeiten"):uiText("Добавить событие","Termin hinzufügen"))+'</h2><form onsubmit="event.preventDefault();integraticumCourse.saveCalendar()"><label>'+ uiText("Тип","Art") +'<select id="calType">'+Object.entries(calendarTypes).map(([k,v])=>'<option value="'+k+'" '+(edit.type===k?'selected':'')+'>'+calendarTypeLabel(k)+'</option>').join('')+'</select></label><label>'+ uiText("Начало","Beginn") +'<input required type="date" id="calStart" value="'+calendarEscape(edit.start||calendarDate(now))+'"></label><label>'+ uiText("Окончание","Ende") +'<input required type="date" id="calEnd" value="'+calendarEscape(edit.end||calendarDate(now))+'"></label><label>'+ uiText("Группа","Gruppe") +'<select id="calGroup">'+['all','1','2'].map(k=>'<option value="'+k+'" '+(edit.group===k?'selected':'')+'>'+(k==='all'?uiText("Обе группы","Beide Gruppen"):uiText("Группа ","Gruppe ")+k)+'</option>').join('')+'</select></label><label>'+ uiText("Комментарий","Kommentar") +'<textarea id="calNote" maxlength="1000">'+calendarEscape(edit.note||'')+'</textarea></label><button type="submit">'+uiText("Сохранить","Speichern")+'</button><button type="button" onclick="calendarEdit=null;render()">'+uiText("Отмена","Abbrechen")+'</button></form></section>':'')}
 
 function managementView(){
-  if(!window.integraticumAuthReady)return '<p role="status">Восстанавливаем вход…</p>';
-  return window.integraticumCourse?.managementView(page)||`<section class="card"><p>Раздел доступен сотрудникам с соответствующими правами.</p><button onclick="go('account')">Мой кабинет</button></section>`;
+  if(!window.integraticumAuthReady)return '<p role="status">'+uiText("Восстанавливаем вход…","Anmeldung wird wiederhergestellt…")+'</p>';
+  return window.integraticumCourse?.managementView(page)||`<section class="card"><p>${uiText("Раздел доступен сотрудникам с соответствующими правами.","Dieser Bereich ist Mitarbeitenden mit den entsprechenden Berechtigungen vorbehalten.")}</p><button onclick="go('account')">${uiText("Мой кабинет","Mein Konto")}</button></section>`;
 }
 function courseView(){return window.integraticumCourse?.view?.()||'<section class="card">'+uiText("Подключаем учебные группы…","Lerngruppen werden geladen…")+'</section>'}
 function accountCourseControls() {
@@ -931,6 +931,7 @@ try{
  }
 
  const roleLabels={student:'Ученик',teacher:'Преподаватель',super_admin:'Суперадминистратор'};
+ const roleLabel=role=>uiText(roleLabels[role]||role,({student:'Lernende Person',teacher:'Lehrperson',super_admin:'Superadmin'})[role]||role);
  const normalizedRole=role=>Object.hasOwn(roleLabels,role)?role:'student';
  const isAdmin=()=>course.role==='super_admin'&&course.user?.uid===auth.currentUser?.uid;
  const management={groupId:'',activityGroup:'',search:'',roleFilter:'',reads:new Map()};
@@ -1009,71 +1010,71 @@ try{
   return managementRead('users',async()=>snapshotRows(await getDocsFromServer(collection(db,'users'))));
  }
  function managementStatus(result){
-  if(result.state==='loading')return '<p role="status">Загрузка…</p>';
-  return '<p role="alert">Не удалось загрузить данные.</p>'+courseBtn('Обновить','reloadManagement()');
+  if(result.state==='loading')return '<p role="status">'+uiText("Загрузка…","Wird geladen…")+'</p>';
+  return '<p role="alert">'+uiText("Не удалось загрузить данные.","Die Daten konnten nicht geladen werden.")+'</p>'+courseBtn(uiText("Обновить","Aktualisieren"),'reloadManagement()');
  }
  function profileLabel(profile){
-  return profile?.name||profile?.email||profile?.id||'Ученик';
+  return profile?.name||profile?.email||profile?.id||uiText("Ученик","Lernende Person");
  }
  function roleOptions(selected){
-  return Object.entries(roleLabels).map(([value,label])=>`<option value="${value}" ${value===selected?'selected':''}>${label}</option>`).join('');
+  return Object.entries(roleLabels).map(([value,label])=>`<option value="${value}" ${value===selected?'selected':''}>${esc(roleLabel(value))}</option>`).join('');
  }
  function userCards(profiles){
   const search=management.search.trim().toLocaleLowerCase('ru');
   return profiles.filter(profile=>
    (!management.roleFilter||management.roleFilter===normalizedRole(profile.role))&&
    [profile.name,profile.email].some(value=>String(value||'').toLocaleLowerCase('ru').includes(search))
-  ).sort((a,b)=>profileLabel(a).localeCompare(profileLabel(b),'ru')).map(profile=>{
+  ).sort((a,b)=>profileLabel(a).localeCompare(profileLabel(b),uiLanguage==='de'?'de-CH':'ru')).map(profile=>{
    const role=normalizedRole(profile.role),id=profile.id,label=profileLabel(profile);
    const groups=course.groups.filter(g=>g.ownerUid===id||course.groupTeachers.some(t=>t.id===id&&t.groupId===g.id)||
     course.groupMembers.some(m=>m.uid===id&&m.groupId===g.id)).map(g=>g.name);
    return `<article class="card admin-user">
     <h2>${esc(label)}</h2>${profile.email&&profile.email!==label?`<p>${esc(profile.email)}</p>`:''}
-    <p>${esc(roleLabels[role])}</p><p class="muted">${groups.length?esc(groups.join(', ')):'Без группы'}</p>
+    <p>${esc(roleLabel(role))}</p><p class="muted">${groups.length?esc(groups.join(', ')):uiText("Без группы","Ohne Gruppe")}</p>
     ${id!==course.user.uid?`<form class="actions" data-id="${esc(id)}" onsubmit="event.preventDefault();window.integraticumCourse.changeRole(this.dataset.id,this.elements.newRole.value)">
-      <select name="newRole" aria-label="Новая роль для ${esc(label)}">${roleOptions(role)}</select>
-      <button class="secondary">Изменить роль</button>
-    </form>`:'<p class="muted">Ваш аккаунт</p>'}
+      <select name="newRole" aria-label="${uiText("Новая роль для","Neue Rolle für")} ${esc(label)}">${roleOptions(role)}</select>
+      <button class="secondary">${uiText("Изменить роль","Rolle ändern")}</button>
+    </form>`:'<p class="muted">'+uiText("Ваш аккаунт","Dein Konto")+'</p>'}
    </article>`;
-  }).join('')||'<p>Подходящих профилей нет.</p>';
+  }).join('')||'<p>'+uiText("Подходящих профилей нет.","Keine passenden Profile.")+'</p>';
  }
  function usersPage(){
   const result=loadProfiles();
-  return `<h1>Пользователи</h1><p class="muted">Профили появляются здесь после входа в обновлённое приложение. Часть аккаунтов Firebase Authentication может пока отсутствовать.</p>
+  return `<h1>${uiText("Пользователи","Benutzerkonten")}</h1><p class="muted">${uiText("Профили появляются здесь после входа в обновлённое приложение. Часть аккаунтов Firebase Authentication может пока отсутствовать.","Profile erscheinen hier nach der Anmeldung in der aktualisierten Anwendung. Einzelne Firebase-Konten können noch fehlen.")}</p>
    <section class="card admin-controls">
-    <div class="field"><label for="adminUserSearch">Поиск по имени или email</label><input type="search" id="adminUserSearch" value="${esc(management.search)}" oninput="window.integraticumCourse.filterUsers(this.value)"></div>
-    <div class="field"><label for="adminUserRole">Роль</label><select id="adminUserRole" onchange="window.integraticumCourse.filterUsers(undefined,this.value)">
-     <option value="">Все роли</option>${roleOptions(management.roleFilter)}</select></div>
+    <div class="field"><label for="adminUserSearch">${uiText("Поиск по имени или email","Nach Name oder E-Mail suchen")}</label><input type="search" id="adminUserSearch" value="${esc(management.search)}" oninput="window.integraticumCourse.filterUsers(this.value)"></div>
+    <div class="field"><label for="adminUserRole">${uiText("Роль","Rolle")}</label><select id="adminUserRole" onchange="window.integraticumCourse.filterUsers(undefined,this.value)">
+     <option value="">${uiText("Все роли","Alle Rollen")}</option>${roleOptions(management.roleFilter)}</select></div>
    </section><div id="adminUserResults" aria-live="polite">${result.state==='ready'?userCards(result.items):managementStatus(result)}</div>`;
  }
  function adminGroupsPage(){
   const group=course.groups.find(g=>g.id===management.groupId);
-  if(!group)return `<h1>Группы</h1>${groupCreateForm()}<section class="card"><h2>Все группы</h2>
-   ${course.groups.map(g=>`<div class="item"><button class="secondary" data-id="${esc(g.id)}" onclick="window.integraticumCourse.openAdminGroup(this.dataset.id)">${esc(g.name)}</button></div>`).join('')||'<p>Групп пока нет.</p>'}</section>`;
+  if(!group)return `<h1>${uiText("Группы","Gruppen")}</h1>${groupCreateForm()}<section class="card"><h2>${uiText("Все группы","Alle Gruppen")}</h2>
+   ${course.groups.map(g=>`<div class="item"><button class="secondary" data-id="${esc(g.id)}" onclick="window.integraticumCourse.openAdminGroup(this.dataset.id)">${esc(g.name)}</button></div>`).join('')||'<p>'+uiText("Групп пока нет.","Noch keine Gruppen.")+'</p>'}</section>`;
   const teachers=loadProfiles();
   const available=teachers.items?.filter(p=>p.role==='teacher'&&p.id!==group.ownerUid&&!course.groupTeachers.some(t=>t.groupId===group.id&&t.id===p.id))||[];
   const requests=course.requests.filter(r=>r.groupId===group.id&&r.status==='pending'&&r.studentUid!==course.user.uid);
-  return `<h1>Группа</h1>${courseBtn('Все группы','openAdminGroup()')}
+  return `<h1>${uiText("Группа","Gruppe")}</h1>${courseBtn(uiText("Все группы","Alle Gruppen"),'openAdminGroup()')}
    ${groupDetails(group.id)}
-   <section class="card"><h2>Приглашение учеников</h2><p>Код группы <strong>${esc(group.code||'—')}</strong></p>
-    ${group.code?`<button class="secondary" data-id="${esc(group.id)}" onclick="window.integraticumCourse.copyInvitation(this.dataset.id)">Скопировать код</button>`:''}
+   <section class="card"><h2>${uiText("Приглашение учеников","Einladung für Lernende")}</h2><p>${uiText("Код группы","Gruppencode")} <strong>${esc(group.code||'—')}</strong></p>
+    ${group.code?`<button class="secondary" data-id="${esc(group.id)}" onclick="window.integraticumCourse.copyInvitation(this.dataset.id)">${uiText("Скопировать код","Code kopieren")}</button>`:''}
     <p id="invitationStatus" class="muted" role="status"></p></section>
    ${requestSection(requests)}
    ${teacherSection(group.id)}
-   <section class="card"><h2>Назначить преподавателя</h2><p>Владелец группы ${esc(group.ownerName||group.ownerUid)}</p>
+   <section class="card"><h2>${uiText("Назначить преподавателя","Lehrperson zuweisen")}</h2><p>${uiText("Владелец группы","Gruppeninhaber")} ${esc(group.ownerName||group.ownerUid)}</p>
     ${teachers.state!=='ready'?managementStatus(teachers):available.length?`<form data-id="${esc(group.id)}" onsubmit="event.preventDefault();window.integraticumCourse.assignTeacher(this.dataset.id,this.elements.teacherUid.value)">
-     <div class="field"><label for="adminTeacher">Преподаватель</label><select id="adminTeacher" name="teacherUid">${available.map(p=>`<option value="${esc(p.id)}">${esc(profileLabel(p))}</option>`).join('')}</select></div>
-     <button>Назначить</button></form>`:'<p>Нет преподавателей, доступных для назначения.</p>'}
+     <div class="field"><label for="adminTeacher">${uiText("Преподаватель","Lehrperson")}</label><select id="adminTeacher" name="teacherUid">${available.map(p=>`<option value="${esc(p.id)}">${esc(profileLabel(p))}</option>`).join('')}</select></div>
+     <button>${uiText("Назначить","Zuweisen")}</button></form>`:'<p>'+uiText("Нет преподавателей, доступных для назначения.","Keine Lehrpersonen für die Zuweisung verfügbar.")+'</p>'}
    </section>`;
  }
  function adminSetsPage(){
   const sets=managementRead('sets',async()=>snapshotRows(await getDocsFromServer(collection(db,'courseSets'))));
-  return `<h1>Наборы</h1><p class="muted">Опубликованные учебные материалы</p>
+  return `<h1>${uiText("Наборы","Lernsets")}</h1><p class="muted">${uiText("Опубликованные учебные материалы","Veröffentlichte Lernmaterialien")}</p>
    ${sets.state!=='ready'?managementStatus(sets):sets.items.map(set=>`<article class="card">
-    <h2>${esc(set.name)}</h2><p>${esc(set.ownerName||set.ownerUid||'Преподаватель')} · ${(set.words||[]).length} карточек</p>
-    <p>${set.visibility==='public'?'Общий доступ':`Доступ группы · ${esc(groupName(set.groupId))}`}</p>
-    <button class="secondary" data-id="${esc(set.id)}" onclick="window.integraticumCourse.removeSet(this.dataset.id)">Снять с публикации</button>
-   </article>`).join('')||'<p>Опубликованных наборов пока нет.</p>'}`;
+    <h2>${esc(set.name)}</h2><p>${esc(set.ownerName||set.ownerUid||uiText("Преподаватель","Lehrperson"))} · ${(set.words||[]).length} ${uiText("карточек","Lernkarten")}</p>
+    <p>${set.visibility==='public'?uiText("Общий доступ","Öffentlicher Zugriff"):`${uiText("Доступ группы","Gruppenzugriff")} · ${esc(groupName(set.groupId))}`}</p>
+    <button class="secondary" data-id="${esc(set.id)}" onclick="window.integraticumCourse.removeSet(this.dataset.id)">${uiText("Снять с публикации","Veröffentlichung entfernen")}</button>
+   </article>`).join('')||'<p>'+uiText("Опубликованных наборов пока нет.","Noch keine veröffentlichten Lernsets.")+'</p>'}`;
  }
  async function fetchGroupActivity(groupId){
   const roster=snapshotRows(await getDocsFromServer(query(collection(db,'memberships'),where('groupId','==',groupId))));
@@ -1091,11 +1092,11 @@ try{
    if(groupId)return fetchGroupActivity(groupId);
    return getDocsFromServer(collection(db,'learningActivity')).then(snapshotRows);
   });
-  const selector=admin?`<section class="card"><div class="field"><label for="adminActivityGroup">Область статистики</label>
+  const selector=admin?`<section class="card"><div class="field"><label for="adminActivityGroup">${uiText("Область статистики","Statistikbereich")}</label>
     <select id="adminActivityGroup" onchange="window.integraticumCourse.selectActivityGroup(this.value)">
-    <option value="">Все аккаунты</option>${course.groups.map(g=>`<option value="${esc(g.id)}" ${groupId===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select></div></section>`:'';
-  const header=`<h1>${groupId?'Активность группы':'Активность'}</h1>${groupId?`<p>${esc(groupName(groupId))}</p>`:''}${selector}
-   <p class="muted">${groupId?'Общая учебная активность участников группы. ':''}Сводка по упражнениям, сохранённым в облаке. Учитываются последние семь дней по UTC.</p>`;
+    <option value="">${uiText("Все аккаунты","Alle Konten")}</option>${course.groups.map(g=>`<option value="${esc(g.id)}" ${groupId===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select></div></section>`:'';
+  const header=`<h1>${groupId?uiText("Активность группы","Gruppenaktivität"):uiText("Активность","Aktivität")}</h1>${groupId?`<p>${esc(groupName(groupId))}</p>`:''}${selector}
+   <p class="muted">${groupId?uiText("Общая учебная активность участников группы. ","Lernaktivität der Gruppenmitglieder. "):''}${uiText("Сводка по упражнениям, сохранённым в облаке. Учитываются последние семь дней по UTC.","Übersicht der in der Cloud gespeicherten Übungen. Berücksichtigt werden die letzten sieben Tage nach UTC.")}</p>`;
   if(result.state!=='ready')return header+managementStatus(result);
   const start=dayNumber(Date.now())-6,totals=Array(7).fill(0);
   let active=0,exercises=0,words=0;
@@ -1109,14 +1110,14 @@ try{
   const label=id=>{
    const profile=management.reads.get('users')?.items?.find(p=>p.id===id);
    const request=course.requests.find(r=>r.studentUid===id&&r.groupId===groupId&&r.status==='approved');
-   return (profile&&(profile.name||profile.email))||request?.studentName||request?.studentEmail||'Участник';
+   return (profile&&(profile.name||profile.email))||request?.studentName||request?.studentEmail||uiText("Участник","Teilnehmende Person");
   };
-  return `${header}${courseBtn('Обновить статистику','reloadManagement()')}<div class="grid admin-metrics">
-   <div class="card"><h2 id="activityActive">${active}</h2><p>${groupId?'Активных учеников':'Активных аккаунтов'}</p></div>
-   <div class="card"><h2 id="activityExercises">${exercises}</h2><p>Упражнений всего</p></div>
-   <div class="card"><h2 id="activityWords">${words}</h2><p>Изучаемых слов (сумма по аккаунтам)</p></div>
-   </div><section class="card"><h2>Упражнения за семь дней</h2><dl class="admin-days">${totals.map((count,i)=>`<div><dt>${new Date((start+i)*86400000).toLocaleDateString('ru-RU',{day:'numeric',month:'short',timeZone:'UTC'})}</dt><dd>${count}</dd></div>`).join('')}</dl></section>
-   ${groupId?`<section class="card"><h2>Участники</h2>${result.items.map(row=>`<div class="item"><strong>${esc(label(row.id))}</strong><p>${row.available?`Упражнений ${row.exercises} · Изучаемых слов ${row.words}`:'Сводка пока недоступна'}</p></div>`).join('')||'<p>В группе пока нет учеников.</p>'}</section>`:''}`;
+  return `${header}${courseBtn(uiText("Обновить статистику","Statistik aktualisieren"),'reloadManagement()')}<div class="grid admin-metrics">
+   <div class="card"><h2 id="activityActive">${active}</h2><p>${groupId?uiText("Активных учеников","Aktive Lernende"):uiText("Активных аккаунтов","Aktive Konten")}</p></div>
+   <div class="card"><h2 id="activityExercises">${exercises}</h2><p>${uiText("Упражнений всего","Übungen insgesamt")}</p></div>
+   <div class="card"><h2 id="activityWords">${words}</h2><p>${uiText("Изучаемых слов (сумма по аккаунтам)","Gelernte Wörter (Summe aller Konten)")}</p></div>
+   </div><section class="card"><h2>${uiText("Упражнения за семь дней","Übungen der letzten sieben Tage")}</h2><dl class="admin-days">${totals.map((count,i)=>`<div><dt>${new Date((start+i)*86400000).toLocaleDateString(uiLanguage==='de'?'de-CH':'ru-RU',{day:'numeric',month:'short',timeZone:'UTC'})}</dt><dd>${count}</dd></div>`).join('')}</dl></section>
+   ${groupId?`<section class="card"><h2>${uiText("Участники","Teilnehmende")}</h2>${result.items.map(row=>`<div class="item"><strong>${esc(label(row.id))}</strong><p>${row.available?`${uiText("Упражнений","Übungen")} ${row.exercises} · ${uiText("Изучаемых слов","Gelernte Wörter")} ${row.words}`:uiText("Сводка пока недоступна","Zusammenfassung noch nicht verfügbar")}</p></div>`).join('')||'<p>'+uiText("В группе пока нет учеников.","Noch keine Lernenden in dieser Gruppe.")+'</p>'}</section>`:''}`;
  }
  const managementActions={
   managementNavigate(target){
@@ -1130,18 +1131,18 @@ try{
    }
   },
   managementView(section){
-   if(course.roleState==='loading')return '<p role="status">Проверяем доступ…</p>';
+   if(course.roleState==='loading')return '<p role="status">'+uiText("Проверяем доступ…","Zugriff wird geprüft…")+'</p>';
    const admin=isAdmin(),teacherGroup=section==='groupActivity'&&course.role==='teacher'&&teachingGroups().some(g=>g.id===management.activityGroup);
    if(!admin&&!teacherGroup)return '';
-   if(!courseLoaded&&section!=='admin')return '<p role="status">Загружаем данные…</p>';
-   const back=`<div class="actions"><button class="secondary" onclick="go('${teacherGroup?'courses':section==='admin'?'account':'admin'}')">${teacherGroup?'Учебные группы':section==='admin'?'Мой кабинет':'Управление'}</button></div>`;
+   if(!courseLoaded&&section!=='admin')return '<p role="status">'+uiText("Загружаем данные…","Daten werden geladen…")+'</p>';
+   const back=`<div class="actions"><button class="secondary" onclick="go('${teacherGroup?'courses':section==='admin'?'account':'admin'}')">${teacherGroup?uiText("Учебные группы","Lerngruppen"):section==='admin'?uiText("Мой кабинет","Mein Konto"):uiText("Управление","Verwaltung")}</button></div>`;
    const message=course.message?`<p class="note" role="status">${esc(course.message)}</p>`:'';
-   if(section==='admin')return `${back}<h1>Управление</h1><div class="v6-grid">
-    ${v6Tile('purple','account','Пользователи','','adminUsers')}
-    ${v6Tile('peach','group','Группы','','adminGroups')}
-    ${v6Tile('blue','folder','Наборы','','adminSets')}
-    ${v6Tile('rose','progress','Активность','','adminActivity')}
-    ${v6Tile('sage','calendar','Календарь','','calendar')}</div>`;
+   if(section==='admin')return `${back}<h1>${uiText("Управление","Verwaltung")}</h1><div class="v6-grid">
+    ${v6Tile('purple','account',uiText("Пользователи","Benutzerkonten"),'','adminUsers')}
+    ${v6Tile('peach','group',uiText("Группы","Gruppen"),'','adminGroups')}
+    ${v6Tile('blue','folder',uiText("Наборы","Lernsets"),'','adminSets')}
+    ${v6Tile('rose','progress',uiText("Активность","Aktivität"),'','adminActivity')}
+    ${v6Tile('sage','calendar',uiText("Календарь","Kalender"),'','calendar')}</div>`;
    if(section==='adminActivity'&&management.activityGroup)loadProfiles();
    const view={adminUsers:usersPage,adminGroups:adminGroupsPage,adminSets:adminSetsPage,
     adminActivity:()=>activityPage(management.activityGroup,true),
@@ -1158,14 +1159,14 @@ try{
   async changeRole(uid,role){
    const profile=management.reads.get('users')?.items?.find(p=>p.id===uid);
    if(!isAdmin()||!profile||!Object.hasOwn(roleLabels,role)||uid===course.user.uid||normalizedRole(profile.role)===role)return;
-   if(!confirm(`Изменить роль «${profileLabel(profile)}» на «${roleLabels[role]}»?`))return;
+   if(!confirm(uiText(`Изменить роль «${profileLabel(profile)}» на «${roleLabel(role)}»?`,`Rolle von «${profileLabel(profile)}» zu «${roleLabel(role)}» ändern?`)))return;
    await saveTeacherChange(()=>runTransaction(db,async transaction=>{
     const ref=doc(db,'users',uid);
     const [current,actingProfile]=await Promise.all([transaction.get(ref),transaction.get(doc(db,'users',course.user.uid))]);
-    if(actingProfile.data()?.role!=='super_admin')throw Error('Административный доступ отозван.');
-    if(!current.exists()||current.data().role!==profile.role)throw Error('Роль уже изменилась. Обновите список.');
+    if(actingProfile.data()?.role!=='super_admin')throw Error(uiText("Административный доступ отозван.","Der administrative Zugriff wurde entzogen."));
+    if(!current.exists()||current.data().role!==profile.role)throw Error(uiText("Роль уже изменилась. Обновите список.","Die Rolle wurde bereits geändert. Aktualisiere die Liste."));
     transaction.update(ref,{role});
-   }),'Роль изменена.');
+   }),uiText("Роль изменена.","Die Rolle wurde geändert."));
    management.reads.delete('users');
    if(page==='adminUsers')backgroundRender();
   },
@@ -1179,10 +1180,10 @@ try{
   async assignTeacher(groupId,uid){
    const profile=management.reads.get('users')?.items?.find(p=>p.id===uid);
    if(!isAdmin()||!profile||profile.role!=='teacher'||!course.groups.some(g=>g.id===groupId&&g.ownerUid!==uid))return;
-   if(!confirm(`Назначить «${profileLabel(profile)}» в группу «${groupName(groupId)}»?`))return;
+   if(!confirm(uiText(`Назначить «${profileLabel(profile)}» в группу «${groupName(groupId)}»?`,`«${profileLabel(profile)}» der Gruppe «${groupName(groupId)}» zuweisen?`)))return;
    await saveTeacherChange(()=>setDoc(doc(db,'groups',groupId,'teachers',uid),{
     assignedBy:course.user.uid,createdAt:serverTimestamp()
-   }),'Преподаватель назначен.');
+   }),uiText("Преподаватель назначен.","Die Lehrperson wurde zugewiesen."));
   },
   openGroupActivity(id){
    if(course.role!=='teacher'||!teachingGroups().some(g=>g.id===id))return;

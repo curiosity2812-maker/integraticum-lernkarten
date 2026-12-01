@@ -721,7 +721,7 @@ try{
  function watchAssignments(user,loadId){
   if(course.role!=='teacher')return;
   const valid=()=>loadId===courseLoad&&auth.currentUser?.uid===user.uid;
-  const report=err=>{if(valid()){course.message='Не удалось обновить назначения преподавателя. Обновите доступ. '+(err?.message||'');refreshCourse();}};
+  const report=err=>{if(valid()){course.message=uiText("Не удалось обновить назначения преподавателя. Обновите доступ. ","Die Gruppenzuweisungen konnten nicht aktualisiert werden. Aktualisiere den Zugriff. ")+(err?.message||'');refreshCourse();}};
   assignmentListeners.push(onSnapshot(collection(db,'groups'),{includeMetadataChanges:true},snap=>{
    if(!valid()||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
    const ids=items=>items.map(g=>g.id).sort().join('|');
@@ -748,13 +748,13 @@ try{
    course.requests=next;
    if(ownChanged){loadCourse(user);return;}
    refreshCourse();
-  },err=>{if(loadId===courseLoad){course.message='Автоматическое обновление заявок недоступно. Используйте кнопку обновления. '+(err?.message||'');refreshCourse();}}));});
+  },err=>{if(loadId===courseLoad){course.message=uiText("Автоматическое обновление заявок недоступно. Используйте кнопку обновления. ","Die automatische Aktualisierung der Anträge ist nicht verfügbar. Verwende die Schaltfläche zum Aktualisieren. ")+(err?.message||'');refreshCourse();}}));});
  }
  let selectedCourseGroup = null;
  const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const isTeacher=()=>['teacher','super_admin'].includes(course.role);
  let calendarItems=[],calendarStop=null; const refreshCourse=()=>{updateNavigation();if(page.startsWith('admin')||page==='groupActivity'||['courses','notifications','plan','calendar'].includes(page)||(page==='account'&&window.integraticumUser))backgroundRender()};
- const courseError=err=>{course.message='Ошибка: '+(err?.message||String(err));refreshCourse()};
+ const courseError=err=>{course.message=uiText("Ошибка: ","Fehler: ")+(err?.message||String(err));refreshCourse()};
  async function loadCourse(user) {
   const request = ++courseLoad;
   courseLoaded=false;
@@ -777,7 +777,7 @@ try{
   } catch (err) {
    if (request !== courseLoad) return;
    course.roleState = 'error';
-   course.message = 'Не удалось проверить роль: ' + (err?.message || err);
+   course.message = uiText("Не удалось проверить роль: ","Die Rolle konnte nicht geprüft werden: ") + (err?.message || err);
   }
   if (!selectedCourseGroup&&!page.startsWith('admin')&&page!=='groupActivity') refreshCourse();
 
@@ -834,7 +834,7 @@ try{
    course.groupTeachers = groupTeachers.flat();
    course.published = [...new Map([...published,...groupSetDocs.flat()].map(set=>[set.id,set])).values()];
    if (collectionErrors.length) {
-    const message = 'Часть данных курса не загрузилась: '+collectionErrors[0];
+    const message = uiText("Часть данных курса не загрузилась: ","Ein Teil der Kursdaten konnte nicht geladen werden: ")+collectionErrors[0];
     course.message = course.message ? course.message+' '+message : message;
    }
   } finally {

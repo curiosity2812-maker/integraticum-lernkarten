@@ -99,19 +99,82 @@ const exerciseRegistry=Object.freeze(Object.fromEntries([
  ['choice','Выбор ответа','Antwort auswählen','meaning','choice',true],
  ['typing','Письменный ответ','Schriftliche Antwort','spelling','text',true],
  ['recall','Вспомнить перевод','Selbstkontrolle','meaning','self',true],
+ ['reverse_choice','Выбор немецкого слова','Deutsches Wort auswählen','meaning','choice',false],
+ ['verb_forms','Формы глаголов','Verbformen','verb_forms','choice',false],
  ['article','Артикли','Artikel','article','choice',false],
  ['plural','Множественное число','Pluralbildung','plural','choice',false],
  ['conjugation','Спряжение','Konjugation','conjugation','choice',false],
- ['case','Падежи','Kasus','case','choice',false],
  ['verb_government','Управление глаголов','Verbvalenz','government','choice',false],
- ['context','Слово в контексте','Wort im Kontext','context','choice',false],
- ['sentence_order','Порядок слов','Satzbau','syntax','tokens',false],
- ['correction','Исправление ошибок','Fehlerkorrektur','syntax','text',false],
- ['gap_text','Пропуски','Lückentext','context','choice',false],
  ['listening','Аудирование','Hörverstehen','listening','choice',false],
  ['dictation','Диктант','Diktat','listening','text',false],
- ['matching','Соединение пар','Wortpaare','meaning','pairs',false]
+ ['matching','Соединение пар','Wortpaare','meaning','pairs',false],
+ ['synonyms','Синонимы','Synonyme','relations','choice',false],
+ ['antonyms','Антонимы','Antonyme','relations','choice',false],
+ ['word_formation','Словообразование','Wortbildung','formation','choice',false]
 ].map(([id,ru,de,skill,input,enabled])=>[id,Object.freeze({id,ru,de,skill,input,enabled})])));
+/* Versioned lexical question contract. New modes remain disabled until UI and persistence tests pass. */
+function shuffleLearning(items,random=Math.random){
+ const out=[...items];
+ for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
+ return out;
+}
+function reviewedLexeme(w){
+ return !!(w&&w.official===true&&w.level_verified===true&&(w.a1Reviewed||w.a2Reviewed||w.b1Reviewed)&&!w.dictionary_duplicate&&!w.dictionary_unverified);
+}
+function nounLearningForms(w){
+ if(!reviewedLexeme(w)||w.part!=='noun')return null;
+ const singular=/^(der|die|das) (\p{Lu}[\p{L}\p{M}-]*)$/u.exec(w.de||'');
+ const plural=/^die (\p{Lu}[\p{L}\p{M}-]*)$/u.exec(w.forms||'');
+ if(!singular||!plural)return null;
+ return {article:singular[1],singular:singular[2],plural:plural[0]};
+}
+function lexicalTranslation(w,lang){
+ const value=w?.[lang]||w?.ru||w?.uk||'';
+ return typeof value==='string'&&value.trim()!=='—'?value.trim():'';
+}
+function lexicalGlosses(w,lang){
+ return lexicalTranslation(w,lang).split(/[;,/]/).map(norm).filter(Boolean);
+}
+function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
+ if(!reviewedLexeme(w)||!w.id)return null;
+ let prompt='',correct='',options=[],errorType='';
+ const meaning=lexicalTranslation(w,lang);
+ if(mode==='article'){
+  const forms=nounLearningForms(w);if(!forms||!meaning)return null;
+  if(pool.some(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part==='noun'&&norm(String(x.de||'').replace(/^(der|die|das) /,''))===norm(forms.singular)&&!String(x.de||'').startsWith(forms.article+' ')))return null;
+  prompt=forms.singular;correct=forms.article;options=['der','die','das'];errorType='article_wrong';
+ }else if(mode==='plural'){
+  const forms=nounLearningForms(w);if(!forms||!meaning)return null;
+  prompt=w.de;correct=forms.plural;errorType='plural';
+  if(pool.some(x=>reviewedLexeme(x)&&x.id!==w.id&&norm(x.de)===norm(w.de)&&(!nounLearningForms(x)||nounLearningForms(x).plural!==correct)))return null;
+  const other=shuffleLearning([...new Set(pool.filter(x=>x.id!==w.id).map(nounLearningForms).filter(Boolean).map(x=>x.plural))].filter(x=>norm(x)!==norm(correct)),random).slice(0,3);
+  if(other.length<2)return null;options=[correct,...other];
+ }else if(mode==='reverse_choice'){
+  if(!meaning)return null;prompt=meaning;correct=w.de;errorType='meaning';
+  const glosses=new Set(lexicalGlosses(w,lang)),seen=new Set([norm(correct)]);
+  const candidates=shuffleLearning(pool.filter(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part===w.part&&lexicalTranslation(x,lang)&&!lexicalGlosses(x,lang).some(t=>glosses.has(t))),random);
+  options=[correct];for(const x of candidates){const key=norm(x.de);if(!key||seen.has(key))continue;seen.add(key);options.push(x.de);if(options.length===4)break}
+  if(options.length<3)return null;
+ }else return null;
+ return {version:1,mode,wordId:w.id,lang,prompt,meaning,options:shuffleLearning(options,random),correct,errorType};
+}
+function validateLexicalAnswer(question,answer){
+ if(question?.version!==1||!Array.isArray(question.options)||!question.options.includes(question.correct)||!question.options.includes(answer))return null;
+ const ok=answer===question.correct;
+ return {ok,partial:false,errorType:ok?'correct':question.errorType};
+}
+function learningSkillAttempts(history){
+ const result=Object.create(null);
+ for(const h of history){
+  if(typeof h.ok!=='boolean'||!h.id)continue;
+  const skill=h.errorType==='article_wrong'||h.errorType==='article_missing'?'article':h.errorType==='spelling'?'spelling':h.mode==='choice'||h.mode==='reverse_choice'?'meaning':h.mode==='article'?'article':h.mode==='plural'?'plural':null;
+  if(!skill)continue;
+  const byWord=result[h.id]??(result[h.id]=Object.create(null));
+  const count=byWord[skill]??(byWord[skill]={attempts:0,correct:0});
+  count.attempts++;if(h.ok)count.correct++;
+ }
+ return result;
+}
 function learningModeOptions(){
  return [['smart',uiText('Смешанный','Gemischt')],...Object.values(exerciseRegistry).filter(x=>x.enabled).map(x=>[x.id,uiText(x.ru,x.de)])];
 }

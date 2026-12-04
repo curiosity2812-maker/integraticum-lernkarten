@@ -353,7 +353,7 @@ function isLexicalMode(mode){return ['article','plural','reverse_choice','verb_f
 function buildLearningQueue(ids,mode,history,writing,hasWord,random=Math.random,questionFor=()=>null){
  if(!isSupportedLearningMode(mode))return [];
  let q=[...new Set(ids)].filter(hasWord).map(id=>({id,tries:0}));
- if(mode!=='smart')return shuffleLearning(isLexicalMode(mode)?q.map(x=>({...x,question:questionFor(mode,x.id)})).filter(x=>x.question):q,random);
+ if(mode!=='smart')return isLexicalMode(mode)?shuffleLearning(q.map(x=>({...x,question:questionFor(mode,x.id)})).filter(x=>x.question),random):q;
  const stages=Object.values(exerciseRegistry).filter(x=>x.enabled&&(writing!=='no'||!['typing','dictation'].includes(x.id))).map(x=>x.id);
  const initial=q.map(x=>({...x,exercise:adaptiveMode(history,x.id,writing)}));
  const remaining=initial.flatMap(x=>stages.filter(exercise=>exercise!==x.exercise).map(exercise=>({id:x.id,tries:0,exercise,...(isLexicalMode(exercise)?{question:questionFor(exercise,x.id)}:{})})).filter(x=>!isLexicalMode(x.exercise)||x.question));

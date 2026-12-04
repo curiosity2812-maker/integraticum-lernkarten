@@ -265,7 +265,7 @@ for(const role of ['student','teacher']){
  await v.reload();await v.waitForFunction(r=>window.integraticumCourse?.accountProfile()?.role===r&&window.integraticumCourse.hasMembership(),role,{timeout:60000});await v.evaluate(()=>go('notifications'));
 }
 await p.locator('#calType').selectOption('holiday');await p.locator('#calNote').fill('Browser holiday '+name);
-const calendarDialogs=[];p.on('dialog',async d=>{calendarDialogs.push(d.message());await d.accept();});
+const calendarDialogs=[];p.on('dialog',d=>{calendarDialogs.push(d.message());console.log(name+': calendar dialog '+d.type()+' '+d.message());void d.accept().catch(error=>{console.log(name+': dialog acknowledgement failed: '+error.message);});});
 const calendarBefore=await p.evaluate(()=>Object.fromEntries(['calType','calStart','calEnd','calGroup','calNote'].map(id=>[id,document.getElementById(id).value])));
 console.log(name+': calendar form before save '+JSON.stringify(calendarBefore));
 await p.getByRole('button',{name:'Сохранить',exact:true}).click();

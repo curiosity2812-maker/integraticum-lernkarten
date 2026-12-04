@@ -16,7 +16,7 @@ await p.evaluate(()=>go('settings'));
 await p.locator('#uiLanguage').selectOption('de');
 await p.getByText('Sprache der Website',{exact:true}).waitFor();
 assert.equal(await p.locator('html').getAttribute('lang'),'de');
-assert.equal(await p.locator('#nav [data-page="library"]').innerText(),'Wörterbuch');
+assert.equal((await p.locator('#nav [data-page="library"]').innerText()).trim(),'Wörterbuch');
 assert.equal(await p.locator('#lang').inputValue(),'ru');
 await p.locator('#lang').selectOption('uk');
 await p.evaluate(()=>go('account'));

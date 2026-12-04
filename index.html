@@ -121,12 +121,24 @@ function shuffleLearning(items,random=Math.random){
 function reviewedLexeme(w){
  return !!(w&&w.official===true&&w.level_verified===true&&(w.a1Reviewed||w.a2Reviewed||w.b1Reviewed)&&!w.dictionary_duplicate&&!w.dictionary_unverified);
 }
+// Keep article eligibility independent of plural eligibility. Only parse explicit, reviewed forms.
 function nounLearningForms(w){
  if(!reviewedLexeme(w)||w.part!=='noun')return null;
- const singular=/^(der|die|das) (\p{Lu}[\p{L}\p{M}-]*)$/u.exec(w.de||'');
- const plural=/^die (\p{Lu}[\p{L}\p{M}-]*)$/u.exec(w.forms||'');
- if(!singular||!plural)return null;
- return {article:singular[1],singular:singular[2],plural:plural[0]};
+ const singular=/^(der|die|das) (\p{Lu}[\p{L}\p{M}-]*(?: [\p{Lu}][\p{L}\p{M}-]*)*)$/u.exec(w.de||'');
+ const raw=typeof w.forms==='string'?w.forms.trim():'';
+ if(!singular||!raw)return null;
+ // A displayed plural (e.g. die Eltern) must never be taught as feminine singular.
+ if(singular[1]==='die'&&(
+  /(?:только|лишь|обычно|преимущественно|в основном)\s+(?:в\s+)?(?:Plural|множественн|мн\.\s*ч)|(?:nur|meist|überwiegend)\s+Plural|Pluralwort|Pluraletantum/i.test(raw)
+  ||/^(?:Sg\.|Singular)\s*[:. ]|^Plural\s*:/i.test(raw)
+  ||(w.lemma&&norm(w.lemma)!==norm(singular[2])&&!/^die\s+/i.test(w.lemma))
+ ))return null;
+ const payload=raw.replace(/^(?:Plural|Pl\.)\s*[·:]\s*/i,'');
+ // Do not guess from usage notes, regional qualifiers, abbreviations or conditional forms.
+ const pieces=payload.split(/\s*(?:;|\/|·)\s*/);
+ const plurals=pieces.length&&pieces.every(x=>/^die \p{Lu}[\p{L}\p{M}-]*(?: \p{Lu}[\p{L}\p{M}-]*)*$/u.test(x))?[...new Set(pieces)]:[];
+ // A2 plural-only data can contain a prefix plus the plural itself; known explicit labels handled above.
+ return {article:singular[1],singular:singular[2],plural:plurals[0]||null,plurals};
 }
 function lexicalTranslation(w,lang){
  const value=w?.[lang]||w?.ru||w?.uk||'';
@@ -135,28 +147,36 @@ function lexicalTranslation(w,lang){
 function lexicalGlosses(w,lang){
  return lexicalTranslation(w,lang).split(/[;,/]/).map(norm).filter(Boolean);
 }
+function lexicalSenseConflict(w,x,lang){
+ const a=new Set(lexicalGlosses(w,lang)),b=lexicalGlosses(x,lang);
+ // When senses cannot be distinguished by their recorded translations, do not guess.
+ return !a.size||!b.length||b.some(t=>a.has(t))||norm(lexicalTranslation(w,lang))===norm(lexicalTranslation(x,lang));
+}
 function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
  if(!reviewedLexeme(w)||!w.id)return null;
- let prompt='',correct='',options=[],errorType='';
+ let prompt='',correct='',options=[],errorType='',accepted=[];
  const meaning=lexicalTranslation(w,lang);
  if(mode==='article'){
   const forms=nounLearningForms(w);if(!forms||!meaning)return null;
-  if(pool.some(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part==='noun'&&norm(String(x.de||'').replace(/^(der|die|das) /,''))===norm(forms.singular)&&!String(x.de||'').startsWith(forms.article+' ')))return null;
+  if(pool.some(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part==='noun'&&norm(String(x.de||'').replace(/^(der|die|das) /,''))===norm(forms.singular)&&!String(x.de||'').startsWith(forms.article+' ')&&lexicalSenseConflict(w,x,lang)))return null;
   prompt=forms.singular;correct=forms.article;options=['der','die','das'];errorType='article_wrong';
  }else if(mode==='plural'){
-  const forms=nounLearningForms(w);if(!forms||!meaning)return null;
-  prompt=w.de;correct=forms.plural;errorType='plural';
-  if(pool.some(x=>reviewedLexeme(x)&&x.id!==w.id&&norm(x.de)===norm(w.de)&&(!nounLearningForms(x)||nounLearningForms(x).plural!==correct)))return null;
-  const other=shuffleLearning([...new Set(pool.filter(x=>x.id!==w.id).map(nounLearningForms).filter(Boolean).map(x=>x.plural))].filter(x=>norm(x)!==norm(correct)),random).slice(0,3);
+  const forms=nounLearningForms(w);if(!forms?.plurals.length||!meaning)return null;
+  prompt=w.de;accepted=forms.plurals;correct=accepted[0];errorType='plural';
+  const same=pool.filter(x=>reviewedLexeme(x)&&x.id!==w.id&&norm(x.de)===norm(w.de));
+  if(same.some(x=>lexicalSenseConflict(w,x,lang)&&(!nounLearningForms(x)?.plurals.length||nounLearningForms(x).plurals.some(p=>!accepted.includes(p)))))return null;
+  // Other senses and valid alternative plurals must never appear as wrong answers.
+  const excluded=new Set([...accepted,...same.flatMap(x=>nounLearningForms(x)?.plurals||[])].map(norm));
+  const other=shuffleLearning([...new Set(pool.filter(x=>x.id!==w.id).flatMap(x=>nounLearningForms(x)?.plurals||[]))].filter(x=>!excluded.has(norm(x))),random).slice(0,3);
   if(other.length<2)return null;options=[correct,...other];
  }else if(mode==='reverse_choice'){
   if(!meaning)return null;prompt=meaning;correct=w.de;errorType='meaning';
-  const glosses=new Set(lexicalGlosses(w,lang)),seen=new Set([norm(correct)]);
-  const candidates=shuffleLearning(pool.filter(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part===w.part&&lexicalTranslation(x,lang)&&!lexicalGlosses(x,lang).some(t=>glosses.has(t))),random);
+  const seen=new Set([norm(correct)]);
+  const candidates=shuffleLearning(pool.filter(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part===w.part&&lexicalTranslation(x,lang)&&!lexicalSenseConflict(w,x,lang)),random);
   options=[correct];for(const x of candidates){const key=norm(x.de);if(!key||seen.has(key))continue;seen.add(key);options.push(x.de);if(options.length===4)break}
   if(options.length<3)return null;
  }else return null;
- return {version:1,mode,wordId:w.id,lang,prompt,meaning,options:shuffleLearning(options,random),correct,errorType};
+ return {version:1,mode,wordId:w.id,lang,prompt,meaning,options:shuffleLearning(options,random),correct,accepted:accepted.length?accepted:[correct],errorType};
 }
 function validateLexicalAnswer(question,answer){
  if(question?.version!==1||!Array.isArray(question.options)||!question.options.includes(question.correct)||!question.options.includes(answer))return null;

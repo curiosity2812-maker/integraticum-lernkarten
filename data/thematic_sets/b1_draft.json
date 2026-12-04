@@ -1,12 +1,17 @@
 {
-  "status": "subtopic_distribution_complete_pending_review",
+  "status": "runtime_level_coverage_complete_semantic_review_in_progress",
   "source": "data/b1_catalog/manifest.json",
   "report": {
     "sets": 152,
-    "eligibleDistinctCards": 2052,
-    "assignments": 2654,
+    "eligibleDistinctCards": 2080,
+    "assignments": 2678,
     "max": 35,
-    "excludedAssignments": 718
+    "excludedAssignments": 718,
+    "sourceCommit": "22e69d59e3f6b3d8bacaeb330a8d73073f20354e",
+    "missingBefore": 28,
+    "missingAfter": 0,
+    "invalidAfter": 0,
+    "semanticCorrectionsThisPass": 14
   },
   "sets": [
     {
@@ -20,7 +25,6 @@
         "b1-bewohner-resident",
         "b1-einwohner-resident",
         "b1-ferienwohnung-holiday-flat",
-        "b1-gewohnheit-habit",
         "b1-gewohnt-accustomed",
         "b1-mieter-tenant",
         "b1-vermietung-renting",
@@ -36,8 +40,6 @@
       "ru": "Строительство и ремонт",
       "wordIds": [
         "b1-altbau-older-building",
-        "b1-bauer-farmer",
-        "b1-szene-make",
         "b1-werkzeug-tool"
       ]
     },
@@ -52,9 +54,6 @@
         "b1-abfalleimer-waste-bin",
         "b1-abwaschen-wash-dishes",
         "b1-dreck-dirt",
-        "b1-feststellen-diagnose",
-        "b1-kosten-taste",
-        "b1-loeschen-delete",
         "b1-muellabfuhr-collection",
         "b1-muelltonne-bin",
         "b1-reinigen-clean",
@@ -129,11 +128,8 @@
         "b1-betrieb-business",
         "b1-extra-separate-cost",
         "b1-fach-compartment",
-        "b1-fundbuero-lost-property",
-        "b1-notaufnahme-emergency",
         "b1-personal-staff",
         "b1-schon-reassurance",
-        "b1-station-ward",
         "b1-trennen-separate",
         "b1-vertreter-substitute",
         "b1-vertretung-substitution",
@@ -183,12 +179,10 @@
         "b1-entschuldigen-send-apologies",
         "b1-kandidat-exam",
         "b1-schularbeit-test-at",
-        "b1-schuld-blame",
         "b1-schuld-be-to-blame",
         "b1-schulden-debt",
         "b1-schuldig-owe",
         "b1-schule-lessons",
-        "b1-schulter-shoulder",
         "b1-studie-research",
         "b1-studierende-university",
         "b1-studio-broadcast"
@@ -230,7 +224,6 @@
         "b1-eher-preference",
         "b1-entlassen-discharge",
         "b1-erholen-recover",
-        "b1-fussball-ball",
         "b1-gering-small",
         "b1-hoechstens-maximum",
         "b1-huette-cabin",
@@ -276,10 +269,10 @@
         "b1-tropfen-medicine",
         "b1-ueberweisen-medical",
         "b1-ueberweisung-medical",
-        "b1-unterhaltung-entertainment",
         "b1-untersuchung-medical",
         "b1-vergnuegen-pleasure",
-        "b1-verschreiben-prescribe"
+        "b1-verschreiben-prescribe",
+        "b1-station-ward"
       ]
     },
     {
@@ -335,7 +328,8 @@
         "b1-trainer-person",
         "b1-ueberholen-pass",
         "b1-verpflegen-food",
-        "b1-wiederholung-repeat"
+        "b1-wiederholung-repeat",
+        "b1-energie-vitality"
       ]
     },
     {
@@ -486,7 +480,8 @@
         "b1-ueberweisen-medical",
         "b1-ueberweisung-money",
         "b1-zinsen-interest",
-        "b1-zu-score"
+        "b1-zu-score",
+        "b1-umtauschen-money"
       ]
     },
     {
@@ -539,7 +534,6 @@
         "b1-steigen-price",
         "b1-steuer-tax",
         "b1-szene-film",
-        "b1-szene-make",
         "b1-tragen-costs",
         "b1-urteil-opinion",
         "b1-verbrauchen-consume",
@@ -586,7 +580,8 @@
         "b1-kursleiter-instructor",
         "b1-kurve-road",
         "b1-leiter-manager",
-        "b1-losfahren-set-off"
+        "b1-losfahren-set-off",
+        "b1-geschwindigkeit-speed"
       ]
     },
     {
@@ -626,7 +621,8 @@
         "b1-zugang-entry",
         "b1-zugang-access",
         "b1-zugaenglich-accessible",
-        "b1-zugehen-close"
+        "b1-zugehen-close",
+        "b1-fundbuero-lost-property"
       ]
     },
     {
@@ -671,7 +667,8 @@
         "b1-metropole-city",
         "b1-platz-space",
         "b1-richtung-destination",
-        "b1-spielplatz-playground"
+        "b1-spielplatz-playground",
+        "b1-fuehren-guide"
       ]
     },
     {
@@ -1029,7 +1026,8 @@
         "b1-schliessen-file",
         "b1-system-computer",
         "b1-verbindung-phone",
-        "b1-virus-computer"
+        "b1-virus-computer",
+        "b1-loeschen-delete"
       ]
     },
     {
@@ -1059,7 +1057,8 @@
         "b1-taste-stop",
         "b1-technik-technology",
         "b1-technik-method",
-        "b1-technisch-interest"
+        "b1-technisch-interest",
+        "b1-bedienungsanleitung-user-manual"
       ]
     },
     {
@@ -1135,7 +1134,8 @@
         "b1-siegen-win",
         "b1-sieg-victory",
         "b1-sieger-winner",
-        "b1-spieler-game"
+        "b1-spieler-game",
+        "b1-fussball-ball"
       ]
     },
     {
@@ -1261,7 +1261,8 @@
         "b1-schulden-debt",
         "b1-schuldig-owe",
         "b1-streit-conflict",
-        "b1-vorwurf-reproach"
+        "b1-vorwurf-reproach",
+        "b1-szene-make"
       ]
     },
     {
@@ -1499,7 +1500,8 @@
         "b1-stufe-step",
         "b1-terrasse-patio",
         "b1-ziehen-draught",
-        "b1-zuhause-home"
+        "b1-zuhause-home",
+        "b1-gehen-window-facing"
       ]
     },
     {
@@ -1638,7 +1640,8 @@
         "b1-schief-crooked",
         "b1-schmal-narrow",
         "b1-spitz-pointed",
-        "b1-stoff-fabric"
+        "b1-stoff-fabric",
+        "b1-gehen-fit"
       ]
     },
     {
@@ -1760,7 +1763,8 @@
         "b1-vermuten-assume",
         "b1-verwechseln-confuse",
         "b1-wirklichkeit-reality",
-        "b1-zusammenhang-relation"
+        "b1-zusammenhang-relation",
+        "b1-feststellen-notice"
       ]
     },
     {
@@ -2113,7 +2117,8 @@
         "b1-treffpunkt-place",
         "b1-weiter-additional",
         "b1-zeichen-signal",
-        "b1-zusagen-accept"
+        "b1-zusagen-accept",
+        "b1-gehen-progress"
       ]
     },
     {
@@ -2358,7 +2363,8 @@
         "b1-steward-flight",
         "b1-taetigkeit-activity",
         "b1-unternehmer-business",
-        "b1-werk-factory"
+        "b1-werk-factory",
+        "b1-bauer-farmer"
       ]
     },
     {
@@ -2421,7 +2427,8 @@
         "b1-realisieren-implement",
         "b1-schliessen-business",
         "b1-unternehmer-business",
-        "b1-werk-factory"
+        "b1-werk-factory",
+        "b1-gesellschaft-company"
       ]
     },
     {
@@ -2464,7 +2471,8 @@
         "b1-verteilen-distribute",
         "b1-vertreten-substitute",
         "b1-visitenkarte-contact",
-        "b1-zusammenarbeit-cooperation"
+        "b1-zusammenarbeit-cooperation",
+        "b1-bestellen-call-someone-in"
       ]
     },
     {
@@ -2561,7 +2569,8 @@
         "b1-unterstreichen-underline",
         "b1-vorlesen-read",
         "b1-zeile-line",
-        "b1-zusammenfassen-summarize"
+        "b1-zusammenfassen-summarize",
+        "b1-ausdruck-linguistic-expression"
       ]
     },
     {
@@ -2691,7 +2700,8 @@
         "b1-schlagen-heart",
         "b1-schwitzen-sweat",
         "b1-taub-deaf",
-        "b1-tief-breathe"
+        "b1-tief-breathe",
+        "b1-schulter-shoulder"
       ]
     },
     {
@@ -2780,7 +2790,8 @@
         "b1-verbinden-bandage",
         "b1-verbrennen-reflexive",
         "b1-verletzung-injury",
-        "b1-wunde-injury"
+        "b1-wunde-injury",
+        "b1-notaufnahme-emergency"
       ]
     },
     {
@@ -2832,7 +2843,8 @@
         "b1-taschentuch-tissue",
         "b1-tief-breathe",
         "b1-vitamin-nutrient",
-        "b1-zahncreme-paste"
+        "b1-zahncreme-paste",
+        "b1-fest-sleep"
       ]
     },
     {
@@ -2859,7 +2871,8 @@
         "b1-tempo-speed",
         "b1-tempo-zone",
         "b1-ueberqueren-cross",
-        "b1-umleitung-detour"
+        "b1-umleitung-detour",
+        "b1-geschwindigkeitsbeschraenkung-limit"
       ]
     },
     {
@@ -2984,7 +2997,8 @@
         "b1-schieben-push-vehicle",
         "b1-schritt-step",
         "b1-ueberqueren-cross",
-        "b1-verlaufen-lost"
+        "b1-verlaufen-lost",
+        "b1-donnern-loud-motion"
       ]
     },
     {
@@ -3500,7 +3514,8 @@
         "b1-vorteil-benefit",
         "b1-weltweit-global",
         "b1-zusaetzlich-extra",
-        "b1-zustand-condition"
+        "b1-zustand-condition",
+        "b1-riesig-huge"
       ]
     },
     {
@@ -3529,7 +3544,9 @@
         "b1-versuch-attempt",
         "b1-verzichten-do-without",
         "b1-vorhaben-intend",
-        "b1-zwingen-circumstances"
+        "b1-zwingen-circumstances",
+        "b1-betrieb-bustle",
+        "b1-gewohnheit-habit"
       ]
     },
     {
@@ -3645,7 +3662,8 @@
         "b1-sosse-sauce",
         "b1-tun-put",
         "b1-vegetarisch-food",
-        "b1-versuchen-taste"
+        "b1-versuchen-taste",
+        "b1-kosten-taste"
       ]
     },
     {
@@ -3690,7 +3708,8 @@
         "b1-ueberschrift-heading",
         "b1-video-medium",
         "b1-video-recording",
-        "b1-werbung-advertising"
+        "b1-werbung-advertising",
+        "b1-blitz-camera-flash"
       ]
     },
     {
@@ -3720,7 +3739,9 @@
         "b1-tippen-type",
         "b1-typ-category",
         "b1-vergroessern-image",
-        "b1-virtuell-digital"
+        "b1-virtuell-digital",
+        "b1-fernbedienung-remote",
+        "b1-stellen-volume"
       ]
     },
     {
@@ -3849,7 +3870,8 @@
         "b1-schriftsteller-author",
         "b1-stil-personal",
         "b1-symbol-sign",
-        "b1-verlag-publisher"
+        "b1-verlag-publisher",
+        "b1-dokument-historical-evidence"
       ]
     },
     {
@@ -3982,7 +4004,12 @@
         "b1-wunder-miracle",
         "b1-wundern-reflexive",
         "b1-wuetend-angry",
-        "b1-zuverlaessig-reliable"
+        "b1-zuverlaessig-reliable",
+        "b1-aufregen-agitate-someone",
+        "b1-aufregen-get-worked-up",
+        "b1-blitzen-sparkle-eyes",
+        "b1-erwarten-cant-wait",
+        "b1-schreien-shout"
       ]
     },
     {
@@ -4015,7 +4042,9 @@
         "b1-zufall-chance",
         "b1-zufaellig-chance",
         "b1-zustand-condition",
-        "b1-zwingen-circumstances"
+        "b1-zwingen-circumstances",
+        "b1-verschwinden-disappear",
+        "b1-wachsen-size"
       ]
     },
     {
@@ -4032,5 +4061,213 @@
       ]
     }
   ],
-  "unassigned": []
+  "unassigned": [],
+  "review_2026_12_05": {
+    "addedMissingCards": [
+      {
+        "id": "b1-aufregen-agitate-someone",
+        "target": "b1-refined-final-28"
+      },
+      {
+        "id": "b1-aufregen-get-worked-up",
+        "target": "b1-refined-final-28"
+      },
+      {
+        "id": "b1-ausdruck-linguistic-expression",
+        "target": "b1-refined-work-health-07"
+      },
+      {
+        "id": "b1-bedienungsanleitung-user-manual",
+        "target": "b1-sub-042"
+      },
+      {
+        "id": "b1-betrieb-bustle",
+        "target": "b1-refined-final-08"
+      },
+      {
+        "id": "b1-bestellen-call-someone-in",
+        "target": "b1-refined-work-health-04"
+      },
+      {
+        "id": "b1-blitzen-sparkle-eyes",
+        "target": "b1-refined-final-28"
+      },
+      {
+        "id": "b1-blitz-camera-flash",
+        "target": "b1-refined-final-15"
+      },
+      {
+        "id": "b1-dokument-historical-evidence",
+        "target": "b1-refined-final-22"
+      },
+      {
+        "id": "b1-donnern-loud-motion",
+        "target": "b1-refined-travel-society-06"
+      },
+      {
+        "id": "b1-energie-vitality",
+        "target": "b1-sub-014"
+      },
+      {
+        "id": "b1-erwarten-cant-wait",
+        "target": "b1-refined-final-28"
+      },
+      {
+        "id": "b1-fernbedienung-remote",
+        "target": "b1-refined-final-16"
+      },
+      {
+        "id": "b1-fest-sleep",
+        "target": "b1-refined-work-health-16"
+      },
+      {
+        "id": "b1-feststellen-notice",
+        "target": "b1-refined-010"
+      },
+      {
+        "id": "b1-fuehren-guide",
+        "target": "b1-sub-027"
+      },
+      {
+        "id": "b1-gehen-progress",
+        "target": "b1-refined-020"
+      },
+      {
+        "id": "b1-gehen-fit",
+        "target": "b1-refined-006"
+      },
+      {
+        "id": "b1-gehen-window-facing",
+        "target": "b1-refined-001"
+      },
+      {
+        "id": "b1-geschwindigkeit-speed",
+        "target": "b1-sub-023"
+      },
+      {
+        "id": "b1-geschwindigkeitsbeschraenkung-limit",
+        "target": "b1-refined-travel-society-01"
+      },
+      {
+        "id": "b1-gesellschaft-company",
+        "target": "b1-refined-work-health-03"
+      },
+      {
+        "id": "b1-riesig-huge",
+        "target": "b1-refined-final-07"
+      },
+      {
+        "id": "b1-schreien-shout",
+        "target": "b1-refined-final-28"
+      },
+      {
+        "id": "b1-stellen-volume",
+        "target": "b1-refined-final-16"
+      },
+      {
+        "id": "b1-umtauschen-money",
+        "target": "b1-sub-020"
+      },
+      {
+        "id": "b1-verschwinden-disappear",
+        "target": "b1-refined-final-29"
+      },
+      {
+        "id": "b1-wachsen-size",
+        "target": "b1-refined-final-29"
+      }
+    ],
+    "semanticCorrections": [
+      {
+        "id": "b1-bauer-farmer",
+        "from": "b1-sub-002",
+        "to": "b1-refined-work-health-01",
+        "de": "der Bauer"
+      },
+      {
+        "id": "b1-szene-make",
+        "from": "b1-sub-002",
+        "to": "b1-sub-050",
+        "de": "jemandem eine Szene machen"
+      },
+      {
+        "id": "b1-szene-make",
+        "from": "b1-sub-022",
+        "to": "b1-sub-050",
+        "de": "jemandem eine Szene machen"
+      },
+      {
+        "id": "b1-feststellen-diagnose",
+        "from": "b1-sub-003",
+        "to": "b1-sub-012",
+        "de": "feststellen"
+      },
+      {
+        "id": "b1-kosten-taste",
+        "from": "b1-sub-003",
+        "to": "b1-refined-final-13",
+        "de": "kosten"
+      },
+      {
+        "id": "b1-loeschen-delete",
+        "from": "b1-sub-003",
+        "to": "b1-sub-041",
+        "de": "löschen"
+      },
+      {
+        "id": "b1-fundbuero-lost-property",
+        "from": "b1-sub-007",
+        "to": "b1-sub-025",
+        "de": "das Fundbüro"
+      },
+      {
+        "id": "b1-notaufnahme-emergency",
+        "from": "b1-sub-007",
+        "to": "b1-refined-work-health-14",
+        "de": "die Notaufnahme"
+      },
+      {
+        "id": "b1-station-ward",
+        "from": "b1-sub-007",
+        "to": "b1-sub-012",
+        "de": "die Station"
+      },
+      {
+        "id": "b1-schuld-blame",
+        "from": "b1-sub-009",
+        "to": "b1-sub-050",
+        "de": "die Schuld"
+      },
+      {
+        "id": "b1-schulter-shoulder",
+        "from": "b1-sub-009",
+        "to": "b1-refined-work-health-11",
+        "de": "die Schulter"
+      },
+      {
+        "id": "b1-unterhaltung-entertainment",
+        "from": "b1-sub-012",
+        "to": "b1-sub-047",
+        "de": "die Unterhaltung"
+      },
+      {
+        "id": "b1-gewohnheit-habit",
+        "from": "b1-sub-001",
+        "to": "b1-refined-final-08",
+        "de": "die Gewohnheit"
+      },
+      {
+        "id": "b1-fussball-ball",
+        "from": "b1-sub-011",
+        "to": "b1-sub-045",
+        "de": "der Fußball"
+      }
+    ],
+    "remaining": [
+      "Complete manual semantic review of all sets; this pass checks selected obvious mismatches only.",
+      "Reconcile four existing published B1 sets while retaining IDs.",
+      "Support society folder and B1 part-of-speech subfolders in index.html.",
+      "Run browser and regression tests before publishing."
+    ]
+  }
 }

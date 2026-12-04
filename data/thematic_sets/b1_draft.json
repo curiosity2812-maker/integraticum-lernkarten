@@ -1,10 +1,10 @@
 {
-  "status": "semantic_first_pass_complete_grammar_coverage_complete_pending_final_audit",
+  "status": "grammar_and_general_reorganization_complete_pending_release_audit",
   "source": "data/b1_catalog/manifest.json",
   "report": {
-    "sets": 152,
+    "sets": 151,
     "eligibleDistinctCards": 2080,
-    "assignments": 2630,
+    "assignments": 2594,
     "max": 35,
     "excludedAssignments": 718,
     "sourceCommit": "22e69d59e3f6b3d8bacaeb330a8d73073f20354e",
@@ -110,7 +110,8 @@
         "b1-pension-go",
         "b1-teilzeit-parttime",
         "b1-vollzeit-work",
-        "b1-gewerkschaft-union"
+        "b1-gewerkschaft-union",
+        "b1-halbtags-part-time"
       ]
     },
     {
@@ -160,7 +161,8 @@
         "b1-zustaendig-responsible",
         "b1-direktor-manager",
         "b1-leiter-manager",
-        "b1-sekretaer-office"
+        "b1-sekretaer-office",
+        "b1-erfuellen-obligation"
       ]
     },
     {
@@ -201,7 +203,8 @@
         "b1-wiederholung-repeat",
         "b1-kursleiter-instructor",
         "b1-lexikon-reference",
-        "b1-nachschlagen-lookup"
+        "b1-nachschlagen-lookup",
+        "b1-ausleihen-library"
       ]
     },
     {
@@ -399,7 +402,10 @@
         "b1-garantieren-guarantee",
         "b1-auswahl-selection-process",
         "b1-anstellen-join-queue",
-        "b1-sonderangebot-discount"
+        "b1-sonderangebot-discount",
+        "b1-gratis-free",
+        "b1-umsonst-free",
+        "b1-extra-separate-cost"
       ]
     },
     {
@@ -845,7 +851,8 @@
         "b1-wahl-election",
         "b1-einwohner-resident",
         "b1-gott-deity",
-        "b1-protestieren-object"
+        "b1-protestieren-object",
+        "b1-mehrheit-majority"
       ]
     },
     {
@@ -1001,7 +1008,9 @@
         "b1-tierpark-zoo",
         "b1-amuesieren-have-fun",
         "b1-unterhalten-enjoy",
-        "b1-vergnuegen-reflexive"
+        "b1-vergnuegen-reflexive",
+        "b1-garderobe-cloakroom",
+        "b1-eroeffnung-opening"
       ]
     },
     {
@@ -1034,7 +1043,8 @@
         "b1-zustimmung-consent",
         "b1-zweifeln-doubt",
         "b1-zweifel-doubt",
-        "b1-drehen-about-topic"
+        "b1-drehen-about-topic",
+        "b1-sogenannt-label"
       ]
     },
     {
@@ -1131,7 +1141,7 @@
     },
     {
       "id": "b1-sub-053",
-      "group": "general",
+      "group": "time",
       "level": "B1",
       "de": "Zeit und Reihenfolge 1",
       "ru": "Время и последовательность 1",
@@ -1143,20 +1153,20 @@
         "b1-dauer-in-the-long-run",
         "b1-dauernd-continually",
         "b1-durch-duration",
-        "b1-eroeffnung-opening",
         "b1-erst-before-next",
         "b1-erst-initially",
         "b1-gleichzeitig-simultaneous",
         "b1-jederzeit-anytime",
-        "b1-ausleihen-library",
         "b1-nachher-later",
         "b1-eher-earlier",
-        "b1-ewig-very-long"
+        "b1-ewig-very-long",
+        "b1-folgen-come-next",
+        "b1-folgend-next"
       ]
     },
     {
       "id": "b1-sub-054",
-      "group": "general",
+      "group": "time",
       "level": "B1",
       "de": "Zeit und Reihenfolge 2",
       "ru": "Время и последовательность 2",
@@ -1169,16 +1179,17 @@
         "b1-urspruenglich-originally",
         "b1-verbringen-spend",
         "b1-versaeumen-miss",
-        "b1-waehrend-clause",
-        "b1-waehrend-preposition",
         "b1-zeitpunkt-moment",
         "b1-zunaechst-first",
-        "b1-vorbei-ended"
+        "b1-vorbei-ended",
+        "b1-verlaengern-duration",
+        "b1-ereignis-event",
+        "b1-ereignen-happen"
       ]
     },
     {
       "id": "b1-sub-055",
-      "group": "general",
+      "group": "quantities",
       "level": "B1",
       "de": "Mengen und Maße 1",
       "ru": "Количество и измерения 1",
@@ -1190,12 +1201,23 @@
         "b1-hoehe-dimension",
         "b1-kaum-quantity",
         "b1-ausmessen-dimensions",
-        "b1-insgesamt-total"
+        "b1-insgesamt-total",
+        "b1-ausreichen-be-enough",
+        "b1-berechnen-calculate",
+        "b1-begrenzt-limited",
+        "b1-erreichen-value",
+        "b1-erhoehen-increase",
+        "b1-erhoehen-reflexive",
+        "b1-erhoehung-increase",
+        "b1-verlaengern-length",
+        "b1-sinken-decrease",
+        "b1-wachsen-size",
+        "b1-reduzieren-decrease"
       ]
     },
     {
       "id": "b1-sub-056",
-      "group": "general",
+      "group": "quantities",
       "level": "B1",
       "de": "Mengen und Maße 2",
       "ru": "Количество и измерения 2",
@@ -1207,26 +1229,6 @@
         "b1-zahl-quantity",
         "b1-anzahl-count",
         "b1-zahlreich-many"
-      ]
-    },
-    {
-      "id": "b1-sub-057",
-      "group": "general",
-      "level": "B1",
-      "de": "Kleidung und Aussehen",
-      "ru": "Одежда и внешность",
-      "wordIds": [
-        "b1-bart-facial-hair",
-        "b1-frisur-hairstyle",
-        "b1-garderobe-cloakroom",
-        "b1-sitzen-fit",
-        "b1-sportlich-clothes",
-        "b1-stehen-suit",
-        "b1-uniform-clothing",
-        "b1-weit-loose",
-        "b1-wolle-wool",
-        "b1-fett-fat-animal",
-        "b1-knopf-button-clothing"
       ]
     },
     {
@@ -1490,7 +1492,9 @@
         "b1-entscheidung-decision",
         "b1-unentschieden-indecisive",
         "b1-entschlossen-determined",
-        "b1-erfuellen-wish"
+        "b1-erfuellen-wish",
+        "b1-alternative-alternative-option",
+        "b1-vernuenftig-proposal"
       ]
     },
     {
@@ -1724,15 +1728,17 @@
         "b1-vertrauen-trust",
         "b1-vertrauen-confidence",
         "b1-verzeihen-forgive",
-        "b1-zaehlen-rely"
+        "b1-zaehlen-rely",
+        "b1-bemuehen-try-to-obtain",
+        "b1-teilen-share"
       ]
     },
     {
       "id": "b1-refined-017",
       "group": "communication",
       "level": "B1",
-      "de": "Bewertung und Standpunkte",
-      "ru": "Оценка и точка зрения",
+      "de": "Bewertung und Standpunkte (Teil 1)",
+      "ru": "Оценка и точка зрения (часть 1)",
       "wordIds": [
         "b1-absolut-completely",
         "b1-absolut-complete",
@@ -1754,19 +1760,7 @@
         "b1-kritisch-questioning",
         "b1-menschlich-human",
         "b1-merkwuerdig-strange",
-        "b1-nachteil-disadvantage",
-        "b1-negativ-pessimistic",
-        "b1-optimistisch-positive",
-        "b1-passiv-inactive",
-        "b1-perfekt-excellent",
-        "b1-positiv-favorable",
-        "b1-realitaet-reality",
-        "b1-realistisch-realistic",
-        "b1-riesig-intensity",
-        "b1-seltsam-predicate",
-        "b1-standpunkt-view",
-        "b1-unterschiedlich-different",
-        "b1-wahrheit-truth"
+        "b1-nachteil-disadvantage"
       ]
     },
     {
@@ -1879,7 +1873,7 @@
     },
     {
       "id": "b1-pos-conj-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Konjunktionen",
       "ru": "Союзы",
@@ -1902,11 +1896,12 @@
         "b1-weder-noch",
         "b1-indem-method",
         "b1-waehrend-clause"
-      ]
+      ],
+      "subgroup": "conj"
     },
     {
       "id": "b1-pos-adv-link-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Konnektoradverbien",
       "ru": "Наречия-связки",
@@ -1919,17 +1914,16 @@
         "b1-trotzdem-concession",
         "b1-weshalb-result",
         "b1-zwar-aber",
-        "b1-zumindest-minimum",
         "b1-deswegen-for-that-reason",
         "b1-naemlich-reason",
         "b1-ebenfalls-also",
-        "b1-uebrigens-bytheway",
-        "b1-umgekehrt-reverse"
-      ]
+        "b1-uebrigens-bytheway"
+      ],
+      "subgroup": "adv"
     },
     {
       "id": "b1-pos-particle-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Modalpartikeln und Partikeln",
       "ru": "Модальные и другие частицы",
@@ -1955,11 +1949,12 @@
         "b1-wohl-assumption",
         "b1-schon-contrast",
         "b1-ueberhaupt-question"
-      ]
+      ],
+      "subgroup": "particle"
     },
     {
       "id": "b1-pos-adv-manner-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Modal- und Artadverbien",
       "ru": "Наречия образа действия",
@@ -1970,8 +1965,6 @@
         "b1-umsonst-vain",
         "b1-vergeblich-vain",
         "b1-allgemein-widely",
-        "b1-langsam-gradual",
-        "b1-extra-separate-cost",
         "b1-durcheinander-disorder",
         "b1-extra-on-purpose",
         "b1-persoenlich-inperson",
@@ -1980,15 +1973,13 @@
         "b1-miteinander-together",
         "b1-voneinander-mutual",
         "b1-ehrlich-earned",
-        "b1-aeusserlich-external-use",
-        "b1-gratis-free",
-        "b1-umsonst-free",
-        "b1-aufwaerts-improve"
-      ]
+        "b1-umgekehrt-reverse"
+      ],
+      "subgroup": "adv"
     },
     {
       "id": "b1-pos-pron-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Pronomen",
       "ru": "Местоимения",
@@ -2000,11 +1991,12 @@
         "b1-irgendein-unspecified",
         "b1-es-passive-placeholder",
         "b1-es-identification"
-      ]
+      ],
+      "subgroup": "pron"
     },
     {
       "id": "b1-pos-prep-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Präpositionen",
       "ru": "Предлоги",
@@ -2035,11 +2027,12 @@
         "b1-waehrend-preposition",
         "b1-fuer-substitute",
         "b1-zu-score"
-      ]
+      ],
+      "subgroup": "prep"
     },
     {
       "id": "b1-pos-adv-modal-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Modaladverbien",
       "ru": "Наречия уверенности и вероятности",
@@ -2053,18 +2046,19 @@
         "b1-bestimmt-surely",
         "b1-selbstverstaendlich-of-course",
         "b1-vermutlich-probably",
-        "b1-meinetwegen-consent"
-      ]
+        "b1-meinetwegen-consent",
+        "b1-nie-impossible"
+      ],
+      "subgroup": "adv"
     },
     {
       "id": "b1-pos-adv-time-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Temporaladverbien",
       "ru": "Наречия времени и частоты",
       "wordIds": [
         "b1-auf-einmal-suddenly",
-        "b1-nie-impossible",
         "b1-bereits-already",
         "b1-vorhin-recently",
         "b1-vorlaeufig-temporary",
@@ -2082,11 +2076,12 @@
         "b1-spaetestens-deadline",
         "b1-seitdem-since-then",
         "b1-bisher-until-now"
-      ]
+      ],
+      "subgroup": "adv"
     },
     {
       "id": "b1-pos-adv-degree-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Gradadverbien",
       "ru": "Наречия степени и количества",
@@ -2120,18 +2115,19 @@
         "b1-ausschliesslich-exclusively",
         "b1-unheimlich-intense",
         "b1-wahnsinnig-intensity",
-        "b1-hoechstens-maximum"
-      ]
+        "b1-hoechstens-maximum",
+        "b1-zumindest-minimum"
+      ],
+      "subgroup": "adv"
     },
     {
       "id": "b1-pos-adv-place-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Lokaladverbien",
       "ru": "Наречия места и направления",
       "wordIds": [
         "b1-rauf-up",
-        "b1-her-time-ago",
         "b1-hierher-direction",
         "b1-quer-across",
         "b1-auseinander-apart-distance",
@@ -2141,7 +2137,8 @@
         "b1-aufwaerts-upward-direction",
         "b1-voraus-ahead",
         "b1-mitten-space"
-      ]
+      ],
+      "subgroup": "adv"
     },
     {
       "id": "b1-refined-work-health-01",
@@ -2202,7 +2199,8 @@
         "b1-streiken-strike",
         "b1-streik-strike",
         "b1-ueberstunde-work",
-        "b1-vertreten-substitute"
+        "b1-vertreten-substitute",
+        "b1-zuverlaessig-reliable"
       ]
     },
     {
@@ -2241,7 +2239,12 @@
         "b1-import-trade",
         "b1-konkurrenz-competitors",
         "b1-geschaeftspartner-business",
-        "b1-leiten-manage"
+        "b1-leiten-manage",
+        "b1-konsum-consumption",
+        "b1-krise-crisis",
+        "b1-mangel-shortage",
+        "b1-bedarf-need-demand",
+        "b1-bereich-field-of-work"
       ]
     },
     {
@@ -2290,10 +2293,10 @@
     },
     {
       "id": "b1-refined-work-health-05",
-      "group": "general",
+      "group": "time",
       "level": "B1",
-      "de": "Ziele, Chancen und Erfolg",
-      "ru": "Цели, возможности и успех",
+      "de": "Ziele und persönliche Entwicklung",
+      "ru": "Цели и личное развитие",
       "wordIds": [
         "b1-aussicht-prospects",
         "b1-behaupten-hold-ones-own",
@@ -2326,7 +2329,9 @@
         "b1-kreativ-creative",
         "b1-talent-ability",
         "b1-ueberlegen-think",
-        "b1-voraussetzung-prerequisite"
+        "b1-voraussetzung-prerequisite",
+        "b1-aufwaerts-improve",
+        "b1-fortschritt-progress"
       ]
     },
     {
@@ -2383,7 +2388,9 @@
         "b1-vorlesen-read",
         "b1-zeile-line",
         "b1-zusammenfassen-summarize",
-        "b1-ausdruck-linguistic-expression"
+        "b1-ausdruck-linguistic-expression",
+        "b1-zusammenschreiben-orthography",
+        "b1-heissen-meaning"
       ]
     },
     {
@@ -2636,7 +2643,8 @@
         "b1-suechtig-make",
         "b1-suchtmittel-substance",
         "b1-toedlich-fatal",
-        "b1-nichtraucherbereich-area"
+        "b1-nichtraucherbereich-area",
+        "b1-risiko-risk"
       ]
     },
     {
@@ -2877,7 +2885,14 @@
         "b1-schaufenster-display",
         "b1-schmuck-jewelry",
         "b1-socke-sock",
-        "b1-strumpf-stocking"
+        "b1-strumpf-stocking",
+        "b1-sitzen-fit",
+        "b1-sportlich-clothes",
+        "b1-stehen-suit",
+        "b1-uniform-clothing",
+        "b1-weit-loose",
+        "b1-wolle-wool",
+        "b1-knopf-button-clothing"
       ]
     },
     {
@@ -3014,7 +3029,8 @@
         "b1-untersagt-prohibited",
         "b1-verlaengern-duration",
         "b1-vorschrift-regulation",
-        "b1-zeuge-witness"
+        "b1-zeuge-witness",
+        "b1-vorlaeufig-provisional"
       ]
     },
     {
@@ -3138,47 +3154,6 @@
       ]
     },
     {
-      "id": "b1-refined-travel-society-18",
-      "group": "general",
-      "level": "B1",
-      "de": "Bedarf und Veränderung",
-      "ru": "Потребности и изменения",
-      "wordIds": [
-        "b1-alternative-alternative-option",
-        "b1-ausreichen-be-enough",
-        "b1-bedarf-need-demand",
-        "b1-behalten-keep-possession",
-        "b1-berechnen-calculate",
-        "b1-ausnahme-exception",
-        "b1-ausschliesslich-exclusively",
-        "b1-bedingung-condition-requirement",
-        "b1-begrenzt-limited",
-        "b1-bemuehen-try-to-obtain",
-        "b1-benoetigen-require",
-        "b1-beschraenken-limit",
-        "b1-ereignis-event",
-        "b1-ereignen-happen",
-        "b1-erforderlich-necessary",
-        "b1-erhalten-receive",
-        "b1-erkennen-discern",
-        "b1-gelten-as",
-        "b1-konsum-consumption",
-        "b1-krise-crisis",
-        "b1-mangel-shortage",
-        "b1-regeln-control",
-        "b1-risiko-risk",
-        "b1-erreichen-value",
-        "b1-erhoehen-increase",
-        "b1-erhoehen-reflexive",
-        "b1-erhoehung-increase",
-        "b1-teilen-share",
-        "b1-verlaengern-length",
-        "b1-verlaengern-duration",
-        "b1-vorlaeufig-provisional",
-        "b1-bereich-field-of-work"
-      ]
-    },
-    {
       "id": "b1-refined-final-01",
       "group": "digital",
       "level": "B1",
@@ -3230,10 +3205,10 @@
     },
     {
       "id": "b1-refined-final-03",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
-      "de": "Modalität und Infinitivkonstruktionen",
-      "ru": "Модальность и инфинитивные конструкции",
+      "de": "Modalverben und Satzkonstruktionen",
+      "ru": "Модальные глаголы и конструкции предложений",
       "wordIds": [
         "b1-brauchen-no-need-to",
         "b1-duerfen-past-reproach",
@@ -3243,11 +3218,12 @@
         "b1-sollen-reported",
         "b1-sorgen-ensure",
         "b1-lassen-permission"
-      ]
+      ],
+      "subgroup": "construction"
     },
     {
       "id": "b1-refined-final-04",
-      "group": "general",
+      "group": "quantities",
       "level": "B1",
       "de": "Mengen, Grenzen und Vergleiche",
       "ru": "Количество, пределы и сравнения",
@@ -3255,51 +3231,37 @@
         "b1-doppelt-twice",
         "b1-einzig-only",
         "b1-extrem-intensity",
-        "b1-im-gegensatz-zu",
-        "b1-im-gegenteil",
         "b1-gross-intensity",
         "b1-haelfte-half",
         "b1-knapp-scarce",
-        "b1-noch-lange-nicht",
         "b1-reichen-sufficient",
         "b1-zum-teil-partly",
-        "b1-unheimlich-intense",
-        "b1-wahnsinnig-intensity",
         "b1-uebrig-remaining",
         "b1-zaehlen-count-objects",
         "b1-zaehlen-numbers",
         "b1-gering-small",
-        "b1-hoechstens-maximum",
         "b1-klein-scope",
-        "b1-mehrheit-majority",
-        "b1-minimal-small",
-        "b1-genauso-comparison"
+        "b1-minimal-small"
       ]
     },
     {
       "id": "b1-refined-final-05",
-      "group": "general",
+      "group": "communication",
       "level": "B1",
-      "de": "Gründe, Folgen und Bedingungen",
-      "ru": "Причины, последствия и условия",
+      "de": "Ursachen, Folgen und Zusammenhänge erklären",
+      "ru": "Объяснение причин, последствий и взаимосвязей",
       "wordIds": [
         "b1-erklaeren-reflexive-account",
         "b1-fall-case",
-        "b1-folgen-come-next",
         "b1-folge-consequence",
-        "b1-folgend-next",
         "b1-gehen-about",
         "b1-grund-reason",
         "b1-handeln-about",
-        "b1-heissen-meaning",
         "b1-irren-in-detail",
-        "b1-je-nachdem-depends",
-        "b1-koennen-probability",
         "b1-moeglichkeit-option",
         "b1-scheinen-seem",
         "b1-sinn-purpose",
         "b1-sogenannt-label",
-        "b1-sorgen-ensure",
         "b1-ursache-cause",
         "b1-verursachen-cause",
         "b1-verhindern-prevent",
@@ -3335,8 +3297,8 @@
       "id": "b1-refined-final-07",
       "group": "general",
       "level": "B1",
-      "de": "Eigenschaften und Bewertungen",
-      "ru": "Свойства и оценки",
+      "de": "Allgemeine Adjektive: Eigenschaften und Bewertung",
+      "ru": "Общеупотребительные прилагательные: свойства и оценка",
       "wordIds": [
         "b1-frei-unrestricted-choice",
         "b1-ideal-perfect",
@@ -3351,32 +3313,26 @@
         "b1-anstrengend-exhausting",
         "b1-ausgezeichnet-excellent",
         "b1-befriedigend-satisfactory",
-        "b1-begeistert-enthusiastic",
         "b1-bestimmt-specific",
-        "b1-wunderschoen-beautiful",
         "b1-fair-fairly",
         "b1-unglaublich-unbelievable",
-        "b1-vernuenftig-person",
         "b1-verstaendlich-understandable",
-        "b1-zuverlaessig-reliable",
         "b1-ueblich-usual",
         "b1-ungewoehnlich-unusual",
-        "b1-vorteil-benefit",
         "b1-zusaetzlich-extra",
         "b1-riesig-huge",
-        "b1-lohnen-worthwhile",
         "b1-klasse-great",
         "b1-prima-excellent",
-        "b1-schaetzen-appreciate",
-        "b1-wert-usefulness",
         "b1-sinnvoll-reasonable",
-        "b1-typ-category",
-        "b1-verdienen-deserve"
-      ]
+        "b1-erforderlich-necessary",
+        "b1-gemischt-varied",
+        "b1-populaer-popular"
+      ],
+      "subgroup": "adj"
     },
     {
       "id": "b1-refined-final-08",
-      "group": "general",
+      "group": "time",
       "level": "B1",
       "de": "Alltag, Vorhaben und Gewohnheiten",
       "ru": "Повседневность, планы и привычки",
@@ -3450,7 +3406,10 @@
         "b1-schick-stylish",
         "b1-elegant-stylish",
         "b1-figur-body-shape",
-        "b1-schlank-slim"
+        "b1-schlank-slim",
+        "b1-bart-facial-hair",
+        "b1-frisur-hairstyle",
+        "b1-wunderschoen-beautiful"
       ]
     },
     {
@@ -3526,7 +3485,8 @@
         "b1-vegetarisch-food",
         "b1-versuchen-taste",
         "b1-kosten-taste",
-        "b1-tee-ziehen"
+        "b1-tee-ziehen",
+        "b1-verbrennen-burn"
       ]
     },
     {
@@ -3675,7 +3635,9 @@
         "b1-umgebung-surroundings",
         "b1-wiese-meadow",
         "b1-wunderschoen-beautiful",
-        "b1-giessen-water"
+        "b1-giessen-water",
+        "b1-fett-fat-animal",
+        "b1-kuenstlich-artificial"
       ]
     },
     {
@@ -3802,7 +3764,7 @@
     },
     {
       "id": "b1-refined-final-26",
-      "group": "general",
+      "group": "time",
       "level": "B1",
       "de": "Zeitpunkte und Zeiträume",
       "ru": "Моменты и периоды времени",
@@ -3874,86 +3836,37 @@
         "b1-aufregen-get-worked-up",
         "b1-blitzen-sparkle-eyes",
         "b1-erwarten-cant-wait",
-        "b1-schreien-shout"
+        "b1-schreien-shout",
+        "b1-begeistert-enthusiastic"
       ]
     },
     {
       "id": "b1-refined-final-29",
       "group": "general",
       "level": "B1",
-      "de": "Handlungen, Veränderungen und Ergebnisse",
-      "ru": "Действия, изменения и результаты",
+      "de": "Allgemeine Verben: Handlungen und Veränderungen",
+      "ru": "Общеупотребительные глаголы: действия и изменения",
       "wordIds": [
-        "b1-folgen-come-next",
-        "b1-folgend-next",
-        "b1-sinken-decrease",
-        "b1-ausfallen-be-cancelled",
-        "b1-aufgeben-give-up",
-        "b1-uebertreiben-excess",
-        "b1-ursache-cause",
-        "b1-verursachen-cause",
         "b1-veraendern-change",
         "b1-veraendern-reflexive",
-        "b1-verbrennen-burn",
-        "b1-verhindern-prevent",
-        "b1-verlust-loss",
-        "b1-vermeiden-avoid",
-        "b1-versuch-attempt",
-        "b1-verzichten-do-without",
-        "b1-vorhaben-intend",
         "b1-vorkommen-happen",
         "b1-zerstoeren-destroy",
-        "b1-zufall-chance",
-        "b1-zufaellig-chance",
-        "b1-zustand-condition",
         "b1-zwingen-circumstances",
         "b1-verschwinden-disappear",
-        "b1-wachsen-size",
-        "b1-fortschritt-progress",
-        "b1-aufwaerts-improve",
         "b1-ausgehen-turn-out",
         "b1-entstehen-originate",
-        "b1-erfuellen-obligation",
-        "b1-reduzieren-decrease",
         "b1-verwenden-use",
-        "b1-erreichen-value"
-      ]
-    },
-    {
-      "id": "b1-refined-final-30",
-      "group": "general",
-      "level": "B1",
-      "de": "Frageformen und sprachliche Strukturen",
-      "ru": "Вопросительные формы и языковые конструкции",
-      "wordIds": [
-        "b1-egal-concessive",
-        "b1-sogenannt-label",
-        "b1-sorgen-ensure",
-        "b1-zusammenschreiben-orthography",
-        "b1-es-passive-placeholder",
-        "b1-es-identification",
-        "b1-zu-score"
-      ]
-    },
-    {
-      "id": "b1-refined-final-07-2",
-      "group": "general",
-      "level": "B1",
-      "de": "Eigenschaften und Bewertungen (Teil 2)",
-      "ru": "Свойства и оценки (часть 2)",
-      "wordIds": [
-        "b1-vernuenftig-proposal",
-        "b1-eindruck-impression",
-        "b1-eindruck-machen",
-        "b1-kuenstlich-artificial",
-        "b1-rolle-importance",
-        "b1-gemischt-varied",
-        "b1-populaer-popular"
-      ]
+        "b1-behalten-keep-possession",
+        "b1-benoetigen-require",
+        "b1-beschraenken-limit",
+        "b1-erhalten-receive",
+        "b1-erkennen-discern"
+      ],
+      "subgroup": "verb"
     },
     {
       "id": "b1-pos-adv-pronominal-1",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Pronominal- und Frageadverbien",
       "ru": "Местоименные и вопросительные наречия",
@@ -3964,7 +3877,8 @@
         "b1-worueber-topic",
         "b1-worum-matter",
         "b1-dagegen-against-an-object"
-      ]
+      ],
+      "subgroup": "adv"
     },
     {
       "id": "b1-refined-009-3",
@@ -3995,7 +3909,7 @@
     },
     {
       "id": "b1-pos-adv-time-1-2",
-      "group": "general",
+      "group": "grammar",
       "level": "B1",
       "de": "Temporaladverbien (Teil 2)",
       "ru": "Наречия времени и частоты (часть 2)",
@@ -4018,7 +3932,65 @@
         "b1-staendig-continuous",
         "b1-urspruenglich-originally",
         "b1-zunaechst-first",
-        "b1-halbtags-part-time"
+        "b1-her-time-ago",
+        "b1-langsam-gradual"
+      ],
+      "subgroup": "adv"
+    },
+    {
+      "id": "b1-grammar-comparison",
+      "group": "grammar",
+      "level": "B1",
+      "de": "Vergleichs- und Gegensatzkonstruktionen",
+      "ru": "Конструкции сравнения и противопоставления",
+      "wordIds": [
+        "b1-im-gegensatz-zu",
+        "b1-im-gegenteil",
+        "b1-noch-lange-nicht",
+        "b1-genauso-comparison"
+      ],
+      "subgroup": "construction"
+    },
+    {
+      "id": "b1-general-nouns-1",
+      "group": "general",
+      "level": "B1",
+      "de": "Allgemeine Begriffe",
+      "ru": "Общие понятия",
+      "wordIds": [
+        "b1-verlust-loss",
+        "b1-zustand-condition",
+        "b1-typ-category"
+      ],
+      "subgroup": "other"
+    },
+    {
+      "id": "b1-refined-017-reorg-2",
+      "group": "communication",
+      "level": "B1",
+      "de": "Bewertung und Standpunkte (Teil 2)",
+      "ru": "Оценка и точка зрения (часть 2)",
+      "wordIds": [
+        "b1-negativ-pessimistic",
+        "b1-optimistisch-positive",
+        "b1-passiv-inactive",
+        "b1-perfekt-excellent",
+        "b1-positiv-favorable",
+        "b1-realitaet-reality",
+        "b1-realistisch-realistic",
+        "b1-riesig-intensity",
+        "b1-seltsam-predicate",
+        "b1-standpunkt-view",
+        "b1-unterschiedlich-different",
+        "b1-wahrheit-truth",
+        "b1-vorteil-benefit",
+        "b1-lohnen-worthwhile",
+        "b1-schaetzen-appreciate",
+        "b1-wert-usefulness",
+        "b1-verdienen-deserve",
+        "b1-eindruck-impression",
+        "b1-eindruck-machen",
+        "b1-rolle-importance"
       ]
     }
   ],
@@ -7090,5 +7062,151 @@
       ]
     ],
     "remaining": "Final audit of target placements and near-duplicates, reconcile four live B1 sets, implement B1 grammar folders and society folder, test."
+  },
+  "grammar_reorganization_2026_12_05": {
+    "sourceBlob": "e7501f6d82af726467dc6b450b427ecb78ecdbb5",
+    "priorGeneralSets": 28,
+    "priorGeneralDistinctCards": 442,
+    "groups": {
+      "grammar": {
+        "sets": 14,
+        "cards": 206,
+        "detail": [
+          [
+            "Konjunktionen",
+            18
+          ],
+          [
+            "Konnektoradverbien",
+            12
+          ],
+          [
+            "Modalpartikeln und Partikeln",
+            21
+          ],
+          [
+            "Modal- und Artadverbien",
+            15
+          ],
+          [
+            "Pronomen",
+            7
+          ],
+          [
+            "Präpositionen",
+            26
+          ],
+          [
+            "Modaladverbien",
+            11
+          ],
+          [
+            "Temporaladverbien",
+            18
+          ],
+          [
+            "Gradadverbien",
+            31
+          ],
+          [
+            "Lokaladverbien",
+            10
+          ],
+          [
+            "Modalverben und Satzkonstruktionen",
+            8
+          ],
+          [
+            "Pronominal- und Frageadverbien",
+            6
+          ],
+          [
+            "Temporaladverbien (Teil 2)",
+            20
+          ],
+          [
+            "Vergleichs- und Gegensatzkonstruktionen",
+            4
+          ]
+        ]
+      },
+      "time": {
+        "sets": 5,
+        "cards": 99,
+        "detail": [
+          [
+            "Zeit und Reihenfolge 1",
+            16
+          ],
+          [
+            "Zeit und Reihenfolge 2",
+            14
+          ],
+          [
+            "Ziele und persönliche Entwicklung",
+            34
+          ],
+          [
+            "Alltag, Vorhaben und Gewohnheiten",
+            23
+          ],
+          [
+            "Zeitpunkte und Zeiträume",
+            14
+          ]
+        ]
+      },
+      "quantities": {
+        "sets": 3,
+        "cards": 40,
+        "detail": [
+          [
+            "Mengen und Maße 1",
+            19
+          ],
+          [
+            "Mengen und Maße 2",
+            7
+          ],
+          [
+            "Mengen, Grenzen und Vergleiche",
+            14
+          ]
+        ]
+      },
+      "general": {
+        "sets": 3,
+        "cards": 44,
+        "detail": [
+          [
+            "Allgemeine Adjektive: Eigenschaften und Bewertung",
+            27
+          ],
+          [
+            "Allgemeine Verben: Handlungen und Veränderungen",
+            14
+          ],
+          [
+            "Allgemeine Begriffe",
+            3
+          ]
+        ]
+      }
+    },
+    "removedEmptyAfterTransfer": [
+      "b1-sub-057",
+      "b1-refined-travel-society-18",
+      "b1-refined-final-30",
+      "b1-refined-final-07-2"
+    ],
+    "splitOversizedSets": [
+      "b1-refined-017-reorg-2"
+    ],
+    "allOriginalIdsPreserved": true,
+    "remaining": [
+      "Reconcile four already published B1 set IDs",
+      "Add UI labels for grammar, quantities and society and B1 grammar subfolders; rename time/general for B1 only",
+      "Audit thematic cross-memberships and run browser regression tests before publication"
+    ]
   }
 }

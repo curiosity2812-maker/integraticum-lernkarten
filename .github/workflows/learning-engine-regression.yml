@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       CI: 'true'
@@ -28,10 +28,10 @@ jobs:
           node tests/learning-lexical-relations.mjs
       - name: Install isolated test dependencies
         run: npm install --no-save --no-package-lock --no-audit firebase@11.10.0 @firebase/rules-unit-testing@4.0.1 firebase-tools@14.12.0 playwright@1.52.0
-      - name: Install test browsers
-        run: npx --no-install playwright install --with-deps chromium firefox webkit
       - name: Test Firestore rules
         run: npx --no-install firebase emulators:exec --project demo-integraticum --config firebase.test.json --only firestore "node tests/firestore-rules.mjs"
+      - name: Install test browsers
+        run: npx --no-install playwright install --with-deps chromium firefox webkit
       - name: Browser and cloud synchronization tests
         run: npx --no-install firebase emulators:exec --project demo-integraticum --config firebase.test.json --only auth,firestore "node tests/browser.mjs"
       - name: Save emulator diagnostics

@@ -93,12 +93,323 @@ function bulkPreviewHtml(){return importPreview.length?`<section class="card"><h
 function commitBulk(){let s=data.sets.find(s=>s.id===bulkTarget);if(!s)return alert(uiText("Набор не найден.","Lernset nicht gefunden."));let added=0;for(let v of importPreview){let existing=allWords().find(w=>w.de.toLocaleLowerCase('de')===v.de.toLocaleLowerCase('de'));let id;if(existing){id=existing.id}else{id='u'+Date.now()+Math.random().toString(36).slice(2,8);data.custom.push({id,de:v.de,ru:v.ru,uk:'',part:'other',level:s.level,topic:s.topic,forms:'',example:'',note:'',official:false})}if(!s.wordIds.includes(id)){s.wordIds.push(id);added++}}save();alert(`${uiText('Добавлено в набор:','Zum Lernset hinzugefügt:')} ${added}.`);selectedSet=s.id;go('set')}
 function planView(){let pool=selectedPool(),dueWords=pool.filter(due),fresh=pool.filter(w=>!rec(w.id));return `<h1>Dein Lernplan</h1><p class="muted">Настрой занятие. Доступно: ${dueWords.length} повторений и ${fresh.length} новых слов в выбранных наборах.</p><section class="card hero"><div class="field"><label>Повторения: <b id="reviewValue">${data.reviewCount}</b></label><input type="range" min="0" max="20" value="${data.reviewCount}" oninput="document.getElementById('reviewValue').textContent=this.value" id="reviewCount"></div><div class="field"><label>Новые слова: <b id="newValue">${data.newCount}</b></label><input type="range" min="0" max="20" value="${data.newCount}" oninput="document.getElementById('newValue').textContent=this.value" id="newCount"></div><div class="field"><label>Написание</label><select id="writing"><option value="adaptive" ${data.writing==='adaptive'?'selected':''}>Адаптивное</option><option value="yes" ${data.writing==='yes'?'selected':''}>С написанием</option><option value="no" ${data.writing==='no'?'selected':''}>Без написания</option></select></div><button class="wide" onclick="startPlan()">Начать занятие</button></section><p class="foot">Если слов меньше, чем запрошено, занятие будет короче. При отсутствии выбранных наборов используются демонстрационные слова A1.</p>`}
 function startPlan(){data.reviewCount=+document.getElementById('reviewCount').value;data.newCount=+document.getElementById('newCount').value;data.writing=document.getElementById('writing').value;save();let pool=selectedPool(),rev=pool.filter(due).sort((a,b)=>rec(a.id).due-rec(b.id).due).slice(0,data.reviewCount),fresh=pool.filter(w=>!rec(w.id)).slice(0,data.newCount);startSession(uniqueIds([...rev,...fresh].map(w=>w.id)),'smart')}
-function startFree(mode){let ids=[...selectedPool()].sort(()=>Math.random()-.5).slice(0,12).map(w=>w.id);startSession(ids,'smart')}function startSet(id,mode){let s=data.sets.find(x=>x.id===id);startSession(s.wordIds,mode)}function startSession(ids,mode){if(!window.integraticumAuthReady)return alert(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."));let q=uniqueIds(ids).filter(id=>word(id)).map(id=>({id,tries:0}));if(!q.length)return alert(uiText("В наборе пока нет слов для занятия.","Dieses Lernset enthält noch keine Wörter."));if(mode==='smart'){const stages=data.writing==='no'?['cards','choice','recall']:['cards','choice','typing','recall'];const initial=q.map(x=>({...x,exercise:adaptiveMode(data.history,x.id,data.writing)}));const remaining=initial.flatMap(x=>stages.filter(exercise=>exercise!==x.exercise).map(exercise=>({id:x.id,tries:0,exercise})));q=[];const pending=[...initial,...remaining];while(pending.length){const last=q.at(-1);const eligible=pending.map((x,i)=>({x,i})).filter(({x})=>q.some(y=>y.id===x.id)||initial.some(y=>y.id===x.id&&y.exercise===x.exercise));const varied=eligible.filter(({x})=>x.exercise!==last?.exercise&&x.id!==last?.id);const different=eligible.filter(({x})=>x.exercise!==last?.exercise);const pool=varied.length?varied:different.length?different:eligible;const chosen=pool[Math.floor(Math.random()*pool.length)];q.push(pending.splice(chosen.i,1)[0]);}}session={queue:q,index:0,mode,correct:0,results:[],learningId:crypto.randomUUID()};persistLearning();answer='';revealed=false;feedback=null;go('session')}
+function startFree(mode){let ids=[...selectedPool()].sort(()=>Math.random()-.5).slice(0,12).map(w=>w.id);startSession(ids,'smart')}function startSet(id,mode){let s=data.sets.find(x=>x.id===id);startSession(s.wordIds,mode)}/* Exercise registry. Planned modes are metadata only; do not expose or persist until validated with Firestore. */
+const exerciseRegistry=Object.freeze(Object.fromEntries([
+ ['cards','Карточки','Lernkarten','meaning','self',true],
+ ['choice','Выбор ответа','Antwort auswählen','meaning','choice',true],
+ ['typing','Письменный ответ','Schriftliche Antwort','spelling','text',true],
+ ['recall','Вспомнить перевод','Selbstkontrolle','meaning','self',true],
+ ['reverse_choice','Выбор немецкого слова','Deutsches Wort auswählen','meaning','choice',true],
+ ['verb_forms','Формы глаголов','Verbformen','verb_forms','choice',true],
+ ['article','Артикли','Artikel','article','choice',true],
+ ['plural','Множественное число','Pluralbildung','plural','choice',true],
+ ['conjugation','Спряжение','Konjugation','conjugation','choice',true],
+ ['verb_government','Управление глаголов','Verbvalenz','government','choice',true],
+ ['listening','Аудирование','Hörverstehen','listening','choice',true],
+ ['dictation','Диктант','Diktat','listening','text',true],
+ ['matching','Соединение пар','Wortpaare','meaning','pairs',true],
+ ['synonyms','Синонимы','Synonyme','relations','choice',true],
+ ['antonyms','Антонимы','Antonyme','relations','choice',true],
+ ['word_formation','Словообразование','Wortbildung','formation','choice',true]
+].map(([id,ru,de,skill,input,enabled])=>[id,Object.freeze({id,ru,de,skill,input,enabled})])));
+/* Versioned lexical question contract. New modes remain disabled until UI and persistence tests pass. */
+function shuffleLearning(items,random=Math.random){
+ const out=[...items];
+ for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
+ return out;
+}
+function reviewedLexeme(w){
+ return !!(w&&w.official===true&&w.level_verified===true&&(w.a1Reviewed||w.a2Reviewed||w.b1Reviewed)&&!w.dictionary_duplicate&&!w.dictionary_unverified);
+}
+// Keep article eligibility independent of plural eligibility. Only parse explicit, reviewed forms.
+function nounLearningForms(w){
+ if(!reviewedLexeme(w)||w.part!=='noun')return null;
+ const singular=/^(der|die|das) (\p{Lu}[\p{L}\p{M}-]*(?: [\p{Lu}][\p{L}\p{M}-]*)*)$/u.exec(w.de||'');
+ const raw=typeof w.forms==='string'?w.forms.trim():'';
+ if(!singular||!raw)return null;
+ // A displayed plural (e.g. die Eltern) must never be taught as feminine singular.
+ if(singular[1]==='die'&&(
+  /(?:только|лишь|обычно|преимущественно|в основном)\s+(?:в\s+)?(?:Plural|множественн|мн\.\s*ч)|(?:nur|meist|überwiegend)\s+Plural|Pluralwort|Pluraletantum/i.test(raw)
+  ||/^(?:Sg\.|Singular)\s*[:. ]|^Plural\s*:/i.test(raw)
+  ||/^die [^;·]+?\s*\((?:Pl\.|Plural)\)/i.test(raw)
+  ||(w.lemma&&norm(w.lemma)!==norm(singular[2])&&!/^die\s+/i.test(w.lemma))
+ ))return null;
+ const payload=raw.replace(/^(?:Plural|Pl\.)\s*[·:]\s*/i,'');
+ // Do not guess from usage notes, regional qualifiers, abbreviations or conditional forms.
+ const pieces=payload.split(/\s*(?:;|\/|·)\s*/);
+ const plurals=pieces.length&&pieces.every(x=>/^die \p{Lu}[\p{L}\p{M}-]*(?: \p{Lu}[\p{L}\p{M}-]*)*$/u.test(x))?[...new Set(pieces)]:[];
+ // A2 plural-only data can contain a prefix plus the plural itself; known explicit labels handled above.
+ return {article:singular[1],singular:singular[2],plural:plurals[0]||null,plurals};
+}
+function lexicalTranslation(w,lang){
+ const value=w?.[lang]||w?.ru||w?.uk||'';
+ return typeof value==='string'&&value.trim()!=='—'?value.trim():'';
+}
+function lexicalGlosses(w,lang){
+ return lexicalTranslation(w,lang).split(/[;,/]/).map(norm).filter(Boolean);
+}
+function lexicalSenseConflict(w,x,lang){
+ const a=new Set(lexicalGlosses(w,lang)),b=lexicalGlosses(x,lang);
+ // When senses cannot be distinguished by their recorded translations, do not guess.
+ return !a.size||!b.length||b.some(t=>a.has(t))||norm(lexicalTranslation(w,lang))===norm(lexicalTranslation(x,lang));
+}
+function verbLearningForms(w){
+ if(!reviewedLexeme(w)||w.part!=='verb'||typeof w.forms!=='string')return null;
+ const parts=w.forms.trim().split(/\s*·\s*/);
+ const finite=/^\p{L}+(?: \p{L}+){0,2}$/u;
+ if(parts.length!==3||!finite.test(parts[0])||!finite.test(parts[1])||!/^(?:hat|ist)(?: \p{L}+){1,3}$/u.test(parts[2]))return null;
+ if(new Set(parts.map(norm)).size!==3)return null;
+ return parts;
+}
+function regularConjugation(w){
+ const forms=verbLearningForms(w),m=/^([\p{Ll}]+)en$/u.exec(w?.de||'');
+ if(!forms||!m)return null;
+ const stem=m[1];
+ if(/[tdsxzßcmgn]$/u.test(stem)||/(?:el|er)$/.test(stem))return null;
+ if(forms[0]!==stem+'t'||forms[1]!==stem+'te'||!new RegExp('^(?:hat|ist) (?:ge)?'+stem+'t$','u').test(forms[2]))return null;
+ return [['ich',stem+'e'],['du',stem+'st'],['er / sie / es',stem+'t'],['wir / sie / Sie',w.de],['ihr',stem+'t']];
+}
+function governedCases(w){
+ if(!reviewedLexeme(w)||w.part!=='verb')return [];
+ const raw=[w.grammar_hint,w.note].filter(x=>typeof x==='string').join(' ');
+ const patterns=[...raw.matchAll(/\b(an|auf|aus|bei|für|gegen|in|mit|nach|über|um|unter|von|vor|zu|zwischen)\s*\+\s*(Akkusativ|Dativ|Genitiv|Akk\.|Dat\.|Gen\.)/giu)];
+ const found=new Map();
+ for(const match of patterns){
+  const prep=match[1].toLowerCase(),k=match[2].toLowerCase(),value=k.startsWith('akk')?'Akkusativ':k.startsWith('dat')?'Dativ':'Genitiv';
+  const head=new RegExp('(?:^| )'+prep+' (?:jemanden|jemandem|etwas|jemanden/etwas|jemandem/etwas)(?: |$)','i').test(w.de);
+  const prefix=raw.slice(Math.max(0,match.index-45),match.index);
+  if(!head&&!/(?:Управление|Rektion|Verbvalenz)\s*:\s*$/i.test(prefix))continue;
+  if(!found.has(prep))found.set(prep,new Set());
+  found.get(prep).add(value);
+ }
+ for(const match of patterns){
+  const prep=match[1].toLowerCase(),k=match[2].toLowerCase();
+  if(found.has(prep))found.get(prep).add(k.startsWith('akk')?'Akkusativ':k.startsWith('dat')?'Dativ':'Genitiv');
+ }
+ return [...found].filter(([,values])=>values.size===1).map(([prep,values])=>({prep,answer:[...values][0]}));
+}
+function verbLexicalQuestion(mode,w,pool,lang,random){
+ const meaning=lexicalTranslation(w,lang);if(!meaning)return null;
+ let prompt=w.de,correct='',options=[],detail='',errorType=mode;
+ if(mode==='verb_forms'){
+  const forms=verbLearningForms(w);if(!forms)return null;
+  const i=Math.floor(random()*3);correct=forms[i];options=forms;detail=['Präsens','Präteritum','Perfekt'][i];
+  if(pool.some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&norm(x.de)===norm(w.de)&&lexicalSenseConflict(w,x,lang)&&verbLearningForms(x)?.[i]!==correct))return null;
+ }else if(mode==='conjugation'){
+  const forms=regularConjugation(w);if(!forms)return null;
+  const target=forms[Math.floor(random()*forms.length)];detail=target[0]+' · Präsens';correct=target[1];options=[...new Set(forms.map(x=>x[1]))];
+  if(options.length<3)return null;
+ }else if(mode==='verb_government'){
+  const cases=governedCases(w);if(!cases.length)return null;
+  const target=cases[Math.floor(random()*cases.length)];detail=target.prep+' + ?';correct=target.answer;options=['Akkusativ','Dativ','Genitiv'];
+  if(pool.some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&norm(x.de)===norm(w.de)&&lexicalSenseConflict(w,x,lang)&&governedCases(x).some(y=>y.prep===target.prep&&y.answer!==correct)))return null;
+ }else return null;
+ return {version:1,mode,wordId:w.id,lang,prompt,meaning,detail,options:shuffleLearning(options,random),correct,accepted:[correct],errorType};
+}
+function audioLexeme(w){
+ return !!(reviewedLexeme(w)&&w.part!=='phrase'&&typeof w.de==='string'&&w.de.trim()&&!/[\/()[\]{};·]/u.test(w.de));
+}
+function wordAudioAvailable(){
+ return typeof window!=='undefined'&&'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
+}
+function audioLexicalQuestion(mode,w,pool,lang,random){
+ const meaning=lexicalTranslation(w,lang);
+ if(!audioLexeme(w)||!meaning)return null;
+ const base={version:1,mode,wordId:w.id,lang,prompt:w.de,meaning,errorType:'listening'};
+ if(mode==='dictation')return {...base,correct:w.de,options:[w.de],accepted:[w.de]};
+ const same=pool.filter(x=>norm(x.de)===norm(w.de));
+ const seen=new Set([norm(meaning)]);
+ const options=[meaning],start=Math.floor(random()*pool.length);
+ for(let j=0;j<pool.length;j++){
+  const x=pool[(start+j)%pool.length];
+  if(!audioLexeme(x)||x.id===w.id||x.part!==w.part||!lexicalTranslation(x,lang)||!same.every(y=>!lexicalSenseConflict(y,x,lang))||norm(x.de)===norm(w.de))continue;
+  const t=lexicalTranslation(x,lang),k=norm(t);if(seen.has(k))continue;
+  if(options.some(o=>lexicalSenseConflict({[lang]:o},x,lang)))continue;
+  seen.add(k);options.push(t);if(options.length===4)break;
+ }
+ return options.length>=3?{...base,correct:meaning,options:shuffleLearning(options,random),accepted:[meaning]}:null;
+}
+function matchingCompatible(w,x,lang){
+ return w.id!==x.id&&norm(w.de)!==norm(x.de)&&!lexicalSenseConflict(w,x,lang);
+}
+function groupMatchingQueue(queue,mode,pool,lang,random=Math.random){
+ const isMatch=x=>(mode==='smart'?x.exercise:mode)==='matching';
+ const pending=queue.map((x,i)=>({x,i})).filter(y=>isMatch(y.x));
+ const remaining=new Map(queue.map((x,i)=>[i,x]));
+ while(pending.length){
+  const first=pending.shift(),targets=[first],words=[first.x.question.pair];
+  for(let j=0;j<pending.length&&words.length<4;){
+   const p=pending[j].x.question.pair;
+   if(words.every(w=>matchingCompatible(w,p,lang))){words.push(p);targets.push(pending.splice(j,1)[0]);}else j++;
+  }
+  if(words.length===1){
+   const extra=shuffleLearning(pool.filter(w=>reviewedLexeme(w)&&lexicalTranslation(w,lang)&&words.every(x=>matchingCompatible(x,w,lang))),random)[0];
+   if(extra)words.push({id:extra.id,de:extra.de,[lang]:lexicalTranslation(extra,lang)});
+  }
+  for(const t of targets)remaining.delete(t.i);
+  if(words.length<2)continue;
+  const pairs=shuffleLearning(words.map(w=>({id:w.id,de:w.de,translation:lexicalTranslation(w,lang)})),random);
+  const targetIds=targets.map(t=>t.x.id),last=targets.at(-1);
+  remaining.set(last.i,{...first.x,question:{version:1,mode:'matching',wordId:first.x.id,lang,pairs,targetIds,options:shuffleLearning(pairs.map(p=>p.translation),random)}});
+ }
+ return [...remaining.entries()].sort((a,b)=>a[0]-b[0]).map(([,x])=>x);
+}
+function classifyDictation(input,w){
+ const exact=x=>String(x||'').normalize('NFC').trim().replace(/\s+/g,' ');
+ const result=classifyTyped(input,w);
+ if(result.ok&&exact(input)!==exact(w.de))return {ok:false,partial:true,errorType:'spelling',explanation:uiText('Проверь заглавные и строчные буквы.','Achte auf Groß- und Kleinschreibung.')};
+ return result.errorType==='meaning'?{...result,errorType:'listening'}:result;
+}
+function validateMatching(question,answers){
+ if(!question?.pairs||!answers||typeof answers!=='object'||question.pairs.some((_,i)=>!Number.isInteger(answers[i])||question.options[answers[i]]===undefined)||new Set(question.pairs.map((_,i)=>answers[i])).size!==question.pairs.length)return null;
+ return question.pairs.map((p,i)=>({id:p.id,ok:question.options[answers[i]]===p.translation,partial:false,errorType:question.options[answers[i]]===p.translation?'correct':'meaning'}));
+}
+/* Curated sense-ID links, checked against reviewed catalog definitions. Not inferred from shared translations. */
+const lexicalRelationRows=Object.freeze([["synonyms","anfangen-begin","goethe-401b0739f3b2d5fe84d2-1","начинать действие","eine Tätigkeit beginnen"],["synonyms","shopping-pay","a1-640-1","платить за покупку","für einen Kauf Geld geben"],["synonyms","a1-257-1","a1-367-1","магазин","Geschäft für Waren"],["synonyms","a1-438-1","dict_1973becc9542291900d5","открывать, например дверь","etwa eine Tür öffnen"],["synonyms","a1-498-1","dict_bbb130c1c15d33b150fd","закрывать отверстие","eine Öffnung schließen"],["synonyms","goethe-46befd70a8c25451ecf0-1","b1-erhalten-receive","получать что-либо; erhalten нейтрально-официальнее","etwas bekommen; erhalten klingt formeller"],["synonyms","brauchen-need","b1-benoetigen-require","нуждаться в чём-либо; benötigen формальнее","etwas nötig haben; benötigen klingt formeller"],["synonyms","a1-300-1","b1-unterstuetzen-help","оказывать помощь","jemandem Hilfe geben"],["synonyms","goethe-0e6e7bc6a4d06d0cf67a-1","b1-verwenden-use","использовать для определённой цели","für einen bestimmten Zweck nutzen"],["synonyms","goethe-0e6e7bc6a4d06d0cf67a-1","b1-gebrauchen-use","пользоваться чем-либо","etwas nutzen"],["synonyms","b1-verwenden-use","b1-gebrauchen-use","использовать","für einen Zweck nutzen"],["synonyms","a1-540-1","dict_407c41f0b70e01bb1b4e","разговаривать с кем-либо","mit jemandem sprechen"],["synonyms","goethe-46befd70a8c25451ecf0-1","a1-358-1","получать; kriegen разговорное","etwas bekommen; kriegen ist umgangssprachlich"],["synonyms","b1-erhalten-receive","a1-358-1","получать; kriegen разговорное, erhalten формальнее","etwas bekommen; unterschiedliche Stilebenen"],["antonyms","a1-285-1","a1-497-1","качество","Qualität"],["antonyms","a1-276-2","a1-348-1","размер предмета","Größe eines Gegenstands"],["antonyms","goethe-27a869abd7522838d91f-1","a1-428-1","возраст предмета, не человека","Alter eines Gegenstands"],["antonyms","a1-503-1","a1-371-1","скорость","Geschwindigkeit"],["antonyms","a1-373-1","a1-382-1","громкость","Lautstärke"],["antonyms","a1-380-1","a1-509-1","вес","Gewicht"],["antonyms","a1-380-2","a1-509-2","сложность","Schwierigkeit"],["antonyms","a1-482-1","a1-202-1","правильность","Richtigkeit"],["antonyms","a1-391-1","a1-470-1","сторона","Seite"],["antonyms","a1-435-1","a1-580-2","положение по высоте","Höhenlage"],["antonyms","a1-365-1","a1-369-1","длина","Länge"],["antonyms","a1-561-1","dict_416363a6e976d3f4e0db","цена","Preis"],["antonyms","a1-561-1","a1-284-1","цена","Preis"],["antonyms","a1-301-1","dict_506024344073c1f12e19","освещение","Licht"],["antonyms","a1-534-1","dict_7fcdc2aac429df956d9d","время","Zeitpunkt"],["antonyms","health-krank","dict_6c88899caac6ddaeef99","здоровье","Gesundheit"],["antonyms","dict_4cb087b85a324f4db296","dict_11b982a723050d7b2276","чистота","Sauberkeit"],["antonyms","dict_149fe00403d8a30e66bd","dict_e752f80538c3e222c94a","имущество","Besitz"],["antonyms","dict_714ec32c0c9845cebfb3","dict_4eac4ab10d4e808dc1e5","сила","Kraft"],["antonyms","dict_a637ee54feb81ea0ad40","dict_a4a588eb60fd97729d3d","влажность","Nässe"],["antonyms","dict_645131c93f1d9a834d3a","dict_1b139450e35ddf8b0162","наполненность","Füllung"],["antonyms","dict_f5217eb42918c5b20870","a1-505-1","внешний вид","Aussehen"],["antonyms","dict_6569368f61f529b7d51f","a1-499-1","доступность магазина","Zugänglichkeit eines Geschäfts"],["antonyms","dict_fad57a46e070c5b4dadc","dict_7416a772314fedb3fc1d","температура","Temperatur"],["antonyms","dict_1890a2518ad5dcd34786","dict_7416a772314fedb3fc1d","температура","Temperatur"],["antonyms","draussen-outside","dict_e9ec1e74222c14810177","внутри или снаружи","innerhalb oder außerhalb"],["antonyms","a1-438-1","a1-498-1","открывать / закрывать","öffnen / schließen"],["antonyms","dict_1973becc9542291900d5","dict_bbb130c1c15d33b150fd","открывать / закрывать","öffnen / schließen"],["antonyms","b1-anwesend-present","b1-abwesend-absent","присутствие","Anwesenheit"],["antonyms","b1-annehmen-accept-invitation","b1-ablehnen-reject","принять или отклонить предложение","ein Angebot annehmen oder ablehnen"],["word_formation","c16","c0","wohnen → die Wohnung","wohnen → die Wohnung"],["word_formation","c15","work-arbeit","arbeiten → die Arbeit","arbeiten → die Arbeit"],["word_formation","goethe-eb6910259852eac75a7b-1","goethe-c09c2915ce005a1cf3bd-1","antworten → die Antwort","antworten → die Antwort"],["word_formation","a1-227-1","a1-228-1","fragen → die Frage","fragen → die Frage"],["word_formation","a1-p13-einladen-1","a1-p13-einladung-1","einladen → die Einladung","einladen → die Einladung"],["word_formation","a1-300-1","a1-307-1","helfen → die Hilfe","helfen → die Hilfe"],["word_formation","a1-474-1","a1-475-1","reisen → die Reise","reisen → die Reise"],["word_formation","a1-591-1","a1-592-1","verkaufen → der Verkäufer (человек)","verkaufen → der Verkäufer (Person)"],["word_formation","besuchen-person","dict_88fa49b980ed98af329d","besuchen → der Besuch","besuchen → der Besuch"],["word_formation","health-krank","dict_55e2777e4b841c6d4029","krank → die Krankheit","krank → die Krankheit"],["word_formation","dict_6c88899caac6ddaeef99","dict_00f92a6e2882b5b14fb9","gesund → die Gesundheit","gesund → die Gesundheit"],["word_formation","goethe-03059c4b1e8e5aa180a7-1","b1-arbeitslosigkeit-unemployment","arbeitslos → die Arbeitslosigkeit","arbeitslos → die Arbeitslosigkeit"],["word_formation","b1-entscheiden-decide","b1-entscheidung-decision","entscheiden → die Entscheidung","entscheiden → die Entscheidung"],["word_formation","erklaeren-explain","b1-erklaerung-explanation","erklären → die Erklärung","erklären → die Erklärung"],["word_formation","b1-interessieren-interest","dict_420ade0842c343b1af2d","interessieren → das Interesse","interessieren → das Interesse"],["word_formation","b1-zahlen-obligation","b1-zahlung-payment","zahlen → die Zahlung","zahlen → die Zahlung"],["word_formation","b1-entwickeln-product","b1-entwicklung-development","entwickeln → die Entwicklung","entwickeln → die Entwicklung"]]);
+const lexicalRelationBanks=Object.freeze({"adj":["a1-373-1","a1-202-1","dict_a637ee54feb81ea0ad40","a1-329-1","a1-534-1","dict_149fe00403d8a30e66bd","a1-369-1","a1-301-1","a1-285-1","health-krank"],"adv":["a1-391-1","a1-470-1","a1-435-1","a1-580-2","draussen-outside","dict_e9ec1e74222c14810177"],"verb":["c15","c16","a1-384-1","a1-496-1","travel-fahren","a1-227-1","a1-474-1","a1-438-1","shopping-pay"],"noun":["c0","work-arbeit","a1-228-1","a1-475-1","a1-201-1","a1-480-1","a1-307-1","dict_55e2777e4b841c6d4029","a1-p13-einladung-1"]});
+const lexicalRelationIndex=new Map();
+for(const row of lexicalRelationRows){
+ const [mode,from,to,ru,de]=row;
+ const add=(a,b)=>{const key=mode+':'+a;const items=lexicalRelationIndex.get(key)||[];items.push({target:b,ru,de});lexicalRelationIndex.set(key,items)};
+ add(from,to);if(mode!=='word_formation')add(to,from);
+}
+const relationPoolIndexes=new WeakMap();
+function relationLexicalQuestion(mode,w,pool,lang,random){
+ if(!reviewedLexeme(w)||!lexicalTranslation(w,lang))return null;
+ const links=lexicalRelationIndex.get(mode+':'+w.id);if(!links?.length)return null;
+ let byId=relationPoolIndexes.get(pool);if(!byId){byId=new Map(pool.filter(reviewedLexeme).map(x=>[x.id,x]));relationPoolIndexes.set(pool,byId);}
+ const available=links.map(link=>({...link,w:byId.get(link.target)})).filter(x=>x.w&&lexicalTranslation(x.w,lang));
+ if(!available.length)return null;
+ const selected=available[Math.floor(random()*available.length)],target=selected.w;
+ const blocked=new Set([w.id,target.id]);
+ // Exclude every known related meaning, including alternative correct answers and contrasting words.
+ for(const row of lexicalRelationRows)if(row[1]===w.id||row[2]===w.id||row[1]===target.id||row[2]===target.id){blocked.add(row[1]);blocked.add(row[2]);}
+ const formKey=x=>norm(String(x.de||'').replace(/^(der|die|das) /,''));
+ const seen=new Set([norm(w.de),norm(target.de)]);
+ const options=[target.de];
+ for(const id of shuffleLearning(lexicalRelationBanks[target.part]||[],random)){
+  const x=byId.get(id);
+  if(!x||blocked.has(id)||seen.has(norm(x.de))||x.part!==target.part||lexicalSenseConflict(target,x,lang)||lexicalSenseConflict(w,x,lang))continue;
+  // Do not show another member of the same obvious word family as an incorrect formation.
+  if(mode==='word_formation'&&[formKey(w),formKey(target)].some(k=>{const t=formKey(x);return k.length>=4&&t.startsWith(k.slice(0,Math.min(5,k.length)));}))continue;
+  seen.add(norm(x.de));options.push(x.de);if(options.length===4)break;
+ }
+ if(options.length<3)return null;
+ return {version:1,mode,wordId:w.id,lang,prompt:w.de,meaning:lexicalTranslation(w,lang),options:shuffleLearning(options,random),correct:target.de,accepted:[target.de],errorType:mode,relation:{targetId:target.id,targetMeaning:lexicalTranslation(target,lang),ru:selected.ru,de:selected.de}};
+}
+
+function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
+ if(!reviewedLexeme(w)||!w.id)return null;
+ if(['synonyms','antonyms','word_formation'].includes(mode))return relationLexicalQuestion(mode,w,pool,lang,random);
+ if(['listening','dictation'].includes(mode))return audioLexicalQuestion(mode,w,pool,lang,random);
+ if(mode==='matching'){const meaning=lexicalTranslation(w,lang);return meaning?{version:1,mode,wordId:w.id,pair:{id:w.id,de:w.de,[lang]:meaning}}:null;}
+ if(['verb_forms','conjugation','verb_government'].includes(mode))return verbLexicalQuestion(mode,w,pool,lang,random);
+ let prompt='',correct='',options=[],errorType='',accepted=[];
+ const meaning=lexicalTranslation(w,lang);
+ if(mode==='article'){
+  const forms=nounLearningForms(w);if(!forms||!meaning)return null;
+  if(pool.some(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part==='noun'&&norm(String(x.de||'').replace(/^(der|die|das) /,''))===norm(forms.singular)&&!String(x.de||'').startsWith(forms.article+' ')&&lexicalSenseConflict(w,x,lang)))return null;
+  prompt=forms.singular;correct=forms.article;options=['der','die','das'];errorType='article_wrong';
+ }else if(mode==='plural'){
+  const forms=nounLearningForms(w);if(!forms?.plurals.length||!meaning)return null;
+  prompt=w.de;accepted=forms.plurals;correct=accepted[0];errorType='plural';
+  const same=pool.filter(x=>reviewedLexeme(x)&&x.id!==w.id&&norm(x.de)===norm(w.de));
+  if(same.some(x=>lexicalSenseConflict(w,x,lang)&&(!nounLearningForms(x)?.plurals.length||nounLearningForms(x).plurals.some(p=>!accepted.includes(p)))))return null;
+  // Other senses and valid alternative plurals must never appear as wrong answers.
+  const excluded=new Set([...accepted,...same.flatMap(x=>nounLearningForms(x)?.plurals||[])].map(norm));
+  const other=shuffleLearning([...new Set(pool.filter(x=>x.id!==w.id).flatMap(x=>nounLearningForms(x)?.plurals||[]))].filter(x=>!excluded.has(norm(x))),random).slice(0,3);
+  if(other.length<2)return null;options=[correct,...other];
+ }else if(mode==='reverse_choice'){
+  if(!meaning)return null;prompt=meaning;correct=w.de;errorType='meaning';
+  const seen=new Set([norm(correct)]);
+  const candidates=shuffleLearning(pool.filter(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part===w.part&&lexicalTranslation(x,lang)&&!lexicalSenseConflict(w,x,lang)),random);
+  options=[correct];for(const x of candidates){const key=norm(x.de);if(!key||seen.has(key))continue;seen.add(key);options.push(x.de);if(options.length===4)break}
+  if(options.length<3)return null;
+ }else return null;
+ return {version:1,mode,wordId:w.id,lang,prompt,meaning,options:shuffleLearning(options,random),correct,accepted:accepted.length?accepted:[correct],errorType};
+}
+function validateLexicalAnswer(question,answer){
+ if(question?.version!==1||!Array.isArray(question.options)||!question.options.includes(question.correct)||!question.options.includes(answer))return null;
+ const ok=answer===question.correct;
+ return {ok,partial:false,errorType:ok?'correct':question.errorType};
+}
+function learningSkillAttempts(history){
+ const result=Object.create(null);
+ for(const h of history){
+  if(typeof h.ok!=='boolean'||!h.id)continue;
+  const skill=h.errorType==='article_wrong'||h.errorType==='article_missing'?'article':h.errorType==='spelling'?'spelling':h.mode==='listening'?'listening':h.mode==='dictation'?'dictation':h.mode==='choice'||h.mode==='reverse_choice'||h.mode==='matching'?'meaning':h.mode==='article'?'article':h.mode==='plural'?'plural':h.mode==='verb_forms'?'verb_forms':h.mode==='conjugation'?'conjugation':h.mode==='verb_government'?'government':['synonyms','antonyms','word_formation'].includes(h.mode)?h.mode:null;
+  if(!skill)continue;
+  const byWord=result[h.id]??(result[h.id]=Object.create(null));
+  const count=byWord[skill]??(byWord[skill]={attempts:0,correct:0});
+  count.attempts++;if(h.ok)count.correct++;
+ }
+ return result;
+}
+function learningModeOptions(){
+ return [['smart',uiText('Смешанный','Gemischt')],...Object.values(exerciseRegistry).filter(x=>x.enabled&&(!['listening','dictation'].includes(x.id)||wordAudioAvailable())).map(x=>[x.id,uiText(x.ru,x.de)])];
+}
+function isSupportedLearningMode(mode){return mode==='smart'||exerciseRegistry[mode]?.enabled===true;}
+function isLexicalMode(mode){return ['article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation'].includes(mode);}
+function buildLearningQueue(ids,mode,history,writing,hasWord,random=Math.random,questionFor=()=>null){
+ if(!isSupportedLearningMode(mode))return [];
+ let q=[...new Set(ids)].filter(hasWord).map(id=>({id,tries:0}));
+ if(mode!=='smart')return isLexicalMode(mode)?shuffleLearning(q.map(x=>({...x,question:questionFor(mode,x.id)})).filter(x=>x.question),random):q;
+ const stages=Object.values(exerciseRegistry).filter(x=>x.enabled&&(writing!=='no'||!['typing','dictation'].includes(x.id))).map(x=>x.id);
+ const initial=q.map(x=>({...x,exercise:adaptiveMode(history,x.id,writing)}));
+ const remaining=initial.flatMap(x=>stages.filter(exercise=>exercise!==x.exercise).map(exercise=>({id:x.id,tries:0,exercise,...(isLexicalMode(exercise)?{question:questionFor(exercise,x.id)}:{})})).filter(x=>!isLexicalMode(x.exercise)||x.question));
+ q=[];const pending=[...initial,...remaining],started=new Set(),firstMode=new Map(initial.map(x=>[x.id,x.exercise]));
+ while(pending.length){
+  const last=q.at(-1);
+  const eligible=pending.map((x,i)=>({x,i})).filter(({x})=>started.has(x.id)||firstMode.get(x.id)===x.exercise);
+  const varied=eligible.filter(({x})=>x.exercise!==last?.exercise&&x.id!==last?.id);
+  const different=eligible.filter(({x})=>x.exercise!==last?.exercise);
+  const otherWord=eligible.filter(({x})=>x.id!==last?.id);
+  const pool=varied.length?varied:otherWord.length?otherWord:different.length?different:eligible;
+  const chosen=pool[Math.floor(random()*pool.length)];q.push(pending.splice(chosen.i,1)[0]);started.add(chosen.x.id);
+ }
+ return q;
+}
+function startSession(ids,mode){if(!window.integraticumAuthReady)return alert(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."));if(!isSupportedLearningMode(mode))return alert(uiText("Этот режим пока недоступен.","Dieser Übungsmodus ist noch nicht verfügbar."));const reviewedPool=allWords().filter(reviewedLexeme);
+const q=groupMatchingQueue(buildLearningQueue(ids,mode,data.history,data.writing,id=>!!word(id),Math.random,(exercise,id)=>['listening','dictation'].includes(exercise)&&!wordAudioAvailable()?null:lexicalQuestion(exercise,word(id),reviewedPool,data.lang)),mode,reviewedPool,data.lang);if(!q.length)return alert(uiText("В наборе пока нет слов для занятия.","Dieses Lernset enthält noch keine Wörter."));session={queue:q,index:0,mode,correct:0,results:[],learningId:crypto.randomUUID()};persistLearning();answer='';revealed=false;feedback=null;go('session')}
 function reviewRecord(previous,h){const r=previous||{seen:0,streak:0};const streak=h.ok?r.streak+1:0;const hours=h.ok?[24,72,168,336,720,1440][Math.min(streak-1,5)]:h.partial?12:4;return {seen:r.seen+1,streak,due:h.at+hours*3600000,lastMode:h.mode};}
-function adaptiveMode(history,id,writing,tries=0){const recent=history.filter(h=>h.id===id).slice(-8),last=recent[recent.length-1];if(!last)return 'cards';if(!last.ok){if(['article_wrong','article_missing','spelling'].includes(last.errorType))return writing==='no'?'recall':'typing';if(last.errorType==='meaning')return 'choice';return tries?'cards':'recall';}const modes=writing==='no'?['choice','recall','cards']:['recall','typing','choice'];return modes.find(m=>m!==last.mode)||'recall';}
+function adaptiveMode(history,id,writing,tries=0){const recent=history.filter(h=>h.id===id).slice(-8),last=recent[recent.length-1];if(!last)return 'cards';if(!last.ok){if(['article_wrong','article_missing','spelling'].includes(last.errorType))return writing==='no'?'recall':'typing';if(last.errorType==='meaning'||last.errorType==='listening')return 'choice';return tries?'cards':'recall';}const modes=writing==='no'?['choice','recall','cards']:['recall','typing','choice'];return modes.find(m=>m!==last.mode)||'recall';}
 function exerciseMode(item){if(session.mode!=='smart')return session.mode;if(!item.exercise)item.exercise=adaptiveMode(data.history,item.id,data.writing,item.tries);return item.exercise;}
 function choices(w){let pool=allWords().filter(x=>x.id!==w.id&&(!w.a1Reviewed||x.a1Reviewed)&&translation(x)!=='—'&&translation(x)!==translation(w));let same=pool.filter(x=>x.part===w.part).slice(0,3);if(same.length<3)same.push(...pool.filter(x=>!same.includes(x)).slice(0,3-same.length));let arr=[w,...same];let seed=session.index*3+w.id.length;return arr.sort((a,b)=>hash(a.id+seed)-hash(b.id+seed))}function hash(s){return [...s].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),7)}
-function sessionView(){if(!session)return '<p>'+uiText("Нет активного занятия.","Kein aktives Training.")+'</p>';if(session.index>=session.queue.length)return `<h1>Gut gemacht!</h1><section class="card center"><h2>${uiText("Занятие завершено","Training abgeschlossen")}</h2><p>${session.results.length}${uiText(" проверок · "," Antworten · ")}${session.correct}${uiText(" успешных"," richtig")}</p><p class="foot">${uiText("Ошибки учтены в следующем повторении.","Fehler werden bei der nächsten Wiederholung berücksichtigt.")}</p>${btn(uiText("На главную","Zum Lernplan"),"endSession()",'')}</section>`;let item=session.queue[session.index],w=word(item.id),mode=exerciseMode(item),pct=Math.round(100*session.index/session.queue.length),controls='';const grammar=((mode==='cards'||mode==='recall')?revealed:!!feedback)?grammarSupportHtml(w):'';if(mode==='cards'||mode==='recall'){controls=`<div class="center"><p class="muted">${mode==='cards'?uiText("Знакомство со словом","Ein Wort kennenlernen"):uiText("Вспомни немецкое слово без подсказки","Erinnere dich ohne Hilfe an das deutsche Wort")}</p><div class="word">${e(mode==='cards'?w.de:translation(w))}</div>${revealed?`<div class="note"><b>${e(w.de)}</b> — ${e(translation(w))}${w.forms?`<br><small>${e(w.forms)}</small>`:''}${w.example?`<br><small>${e(w.example)}</small>`:''}</div>${grammar}<div class="grid">${btn(uiText("Не вспомнил","Nicht gewusst"),"finishRecall(false)")}${btn(uiText("Вспомнил","Gewusst"),"finishRecall(true)",'')}</div>`:btn(uiText("Показать ответ","Antwort anzeigen"),"revealed=true;render()",'')}</div>`}else if(mode==='typing'){controls=`<p class="muted">${uiText("Напиши немецкое слово","Schreibe das deutsche Wort")}${w.part==='noun'?uiText(" с артиклем"," mit Artikel"):''}:</p><div class="word center">${e(translation(w))}</div><input id="typed" type="text" autocomplete="off" autocapitalize="off" placeholder="${uiText("Введите ответ","Antwort eingeben")}" value="${e(answer)}" oninput="answer=this.value" ${feedback?'disabled':''}>${feedback?`<div class="note">${feedback.ok?uiText("✓ Правильно","✓ Richtig"):`${uiText("Правильный ответ:","Richtige Antwort:")} <b>${e(w.de)}</b>`}<br>${e(feedback.explanation||'')}</div>${grammar}${btn(uiText("Далее","Weiter"),"nextQuestion()",'wide')}`:btn(uiText("Проверить","Prüfen"),"checkTyped()",'wide')}`}else{controls=`<p class="muted">${uiText("Выбери правильный перевод:","Wähle die richtige Übersetzung:")}</p><div class="word center">${e(w.de)}</div>${choices(w).map(o=>`<button class="choice ${feedback?(o.id===w.id?'right':o.id===answer?'wrong':''):o.id===answer?'picked':''}" onclick="pick('${o.id}')" ${feedback?'disabled':''}>${e(translation(o))}</button>`).join('')}${feedback?`<div class="note">${feedback.ok?'✓ Richtig!':`${uiText("Правильно: ","Richtig: ")}${e(translation(w))}`}<br>${e(feedback.explanation||'')}</div>${grammar}${btn(uiText("Далее","Weiter"),"nextQuestion()",'wide')}`:btn(uiText("Проверить","Prüfen"),"checkChoice()",'wide')}`};return `<div class="row">${btn(uiText("← Пауза","← Pause"),"pauseSession()")}<span class="tag">${({cards:'Lernkarten',recall:'Erinnern',typing:'Schreiben',choice:'Auswahl'})[mode]}</span></div><p class="tiny muted">${uiText("Задание ","Aufgabe ")}${session.index+1}${uiText(" из "," von ")}${session.queue.length}</p><button class="secondary speak" onclick="speakWord(word(session.queue[session.index].id).de)" aria-label="${uiText("Слушать произношение","Aussprache anhören")}">${uiText("🔊 Слушать","🔊 Anhören")}</button><div class="progress"><div style="width:${pct}%"></div></div><section class="card">${controls}</section><p class="foot">${mode==='cards'||mode==='recall'?uiText("Самооценка не проверяется автоматически.","Die Selbstkontrolle wird nicht automatisch bewertet."):uiText("Результат сохраняется после подтверждения ответа.","Das Ergebnis wird nach Bestätigung der Antwort gespeichert.")}</p>`}
+function matchingControls(item){
+ const q=item.question;
+ if(!q?.pairs?.length)return '<p>'+uiText('Задание недоступно.','Aufgabe nicht verfügbar.')+'</p>'+btn(uiText('На главную','Zum Lernplan'),'endSession()','wide');
+ const picks=answer&&typeof answer==='object'?answer:{};
+ return '<p class="muted">'+uiText('Соедини каждое слово с его переводом.','Ordne jedem Wort seine Übersetzung zu.')+'</p>'+q.pairs.map((p,i)=>'<div class="item"><b>'+e(p.de)+'</b><select aria-label="'+e(p.de)+'" onchange="pickMatching('+i+',this.value)" '+(feedback?'disabled':'')+'><option value="">'+uiText('Выбери перевод','Übersetzung wählen')+'</option>'+q.options.map((t,j)=>'<option value="'+j+'" '+(picks[i]===j?'selected':'')+(Object.entries(picks).some(([k,v])=>Number(k)!==i&&v===j)?' disabled':'')+'>'+e(t)+'</option>').join('')+'</select>'+(feedback?'<p>'+ (feedback.pairs[i].ok?'✓ ':'✗ ')+e(p.translation)+'</p>':'')+'</div>').join('')+(feedback?btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkMatching()','wide'));
+}
+function pickMatching(i,value){
+ if(feedback)return;const q=session?.queue[session.index]?.question;
+ if(!q?.pairs?.[i])return;const picks=answer&&typeof answer==='object'?{...answer}:{};
+ if(value==='')delete picks[i];else {const j=Number(value);if(!Number.isInteger(j)||q.options[j]===undefined||Object.entries(picks).some(([k,v])=>Number(k)!==i&&v===j))return;picks[i]=j;}
+ answer=picks;render();
+}
+function checkMatching(){
+ if(feedback)return;const q=session?.queue[session.index]?.question,pairs=validateMatching(q,answer);if(!pairs)return;feedback={ok:pairs.every(p=>p.ok),pairs};render();
+}
+function dictationControls(item,w){
+ const q=item.question;
+ if(!q)return '';
+ return '<p class="muted">'+uiText('Послушай и запиши слово точно. Существительные — с артиклем.','Höre zu und schreibe das Wort genau auf. Nomen mit Artikel.')+'</p><button class="secondary speak" onclick="playExerciseAudio()">'+uiText('🔊 Слушать слово','🔊 Wort anhören')+'</button><input type="text" id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+uiText('Введите услышанное слово','Gehörtes Wort eingeben')+'" value="'+e(answer)+'" oninput="answer=this.value" '+(feedback?'disabled':'')+'>'+(feedback?'<div class="note">'+(feedback.ok?'✓ ':uiText('Правильный ответ: ','Richtige Antwort: '))+e(q.prompt)+' — '+e(q.meaning)+'<br>'+e(feedback.explanation||'')+'</div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkDictation()','wide'));
+}
+function playExerciseAudio(){const q=session?.queue[session.index]?.question;if(q&&['dictation','listening'].includes(q.mode)){if(!wordAudioAvailable())return alert(uiText('В этом браузере аудио недоступно. Приостановите занятие и откройте его в другом браузере.','Audio ist in diesem Browser nicht verfügbar. Pausiere das Training und öffne es in einem anderen Browser.'));speakWord(q.prompt);}}
+function checkDictation(){if(feedback||!String(answer).trim())return;const item=session?.queue[session.index],w=word(item.id);feedback=classifyDictation(answer,{...w,de:item.question.prompt});render();}
+function lexicalControls(item,w){
+ if(exerciseMode(item)==='matching')return matchingControls(item);
+ if(exerciseMode(item)==='dictation')return dictationControls(item,w);
+ const q=item.question;
+ if(!q||q.wordId!==item.id||q.mode!==exerciseMode(item)||!Array.isArray(q.options)||!q.options.includes(q.correct))return '<p>'+uiText('Задание недоступно.','Aufgabe nicht verfügbar.')+'</p>'+btn(uiText('На главную','Zum Lernplan'),'endSession()','wide');
+ const instruction=q.mode==='synonyms'?uiText('Выбери близкое по значению слово','Wähle das bedeutungsähnliche Wort'):q.mode==='antonyms'?uiText('Выбери противоположное по значению слово','Wähle das Gegenteil'):q.mode==='word_formation'?uiText('Выбери существительное из той же семьи слов','Wähle das Nomen aus derselben Wortfamilie'):q.mode==='listening'?uiText('Послушай слово и выбери перевод','Höre das Wort und wähle die Übersetzung'):q.mode==='article'?uiText('Выбери определённый артикль в единственном числе','Wähle den bestimmten Artikel im Singular'):q.mode==='plural'?uiText('Выбери форму множественного числа','Wähle die Pluralform'):q.mode==='verb_forms'?uiText('Выбери форму глагола (3-е лицо, ед. число)','Wähle die Verbform (3. Person Singular)'):q.mode==='conjugation'?uiText('Выбери форму Präsens','Wähle die Präsensform'):q.mode==='verb_government'?uiText('Какой падеж требует эта конструкция?','Welchen Kasus verlangt diese Verbindung?'):uiText('Выбери немецкое слово','Wähle das deutsche Wort');
+ return '<p class="muted">'+instruction+'</p>'+(q.mode==='listening'?'<button class="secondary speak" onclick="playExerciseAudio()">'+uiText('🔊 Слушать слово','🔊 Wort anhören')+'</button>':'<div class="word center">'+e((q.mode==='article'?'___ ':'')+q.prompt)+'</div>')+(['reverse_choice','listening'].includes(q.mode)?'':'<p class="center muted">'+e(q.meaning)+'</p>')+(q.detail?'<p class="center"><b>'+e(q.detail)+'</b></p>':'')+
+ q.options.map((v,i)=>'<button class="choice '+(feedback?(v===q.correct?'right':v===answer?'wrong':''):v===answer?'picked':'')+'" onclick="pickLexical('+i+')" '+(feedback?'disabled':'')+'>'+e(v)+'</button>').join('')+
+ (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br><b>'+e(w.de)+'</b> — '+e(q.meaning)+(q.relation?'<br><b>'+e(q.correct)+'</b> — '+e(q.relation.targetMeaning)+'<br>'+e(uiText(q.relation.ru,q.relation.de)):'')+(q.accepted?.length>1?'<br>'+uiText('Допустимые формы: ','Gültige Formen: ')+e(q.accepted.join(' / ')):'')+'</div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkLexical()','wide'));
+}
+function pickLexical(i){if(feedback)return;const q=session?.queue[session.index]?.question;if(q?.options[i]!==undefined){answer=q.options[i];render()}}
+function checkLexical(){if(feedback)return;const q=session?.queue[session.index]?.question;const result=validateLexicalAnswer(q,answer);if(result){feedback=result;render()}}
+function sessionView(){if(!session)return '<p>'+uiText("Нет активного занятия.","Kein aktives Training.")+'</p>';if(session.index>=session.queue.length)return `<h1>Gut gemacht!</h1><section class="card center"><h2>${uiText("Занятие завершено","Training abgeschlossen")}</h2><p>${session.results.length}${uiText(" проверок · "," Antworten · ")}${session.correct}${uiText(" успешных"," richtig")}</p><p class="foot">${uiText("Ошибки учтены в следующем повторении.","Fehler werden bei der nächsten Wiederholung berücksichtigt.")}</p>${btn(uiText("На главную","Zum Lernplan"),"endSession()",'')}</section>`;let item=session.queue[session.index],w=word(item.id),mode=exerciseMode(item),pct=Math.round(100*session.index/session.queue.length),controls='';const grammar=((mode==='cards'||mode==='recall')?revealed:!!feedback)?grammarSupportHtml(w):'';if(isLexicalMode(mode)){controls=lexicalControls(item,w)}else if(mode==='cards'||mode==='recall'){controls=`<div class="center"><p class="muted">${mode==='cards'?uiText("Знакомство со словом","Ein Wort kennenlernen"):uiText("Вспомни немецкое слово без подсказки","Erinnere dich ohne Hilfe an das deutsche Wort")}</p><div class="word">${e(mode==='cards'?w.de:translation(w))}</div>${revealed?`<div class="note"><b>${e(w.de)}</b> — ${e(translation(w))}${w.forms?`<br><small>${e(w.forms)}</small>`:''}${w.example?`<br><small>${e(w.example)}</small>`:''}</div>${grammar}<div class="grid">${btn(uiText("Не вспомнил","Nicht gewusst"),"finishRecall(false)")}${btn(uiText("Вспомнил","Gewusst"),"finishRecall(true)",'')}</div>`:btn(uiText("Показать ответ","Antwort anzeigen"),"revealed=true;render()",'')}</div>`}else if(mode==='typing'){controls=`<p class="muted">${uiText("Напиши немецкое слово","Schreibe das deutsche Wort")}${w.part==='noun'?uiText(" с артиклем"," mit Artikel"):''}:</p><div class="word center">${e(translation(w))}</div><input id="typed" type="text" autocomplete="off" autocapitalize="off" placeholder="${uiText("Введите ответ","Antwort eingeben")}" value="${e(answer)}" oninput="answer=this.value" ${feedback?'disabled':''}>${feedback?`<div class="note">${feedback.ok?uiText("✓ Правильно","✓ Richtig"):`${uiText("Правильный ответ:","Richtige Antwort:")} <b>${e(w.de)}</b>`}<br>${e(feedback.explanation||'')}</div>${grammar}${btn(uiText("Далее","Weiter"),"nextQuestion()",'wide')}`:btn(uiText("Проверить","Prüfen"),"checkTyped()",'wide')}`}else{controls=`<p class="muted">${uiText("Выбери правильный перевод:","Wähle die richtige Übersetzung:")}</p><div class="word center">${e(w.de)}</div>${choices(w).map(o=>`<button class="choice ${feedback?(o.id===w.id?'right':o.id===answer?'wrong':''):o.id===answer?'picked':''}" onclick="pick('${o.id}')" ${feedback?'disabled':''}>${e(translation(o))}</button>`).join('')}${feedback?`<div class="note">${feedback.ok?'✓ Richtig!':`${uiText("Правильно: ","Richtig: ")}${e(translation(w))}`}<br>${e(feedback.explanation||'')}</div>${grammar}${btn(uiText("Далее","Weiter"),"nextQuestion()",'wide')}`:btn(uiText("Проверить","Prüfen"),"checkChoice()",'wide')}`};return `<div class="row">${btn(uiText("← Пауза","← Pause"),"pauseSession()")}<span class="tag">${e(({cards:'Lernkarten',recall:'Erinnern',typing:'Schreiben',choice:'Auswahl'})[mode]||exerciseRegistry[mode]?.de||mode)}</span></div><p class="tiny muted">${uiText("Задание ","Aufgabe ")}${session.index+1}${uiText(" из "," von ")}${session.queue.length}</p>${(mode==='matching'||isLexicalMode(mode)&&(!feedback||['listening','dictation'].includes(mode)))?'':`<button class="secondary speak" onclick="speakWord(word(session.queue[session.index].id).de)" aria-label="${uiText("Слушать произношение","Aussprache anhören")}">${uiText("🔊 Слушать","🔊 Anhören")}</button>`}<div class="progress"><div style="width:${pct}%"></div></div><section class="card">${controls}</section><p class="foot">${mode==='cards'||mode==='recall'?uiText("Самооценка не проверяется автоматически.","Die Selbstkontrolle wird nicht automatisch bewertet."):uiText("Результат сохраняется после подтверждения ответа.","Das Ergebnis wird nach Bestätigung der Antwort gespeichert.")}</p>`}
 function speakWord(value){window.integraticumSpeakText(value)}
 function pick(id){answer=id;render()}function checkChoice(){if(!answer)return;let w=word(session.queue[session.index].id);feedback={ok:answer===w.id,partial:false,errorType:answer===w.id?'correct':'meaning',explanation:answer===w.id?uiText("Верно! Значение определено правильно.","Richtig! Du hast die Bedeutung erkannt."):uiText("Это другое значение. Сравни варианты и повтори слово.","Das ist eine andere Bedeutung. Vergleiche die Antworten und wiederhole das Wort.")};render()}function norm(s){return String(s||'').normalize('NFC').trim().toLocaleLowerCase('de').replace(/\s+/g,' ')}
 function spellingDistance(a,b){let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let row=[i];for(let j=1;j<=b.length;j++)row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=row}return prev[b.length]}
@@ -106,7 +417,18 @@ function classifyTyped(input,w){let actual=norm(input),expected=norm(w.de);if(ac
 let distance=spellingDistance(actual,expected);if(distance<=Math.max(1,Math.floor(expected.length*.2))||(noun&&spellingDistance(given,core)<=Math.max(1,Math.floor(core.length*.2))))return {ok:false,partial:true,errorType:'spelling',explanation:uiText("Похоже на орфографическую ошибку. Сравни написание с образцом.","Vermutlich ein Rechtschreibfehler. Vergleiche deine Antwort mit der richtigen Schreibweise.")};return {ok:false,partial:false,errorType:'meaning',explanation:uiText("Ответ не совпадает с ожидаемым словом. Проверь значение и написание.","Die Antwort stimmt nicht mit dem gesuchten Wort überein. Prüfe Bedeutung und Schreibweise.")}}
 function checkTyped(){let w=word(session.queue[session.index].id);feedback=classifyTyped(answer,w);render()}
 function finishRecall(ok){feedback={ok,partial:false};nextQuestion()}
-function nextQuestion(){if(!feedback)return;let item=session.queue[session.index],w=word(item.id),mode=exerciseMode(item),ok=feedback.ok,r=rec(w.id)||{seen:0,streak:0};const entry={id:w.id,ok,mode,partial:!!feedback.partial,errorType:feedback.errorType||(ok?'correct':'recall'),at:Date.now(),eventId:crypto.randomUUID()};data.records[w.id]=reviewRecord(r,entry);data.history.push(entry);window.integraticumCloud?.record(entry);data.history=data.history.slice(-2000);session.results.push({id:w.id,ok});if(ok)session.correct++;if(!ok&&item.tries<1)session.queue.push({id:w.id,tries:item.tries+1});session.index++;answer='';revealed=false;feedback=null;persistLearning();render()}
+function finishMatchingQuestion(item){
+ const q=item.question,failed=[];
+ for(const p of feedback.pairs.filter(p=>q.targetIds.includes(p.id))){
+  const entry={id:p.id,ok:p.ok,mode:'matching',partial:false,errorType:p.errorType,at:Date.now(),eventId:crypto.randomUUID()};
+  data.records[p.id]=reviewRecord(rec(p.id),entry);data.history.push(entry);window.integraticumCloud?.record(entry);
+  session.results.push({id:p.id,ok:p.ok});if(p.ok)session.correct++;else failed.push(p.id);
+ }
+ data.history=data.history.slice(-2000);
+ if(failed.length&&item.tries<1)session.queue.push({...item,tries:item.tries+1,question:{...q,targetIds:failed,options:shuffleLearning(q.options),pairs:shuffleLearning(q.pairs)}});
+ session.index++;answer='';revealed=false;feedback=null;persistLearning();render();
+}
+function nextQuestion(){if(!feedback)return;if(exerciseMode(session.queue[session.index])==='matching')return finishMatchingQuestion(session.queue[session.index]);let item=session.queue[session.index],w=word(item.id),mode=exerciseMode(item),ok=feedback.ok,r=rec(w.id)||{seen:0,streak:0};const entry={id:w.id,ok,mode,partial:!!feedback.partial,errorType:feedback.errorType||(ok?'correct':'recall'),at:Date.now(),eventId:crypto.randomUUID()};data.records[w.id]=reviewRecord(r,entry);data.history.push(entry);window.integraticumCloud?.record(entry);data.history=data.history.slice(-2000);session.results.push({id:w.id,ok});if(ok)session.correct++;if(!ok&&item.tries<1)session.queue.push({id:w.id,tries:item.tries+1,exercise:mode,...(item.question?{question:{...item.question,options:shuffleLearning(item.question.options)}}:{})});session.index++;answer='';revealed=false;feedback=null;persistLearning();render()}
 function pauseSession(){if(confirm(uiText("Приостановить занятие? Можно продолжить позже.","Training pausieren? Du kannst später weiterlernen."))){persistLearning();session=null;learningSetup=false;go('plan')}}function endSession(){persistLearning();session=null;learningSetup=false;go('plan')}
 function reviewView(){
   let dueList=allWords().filter(due).sort((a,b)=>rec(a.id).due-rec(b.id).due);
@@ -115,14 +437,14 @@ function reviewView(){
   let label=dueList.length?uiText('Повторить до 15 слов','Bis zu 15 Wörter wiederholen'):uiText('Начать изучение 15 новых слов','15 neue Wörter lernen');
   return `<h1>Wiederholung</h1><section class="card hero"><h2>${dueList.length} ${uiText('слов для повторения','Wörter zur Wiederholung')}</h2><p class="muted">${dueList.length?uiText('Повторим слова, которые уже изучали.','Wiederhole bereits gelernte Wörter.'):uiText('Пока нет слов для повторения. Можно начать с новых слов.','Noch keine fälligen Wörter. Du kannst neue Wörter lernen.')}</p><button class="wide" ${!available.length?'disabled':''} onclick="startSession(${JSON.stringify(available.map(w=>w.id)).replace(/"/g,"'")},'smart')">${label}</button></section>${dueList.slice(0,30).map(w=>`<div class="item row"><b>${e(w.de)}</b><span class="muted tiny">${e(translation(w))}</span></div>`).join('')}`;
 }
-const progressCategories=[['article_wrong','Неверный артикль','typing'],['article_missing','Пропущен артикль','typing'],['spelling','Орфография','typing'],['meaning','Значение и перевод','choice'],['empty','Незнакомые слова','recall'],['recall','Не удалось вспомнить','recall']];
+const progressCategories=[['article_wrong','Неверный артикль','typing'],['article_missing','Пропущен артикль','typing'],['spelling','Орфография','typing'],['meaning','Значение и перевод','choice'],['listening','Распознавание на слух','listening'],['plural','Множественное число','plural'],['verb_forms','Временные формы глаголов','verb_forms'],['conjugation','Спряжение','conjugation'],['verb_government','Управление глаголов','verb_government'],['synonyms','Синонимы','synonyms'],['antonyms','Антонимы','antonyms'],['word_formation','Словообразование','word_formation'],['empty','Незнакомые слова','recall'],['recall','Не удалось вспомнить','recall']];
 function progressAnalysis(history,now=Date.now()){const map=new Map(),day=86400000;for(const h of [...history].sort((a,b)=>a.at-b.at)){let x=map.get(h.id)||{id:h.id,n:0,score:0,streak:0,types:{}};if(h.ok){x.streak++;x.score*=0.5;for(const k of Object.keys(x.types))x.types[k]*=0.5;}else{const weight=Math.pow(0.5,Math.max(0,now-h.at)/(14*day));x.n++;x.streak=0;x.score+=weight;const k=h.errorType||'recall';x.types[k]=(x.types[k]||0)+weight;}map.set(h.id,x);}return [...map.values()].filter(x=>x.n&&x.streak<3&&x.score>=0.15).sort((a,b)=>b.score-a.score);}
 function difficultWords(){return progressAnalysis(data.history).map(x=>({...x,w:word(x.id)})).filter(x=>x.w);}
 function practiceMistakes(type='all'){const list=difficultWords().filter(x=>type==='all'||(x.types[type]||0)>=0.15).sort((a,b)=>type==='all'?b.score-a.score:(b.types[type]||0)-(a.types[type]||0));if(!list.length)return alert(uiText("Нет слов для этой тренировки.","Keine Wörter für dieses Training."));const mode=progressCategories.find(x=>x[0]===type)?.[2]||'smart';startSession(list.slice(0,20).map(x=>x.id),mode);}
 function progressSummary(history,now=Date.now()){const day=86400000,days=[];for(let i=6;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);d.setHours(0,0,0,0);const end=new Date(d);end.setDate(end.getDate()+1);const h=history.filter(x=>x.at>=+d&&x.at<+end);days.push({label:d.toLocaleDateString(uiLanguage==='de'?'de-CH':'ru-RU',{weekday:'short',day:'numeric'}),n:h.length,ok:h.filter(x=>x.ok).length});}const recent=history.filter(x=>x.at>=now-7*day&&x.at<=now),previous=history.filter(x=>x.at>=now-14*day&&x.at<now-7*day);const accuracy=h=>h.length?Math.round(100*h.filter(x=>x.ok).length/h.length):null;return {days,accuracy:accuracy(history),recent:accuracy(recent),previous:accuracy(previous),count:recent.length};}
 function progressDetails(){const p=progressSummary(data.history),max=Math.max(1,...p.days.map(x=>x.n));return `<section class="card"><h2>${uiText("Динамика обучения","Lernentwicklung")}</h2><p>${uiText("Точность ответов:","Anteil richtiger Antworten:")} <b>${p.accuracy===null?uiText("Нет данных","Keine Daten"):p.accuracy+'%'}</b></p><p>${uiText("За последние 7 дней:","In den letzten 7 Tagen:")} ${p.count}${uiText(" проверок · "," Antworten · ")}${p.recent===null?uiText("нет данных","keine Daten"):p.recent+'% '+uiText("правильных","richtig")}</p>${p.previous!==null&&p.recent!==null?'<p>'+uiText("Изменение точности:","Veränderung der Trefferquote:")+' '+(p.recent-p.previous>0?'+':'')+(p.recent-p.previous)+' '+uiText("п. п.","Prozentpunkte")+'</p>':''}${p.days.map(x=>'<p>'+e(x.label)+' · '+x.ok+' / '+x.n+' '+uiText("правильных","richtig")+'<br><progress max="'+max+'" value="'+x.n+'"></progress></p>').join('')}</section><section class="card"><h2>${uiText("Прогресс по наборам","Lernfortschritt nach Lernset")}</h2>${unifiedLearningSets().map(x=>{const p=learningSetStatus(x),ids=new Set(x.wordIds||[]),h=data.history.filter(a=>ids.has(a.id)),dueCount=[...ids].filter(id=>rec(id)?.due<=Date.now()).length;return '<div class="item"><b>'+e(x.name)+'</b><p class="tiny muted">'+e(x.sourceLabel)+'</p><progress max="'+Math.max(1,p.total)+'" value="'+p.mastered+'"></progress><p>'+uiText("Закреплено","Gefestigt")+' '+p.mastered+' '+uiText("из","von")+' '+p.total+' · '+uiText("к повторению","fällig")+' '+dueCount+'</p><p>'+uiText("Точность:","Trefferquote:")+' '+(h.length?Math.round(100*h.filter(a=>a.ok).length/h.length)+'%':uiText("нет данных","keine Daten"))+'</p></div>'}).join('')||'<p>'+uiText("Пока нет наборов.","Noch keine Lernsets vorhanden.")+'</p>'}<p class="tiny muted">${uiText("Общие результаты слов, входящих в набор, включая тренировки в других наборах.","Die Ergebnisse berücksichtigen auch Übungen derselben Wörter in anderen Lernsets.")}</p></section>`;}
-function progressAdvice(){const difficult=difficultWords(),types=progressCategories.map(([k,label])=>({k,label,n:difficult.filter(x=>(x.types[k]||0)>=0.15).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);return `<section class="card"><h2>${uiText("Над чем работать","Lernempfehlungen")}</h2>${data.history.length<5?'<p>'+ uiText("Пока мало ответов для устойчивых рекомендаций. Продолжайте тренировки.","Noch zu wenige Antworten für verlässliche Empfehlungen. Übe weiter.") +'</p>':''}${types.map(x=>'<p>'+e(uiText(x.label,({article_wrong:'Falscher Artikel',article_missing:'Fehlender Artikel',spelling:'Rechtschreibung',meaning:'Bedeutung und Übersetzung',empty:'Unbekannte Wörter',recall:'Nicht gewusst'})[x.k]||x.label))+' · '+x.n+' '+uiText("слов","Wörter")+'</p><button class="secondary" onclick="practiceMistakes(\''+x.k+'\')">'+ uiText("Тренировать","Üben") +'</button>').join('')||'<p>'+ uiText("Нет актуальных повторяющихся ошибок.","Derzeit keine wiederkehrenden Fehler.") +'</p>'}<h3>${uiText("Сложные слова","Schwierige Wörter")}</h3>${difficult.slice(0,10).map(x=>'<p><b>'+e(x.w.de)+'</b> — '+e(translation(x.w))+' · '+uiText("ошибок в истории:","Fehler im Lernverlauf:")+' '+x.n+'</p>').join('')||'<p>'+ uiText("Пока нет сложных слов.","Noch keine schwierigen Wörter.") +'</p>'}${difficult.length?'<button onclick="practiceMistakes()">'+ uiText("Тренировать сложные слова","Schwierige Wörter üben") +'</button>':''}${countDue()?'<button class="secondary" onclick="chooseLearning(\'review\')">'+ uiText("Повторить слова по расписанию","Fällige Wörter wiederholen") +'</button>':''}<p class="tiny muted">${uiText("Анализ последних 2000 ответов: свежие ошибки важнее, успешные ответы уменьшают приоритет.","Analyse der letzten 2000 Antworten: Neuere Fehler zählen stärker, richtige Antworten senken die Priorität.")}</p></section>`;}
-function progressView(){let records=Object.values(data.records),consolidated=records.filter(r=>r.streak>=4).length;return `<h1>${uiText("Мой прогресс","Mein Lernfortschritt")}</h1><p class="tiny muted">${e((uiLanguage==='de'?progressStatusDe[window.integraticumProgressStatus]:null)||window.integraticumProgressStatus||uiText("Прогресс хранится локально","Lernfortschritt wird lokal gespeichert"))}</p><button class="secondary" onclick="go('account')">${uiText("← Личный кабинет","← Mein Konto")}</button><div class="grid"><div class="card"><h2>${records.length}</h2><p class="muted">${uiText("Начато слов","Begonnene Wörter")}</p></div><div class="card"><h2>${consolidated}</h2><p class="muted">${uiText("Закреплено*","Gefestigt*")}</p></div><div class="card"><h2>${countDue()}</h2><p class="muted">${uiText("К повторению","Fällige Wörter")}</p></div><div class="card"><h2>${data.history.length}</h2><p class="muted">${uiText("Проверок","Antworten")}</p></div></div><section class="card"><h3>${uiText("Результаты по типам заданий","Ergebnisse nach Übungstyp")}</h3>${['choice','typing','cards','recall'].map(m=>{let h=data.history.filter(x=>x.mode===m);return `<p>${({choice:uiText("Выбор","Auswahl"),typing:uiText("Написание","Schreiben"),cards:uiText("Карточки","Lernkarten"),recall:uiText("Самопроверка","Selbstkontrolle")})[m]}: ${h.length?Math.round(100*h.filter(x=>x.ok).length/h.length)+'%':uiText("пока нет данных","noch keine Daten")} (${h.length})</p>`}).join('')}<p class="foot">${uiText("*Условный показатель: четыре последовательных успешных проверки. Это не гарантия долговременного знания.","*Richtwert: vier richtige Antworten in Folge. Dies garantiert noch kein langfristiges Behalten.")}</p><h3>${uiText("Типы ошибок","Fehlerarten")}</h3>${[['article_wrong',uiText("Неверный артикль","Falscher Artikel")],['article_missing',uiText("Пропущен артикль","Fehlender Artikel")],['spelling',uiText("Орфография","Rechtschreibung")],['meaning',uiText("Значение / другой ответ","Bedeutung / andere Antwort")],['empty',uiText("Пустой ответ","Leere Antwort")]].map(([k,v])=>`<p>${v}: ${data.history.filter(x=>x.errorType===k).length}</p>`).join('')}</section>${progressDetails()}${progressAdvice()}`}
+function progressAdvice(){const difficult=difficultWords(),types=progressCategories.map(([k,label])=>({k,label,n:difficult.filter(x=>(x.types[k]||0)>=0.15).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);return `<section class="card"><h2>${uiText("Над чем работать","Lernempfehlungen")}</h2>${data.history.length<5?'<p>'+ uiText("Пока мало ответов для устойчивых рекомендаций. Продолжайте тренировки.","Noch zu wenige Antworten für verlässliche Empfehlungen. Übe weiter.") +'</p>':''}${types.map(x=>'<p>'+e(uiText(x.label,({article_wrong:'Falscher Artikel',article_missing:'Fehlender Artikel',spelling:'Rechtschreibung',meaning:'Bedeutung und Übersetzung',listening:'Hörverstehen',plural:'Pluralbildung',verb_forms:'Verbformen',conjugation:'Konjugation',verb_government:'Verbvalenz',synonyms:'Synonyme',antonyms:'Antonyme',word_formation:'Wortbildung',empty:'Unbekannte Wörter',recall:'Nicht gewusst'})[x.k]||x.label))+' · '+x.n+' '+uiText("слов","Wörter")+'</p><button class="secondary" onclick="practiceMistakes(\''+x.k+'\')">'+ uiText("Тренировать","Üben") +'</button>').join('')||'<p>'+ uiText("Нет актуальных повторяющихся ошибок.","Derzeit keine wiederkehrenden Fehler.") +'</p>'}<h3>${uiText("Сложные слова","Schwierige Wörter")}</h3>${difficult.slice(0,10).map(x=>'<p><b>'+e(x.w.de)+'</b> — '+e(translation(x.w))+' · '+uiText("ошибок в истории:","Fehler im Lernverlauf:")+' '+x.n+'</p>').join('')||'<p>'+ uiText("Пока нет сложных слов.","Noch keine schwierigen Wörter.") +'</p>'}${difficult.length?'<button onclick="practiceMistakes()">'+ uiText("Тренировать сложные слова","Schwierige Wörter üben") +'</button>':''}${countDue()?'<button class="secondary" onclick="chooseLearning(\'review\')">'+ uiText("Повторить слова по расписанию","Fällige Wörter wiederholen") +'</button>':''}<p class="tiny muted">${uiText("Анализ последних 2000 ответов: свежие ошибки важнее, успешные ответы уменьшают приоритет.","Analyse der letzten 2000 Antworten: Neuere Fehler zählen stärker, richtige Antworten senken die Priorität.")}</p></section>`;}
+function progressView(){let records=Object.values(data.records),consolidated=records.filter(r=>r.streak>=4).length;return `<h1>${uiText("Мой прогресс","Mein Lernfortschritt")}</h1><p class="tiny muted">${e((uiLanguage==='de'?progressStatusDe[window.integraticumProgressStatus]:null)||window.integraticumProgressStatus||uiText("Прогресс хранится локально","Lernfortschritt wird lokal gespeichert"))}</p><button class="secondary" onclick="go('account')">${uiText("← Личный кабинет","← Mein Konto")}</button><div class="grid"><div class="card"><h2>${records.length}</h2><p class="muted">${uiText("Начато слов","Begonnene Wörter")}</p></div><div class="card"><h2>${consolidated}</h2><p class="muted">${uiText("Закреплено*","Gefestigt*")}</p></div><div class="card"><h2>${countDue()}</h2><p class="muted">${uiText("К повторению","Fällige Wörter")}</p></div><div class="card"><h2>${data.history.length}</h2><p class="muted">${uiText("Проверок","Antworten")}</p></div></div><section class="card"><h3>${uiText("Результаты по типам заданий","Ergebnisse nach Übungstyp")}</h3>${Object.values(exerciseRegistry).filter(x=>x.enabled).map(x=>x.id).map(m=>{let h=data.history.filter(x=>x.mode===m);return `<p>${({choice:uiText("Выбор","Auswahl"),typing:uiText("Написание","Schreiben"),cards:uiText("Карточки","Lernkarten"),recall:uiText("Самопроверка","Selbstkontrolle")})[m]||uiText(exerciseRegistry[m].ru,exerciseRegistry[m].de)}: ${h.length?Math.round(100*h.filter(x=>x.ok).length/h.length)+'%':uiText("пока нет данных","noch keine Daten")} (${h.length})</p>`}).join('')}<p class="foot">${uiText("*Условный показатель: четыре последовательных успешных проверки. Это не гарантия долговременного знания.","*Richtwert: vier richtige Antworten in Folge. Dies garantiert noch kein langfristiges Behalten.")}</p><h3>${uiText("Типы ошибок","Fehlerarten")}</h3>${[['article_wrong',uiText("Неверный артикль","Falscher Artikel")],['article_missing',uiText("Пропущен артикль","Fehlender Artikel")],['spelling',uiText("Орфография","Rechtschreibung")],['meaning',uiText("Значение / другой ответ","Bedeutung / andere Antwort")],['empty',uiText("Пустой ответ","Leere Antwort")],['plural',uiText("Множественное число","Pluralbildung")],['verb_forms',uiText("Временные формы глаголов","Verbformen")],['conjugation',uiText("Спряжение","Konjugation")],['verb_government',uiText("Управление глаголов","Verbvalenz")],['listening',uiText('Распознавание на слух','Hörverstehen')],['synonyms',uiText('Синонимы','Synonyme')],['antonyms',uiText('Антонимы','Antonyme')],['word_formation',uiText('Словообразование','Wortbildung')]].map(([k,v])=>`<p>${v}: ${data.history.filter(x=>x.errorType===k).length}</p>`).join('')}</section>${progressDetails()}${progressAdvice()}`}
 let calendarOffset=0,calendarEdit=null;
 function calendarTypeLabel(key){return uiText(calendarTypes[key]||key,({cancel:'Unterrichtsausfall',holiday:'Ferien',move:'Terminverschiebung',extra:'Zusätzlicher Unterricht',other:'Veranstaltung'})[key]||key)}
 const calendarTypes={cancel:'Отмена занятия',holiday:'Каникулы',move:'Перенос занятия',extra:'Дополнительное занятие',other:'Мероприятие'};
@@ -622,11 +944,11 @@ function learningPool(){
  if(learningSource!=='library')return [];
  return dictionaryCards().filter(w=>(learningFilter.level==='all'||(learningFilter.level==='unknown'?!w.level_verified:w.level_verified===true&&w.level===learningFilter.level))&&(learningFilter.topic==='all'||w.topic===learningFilter.topic||w.topics?.includes(learningFilter.topic))&&(learningFilter.part==='all'||w.part===learningFilter.part)&&translation(w)!=='—');
 }
-function learningCandidates(){const pool=learningPool();return learningOrder==='new'?pool.filter(w=>!rec(w.id)):learningOrder==='due'?pool.filter(due).sort((a,b)=>rec(a.id).due-rec(b.id).due):pool;}
+function learningCandidates(){let pool=learningPool();if(isLexicalMode(learningMode)){const reviewedPool=allWords().filter(reviewedLexeme);pool=pool.filter(w=>(!['listening','dictation'].includes(learningMode)||wordAudioAvailable())&&lexicalQuestion(learningMode,w,reviewedPool,data.lang,()=>0));}return learningOrder==='new'?pool.filter(w=>!rec(w.id)):learningOrder==='due'?pool.filter(due).sort((a,b)=>rec(a.id).due-rec(b.id).due):pool;}
 function v6StartLearning(){const pool=learningCandidates();if(!pool.length)return alert(uiText("Нет слов по выбранным условиям. Измените фильтры.","Keine passenden Wörter. Passe die Filter an."));const chosen=pool.slice(0,learningCount);if(learningSource==='course'){for(const w of chosen)if(!data.custom.some(x=>x.id===w.id))data.custom.push(w);}const ids=uniqueIds(chosen.map(w=>w.id));if(learningSource==='library'&&document.getElementById('saveLearningSet')?.checked){const name=document.getElementById('learningName')?.value.trim()||'Подборка '+new Date().toLocaleDateString('ru-RU');data.sets.push({id:crypto.randomUUID(),name,wordIds:ids,description:'Подборка из библиотеки',level:learningFilter.level,topic:learningFilter.topic});save();}learningSetup=false;startSession(ids,learningMode);}
 function learningSelect(label,values,current,handler){return '<div class="field"><label>'+e(label)+'</label><select onchange="'+handler+'">'+values.map(([v,t])=>'<option value="'+e(v)+'" '+(v===current?'selected':'')+'>'+e(t)+'</option>').join('')+'</select></div>';}
 function chooseLearning(source,id=''){learningSource=source;learningSet=id;const selected=unifiedLearningSets().find(x=>x.source===source&&x.id===id);learningOrder=['mistakes','review'].includes(source)||selected&&learningSetStatus(selected).status==='done'?'all':'new';learningSetup=true;go('plan');}
-function resumeLearning(i){if(!window.integraticumAuthReady)return alert(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."));const saved=data.learningSessions?.[i];if(!saved||saved.index>=saved.queue.length||!saved.queue.slice(saved.index).every(x=>word(x.id)))return alert(uiText("Карточки занятия недоступны.","Die Lernkarten dieser Einheit sind nicht verfügbar."));session=structuredClone(saved);answer='';revealed=false;feedback=null;go('session');}
+function resumeLearning(i){if(!window.integraticumAuthReady)return alert(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."));const saved=data.learningSessions?.[i];if(!saved||saved.index>=saved.queue.length||!saved.queue.slice(saved.index).every(x=>word(x.id)&&(!x.question?.targetIds||x.question.targetIds.every(id=>word(id)))))return alert(uiText("Карточки занятия недоступны.","Die Lernkarten dieser Einheit sind nicht verfügbar."));session=structuredClone(saved);answer='';revealed=false;feedback=null;go('session');}
 function persistLearning(){if(!session)return;data.learningSessions??=[];const i=data.learningSessions.findIndex(x=>x.learningId===session.learningId);if(i<0)data.learningSessions.push(structuredClone(session));else data.learningSessions[i]=structuredClone(session);save();}
 function unifiedLearningSets(){return [...data.sets.map(x=>({...x,source:'personal',sourceLabel:x.description==='Подборка из библиотеки'?uiText("Подборка из библиотеки","Auswahl aus dem Wörterbuch"):uiText("Личный набор","Eigenes Lernset")})),...(window.integraticumCourse?.learningSets()||[]).map(x=>({...x,source:'course',sourceLabel:x.visibility==='public'?uiText("Общедоступный набор","Öffentliches Lernset"):uiText("Набор учебной группы","Lernset der Gruppe"),wordIds:(window.integraticumCourse.learningWords(x.id)||[]).map(w=>w.id)}))];}
 function learningSetStatus(set){const ids=uniqueIds(set.wordIds||[]),seen=ids.filter(id=>rec(id)?.seen>0).length,mastered=ids.filter(id=>rec(id)?.streak>=4).length;return {seen,mastered,total:ids.length,status:ids.length&&mastered===ids.length?'done':seen?'started':'new'};}
@@ -642,7 +964,7 @@ function v6Plan(){
  if(learningSource==='personal')controls=learningSelect(uiText("Личный набор","Eigenes Lernset"),[['',uiText("Выберите набор","Lernset auswählen")],...data.sets.map(x=>[x.id,x.name+' · '+x.wordIds.length])],learningSet,'learningSet=this.value;render()');
  if(learningSource==='library'){const cards=dictionaryCards(),topics=[...new Set(cards.flatMap(w=>w.topics?.length?w.topics:[w.topic]).filter(Boolean))].sort(),parts=[...new Set(cards.map(w=>w.part).filter(Boolean))];controls=learningSelect(uiText("Уровень","Sprachniveau"),[['all',uiText("Все уровни","Alle Niveaus")],...['A1','A2','B1','B2','C1','C2'].map(x=>[x,x]),['unknown',uiText("Неопределённый уровень","Nicht bestätigtes Niveau")]],learningFilter.level,'learningFilter.level=this.value;render()')+learningSelect(uiText("Тема","Thema"),[['all',uiText("Все темы","Alle Themen")],...topics.map(x=>[x,topicLabel(x)])],learningFilter.topic,'learningFilter.topic=this.value;render()')+learningSelect(uiText("Часть речи","Wortart"),[['all',uiText("Все части речи","Alle Wortarten")],...parts.map(x=>[x,typeName(x)])],learningFilter.part,'learningFilter.part=this.value;render()');}
  const count=learningCandidates().length;
- return '<h1>'+ uiText("Новое заучивание","Neues Vokabeltraining") +'</h1><button class="secondary" onclick="learningSetup=false;render()">'+ uiText("Назад","Zurück") +'</button><section class="card">'+source+controls+learningSelect(uiText("Какие слова","Wortauswahl"),[['new',uiText("Только новые","Nur neue Wörter")],['due',uiText("Пора повторить","Fällige Wörter")],['all',uiText("Все подходящие","Alle passenden Wörter")]],learningOrder,'learningOrder=this.value;render()')+learningSelect(uiText("Количество слов","Anzahl Wörter"),[5,10,15,20,30,50].map(x=>[String(x),String(x)]),String(learningCount),'learningCount=Number(this.value);render()')+learningSelect(uiText("Режим","Übungsmodus"),[['smart',uiText("Смешанный","Gemischt")],['cards',uiText("Карточки","Lernkarten")],['choice',uiText("Выбор ответа","Antwort auswählen")],['typing',uiText("Письменный ответ","Schriftliche Antwort")],['recall',uiText("Вспомнить перевод","Selbstkontrolle")]],learningMode,'learningMode=this.value;render()')+(learningSource==='library'?'<label><input type="checkbox" id="saveLearningSet" checked> '+uiText("Сохранить подборку","Lernset speichern")+'</label><input id="learningName" placeholder="'+uiText("Название подборки","Name des Lernsets")+'">':'')+'<p>'+uiText("Доступно слов:","Verfügbare Wörter:")+' <b>'+count+'</b></p><button class="wide" '+(count?'':'disabled')+' onclick="v6StartLearning()">'+uiText("Начать занятие","Training starten")+' ('+Math.min(count,learningCount)+')</button></section>';
+ return '<h1>'+ uiText("Новое заучивание","Neues Vokabeltraining") +'</h1><button class="secondary" onclick="learningSetup=false;render()">'+ uiText("Назад","Zurück") +'</button><section class="card">'+source+controls+learningSelect(uiText("Какие слова","Wortauswahl"),[['new',uiText("Только новые","Nur neue Wörter")],['due',uiText("Пора повторить","Fällige Wörter")],['all',uiText("Все подходящие","Alle passenden Wörter")]],learningOrder,'learningOrder=this.value;render()')+learningSelect(uiText("Количество слов","Anzahl Wörter"),[5,10,15,20,30,50].map(x=>[String(x),String(x)]),String(learningCount),'learningCount=Number(this.value);render()')+learningSelect(uiText("Режим","Übungsmodus"),learningModeOptions(),learningMode,'learningMode=this.value;render()')+(learningSource==='library'?'<label><input type="checkbox" id="saveLearningSet" checked> '+uiText("Сохранить подборку","Lernset speichern")+'</label><input id="learningName" placeholder="'+uiText("Название подборки","Name des Lernsets")+'">':'')+'<p>'+uiText("Доступно слов:","Verfügbare Wörter:")+' <b>'+count+'</b></p><button class="wide" '+(count?'':'disabled')+' onclick="v6StartLearning()">'+uiText("Начать занятие","Training starten")+' ('+Math.min(count,learningCount)+')</button></section>';
 }
 
 

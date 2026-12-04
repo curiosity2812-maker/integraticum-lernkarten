@@ -16,7 +16,7 @@ await p.evaluate(()=>go('settings'));
 await p.locator('#uiLanguage').selectOption('de');
 await p.getByText('Sprache der Website',{exact:true}).waitFor();
 assert.equal(await p.locator('html').getAttribute('lang'),'de');
-assert.equal(await p.locator('#nav [data-page="library"]').innerText(),'Wörterbuch');
+assert.equal((await p.locator('#nav [data-page="library"]').innerText()).trim(),'Wörterbuch');
 assert.equal(await p.locator('#lang').inputValue(),'ru');
 await p.locator('#lang').selectOption('uk');
 await p.evaluate(()=>go('account'));
@@ -157,6 +157,46 @@ await p.evaluate(()=>{session=null;go('library');});
 await p.locator('#search').fill('');await p.locator('#filterPart').selectOption('all');await p.locator('#filterLevel').selectOption('all');
 console.log(name+': A2 search, sense-aware grammar chips at three screen sizes, and four learning modes passed');
 
+/* Learning engine v2: test all modes with real DOM and isolated emulator, never production. */
+const newModes=await p.evaluate(()=>{
+ const pool=allWords().filter(reviewedLexeme);
+ return Object.values(exerciseRegistry).filter(x=>x.enabled).map(x=>({mode:x.id,id:(isLexicalMode(x.id)?pool.find(w=>lexicalQuestion(x.id,w,pool,'ru',()=>0.3)):pool.find(w=>w.de==='die Wohnung'))?.id}));
+});
+assert.equal(newModes.length,16);
+const exerciseEvents=[];
+const canSpeak=await p.evaluate(()=>wordAudioAvailable());
+for(const {mode,id} of newModes){
+ assert.ok(id,name+' missing eligible word '+mode);
+ if(['listening','dictation'].includes(mode)&&!canSpeak){console.log(name+': '+mode+' skipped: browser has no speech API');continue;}
+ await p.evaluate(({mode,id})=>startSession([id],mode),{mode,id});
+ await p.locator('#view .card').first().waitFor();
+ const state=await p.evaluate(()=>({q:session.queue[session.index].question,w:word(session.queue[session.index].id),before:data.history.length,learningId:session.learningId}));
+ for(const [width,height] of [[390,844],[768,1024],[1440,900]]){
+  await p.setViewportSize({width,height});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),name+' overflow '+mode+' at '+width);
+ }
+ if(mode==='cards'||mode==='recall'){
+  await p.getByRole('button',{name:'Показать ответ',exact:true}).click();
+  await p.getByRole('button',{name:'Вспомнил',exact:true}).click();
+ }else{
+  if(['dictation','listening'].includes(mode))assert.ok(!(await p.locator('#view .card').first().innerText()).includes(state.w.de),name+' audio answer visible');
+  if(mode==='typing'||mode==='dictation')await p.locator('#typed').fill(state.w.de);
+  else if(mode==='matching'){
+   for(let i=0;i<state.q.pairs.length;i++)await p.locator('#view .card select').nth(i).selectOption(String(state.q.options.indexOf(state.q.pairs[i].translation)));
+  }else if(mode==='choice')await p.evaluate(id=>pick(id),id);
+  else await p.locator('#view button.choice').nth(state.q.options.indexOf(state.q.correct)).click();
+  await p.getByRole('button',{name:'Проверить',exact:true}).click();
+  await p.getByRole('button',{name:'Далее',exact:true}).click();
+ }
+ const result=await p.evaluate(({before,mode})=>({done:session.index===session.queue.length,events:data.history.slice(before).filter(h=>h.mode===mode)}),{before:state.before,mode});
+ assert.ok(result.done&&result.events.length&&result.events.every(h=>h.ok),name+' grading '+mode);
+ exerciseEvents.push(...result.events.map(h=>h.eventId));
+}
+await q.waitForFunction(ids=>ids.every(id=>data.history.some(h=>h.eventId===id)),exerciseEvents,{timeout:60000});
+await p.evaluate(()=>{endSession();go('library');});
+console.log(name+': exercise DOM, responsive layout and emulator answer sync passed for supported modes; actual speech playback requires device verification');
+
+
 await p.locator('#filterLevel').selectOption('unknown');assert.ok(await p.evaluate(()=>dictionaryResults().length>0&&dictionaryResults().every(w=>!w.level_verified)));
 await p.locator('#filterLevel').selectOption('A1');assert.ok(await p.evaluate(()=>dictionaryResults().length>0&&dictionaryResults().every(w=>w.level_verified&&w.level==='A1')));
 await p.locator('#filterPart').selectOption('noun');assert.ok(await p.evaluate(()=>dictionaryResults().length>0&&dictionaryResults().every(w=>w.part==='noun')));
@@ -225,7 +265,7 @@ for(const role of ['student','teacher']){
  await v.reload();await v.waitForFunction(r=>window.integraticumCourse?.accountProfile()?.role===r&&window.integraticumCourse.hasMembership(),role,{timeout:60000});await v.evaluate(()=>go('notifications'));
 }
 await p.locator('#calType').selectOption('holiday');await p.locator('#calNote').fill('Browser holiday '+name);
-const calendarDialogs=[];p.on('dialog',async d=>{calendarDialogs.push(d.message());await d.accept();});
+const calendarDialogs=[];p.on('dialog',d=>{calendarDialogs.push(d.message());console.log(name+': calendar dialog '+d.type()+' '+d.message());void d.accept().catch(error=>{console.log(name+': dialog acknowledgement failed: '+error.message);});});
 const calendarBefore=await p.evaluate(()=>Object.fromEntries(['calType','calStart','calEnd','calGroup','calNote'].map(id=>[id,document.getElementById(id).value])));
 console.log(name+': calendar form before save '+JSON.stringify(calendarBefore));
 await p.getByRole('button',{name:'Сохранить',exact:true}).click();
@@ -238,9 +278,10 @@ await p.getByText('Browser holiday '+name,{exact:false}).first().waitFor();
 assert.ok(await p.evaluate(()=>unreadCalendar()>0&&!document.getElementById('notificationDot').hidden));
 await p.getByRole('button',{name:'Отметить прочитанными',exact:true}).click();
 assert.equal(await p.evaluate(()=>unreadCalendar()),0);
-await p.reload();await p.waitForFunction(()=>window.integraticumUser&&calendarNotices().length>0);
+await p.reload();await p.waitForFunction(expected=>window.integraticumUser&&window.integraticumCourse?.accountProfile()?.role==='super_admin'&&calendarNotices().some(e=>e.note===expected),'Browser holiday '+name,{timeout:60000});
 assert.equal(await p.evaluate(()=>unreadCalendar()),0);
 await p.getByRole('button',{name:'Открыть календарь',exact:true}).click();
+await p.getByRole('heading',{name:'Добавить событие',exact:true}).waitFor({timeout:60000});
 const currentHoliday=p.locator('#view p').filter({hasText:'Browser holiday '+name});
 await currentHoliday.getByRole('button',{name:'Изменить',exact:true}).click();
 await p.getByRole('heading',{name:'Редактировать событие'}).waitFor();
@@ -254,7 +295,7 @@ await p.waitForFunction(()=>unreadCalendar()>0);
 await p.evaluate(()=>go('notifications'));
 await p.getByText('Updated holiday '+name,{exact:false}).first().waitFor();
 await p.getByRole('button',{name:'Открыть календарь',exact:true}).click();
-await p.getByRole('button',{name:'Удалить',exact:true}).last().click();
+await p.locator('#view p').filter({hasText:'Updated holiday '+name}).getByRole('button',{name:'Удалить',exact:true}).click();
 await q.waitForFunction(note=>!window.integraticumCourse.calendarEvents().some(e=>e.note===note),'Updated holiday '+name,{timeout:60000});
 console.log(name+': calendar month navigation, UI create edit delete and second profile synchronization passed');
 assert.equal(await p.evaluate(()=>unreadCalendar()),0);

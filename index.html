@@ -958,13 +958,14 @@ function v6Home() {
   const studied = Object.keys(data.records).length;
   const correct = data.history.filter(answer => answer.ok).length;
   const accuracy = data.history.length ? Math.round(100 * correct / data.history.length) + '%' : '—';
+  const dueCount = countDue();
   const stats = [
-    ['book',studied,uiText("слов в работе","Wörter in Arbeit")], ['repeat',countDue(),uiText("к повторению","zur Wiederholung")],
+    ['book',studied,uiText("слов в работе","Wörter in Arbeit")], ['repeat',dueCount,uiText("к повторению","zur Wiederholung")],
     ['check',correct,uiText("верных ответов","richtige Antworten")], ['progress',accuracy,uiText("точность","Genauigkeit")],
   ];
   return `<h1>Guten Tag!</h1>
     ${v6Banner(uiText("Продолжить заучивание","Weiterlernen"), '', "go('plan')", uiText("Открыть заучивание","Zum Vokabeltraining"))}
-    <p>${btn(uiText('Интервальное повторение','Wiederholung')+' · '+countDue(),"go('review')")}</p><div class="v6-stats" aria-label="${uiText("Мой прогресс","Mein Lernfortschritt")}">${stats.map(([icon,value,label]) =>
+    <div class="v6-stats" aria-label="${uiText("Мой прогресс","Mein Lernfortschritt")}">${stats.map(([icon,value,label]) =>
       `<div class="v6-stat">${uiIcon(icon)}<div><b>${value}</b><small>${label}</small></div></div>`).join('')}</div>
     <div class="v6-grid">
       ${v6Tile('sage','layers',uiText('Наборы','Lernsets'),uiText('Тематическая лексика A1–B1','Thematischer Wortschatz A1–B1'),'thematic')}
@@ -972,6 +973,7 @@ function v6Home() {
       ${v6Tile('peach','layers',uiText("Мои наборы","Meine Lernsets"),uiText("Личные карточки","Eigene Lernkarten"),'sets')}
       ${v6Tile('blue','folder',uiText("Библиотека курса","Kursbibliothek"),uiText("Наборы преподавателей","Lernsets der Lehrpersonen"),'courseMaterials')}
       ${v6Tile('rose','group',uiText("Группы","Lerngruppen"),uiText("Участие и заявки","Mitgliedschaften und Anträge"),'courses')}
+      ${v6Tile('sage','repeat',uiText('Интервальное повторение','Wiederholung'),uiText('К повторению','Zur Wiederholung')+' · '+dueCount,'review')}
     </div>
     <section class="card row"><h2 class="section-title">${uiIcon('calendar')}${uiText('Календарь занятий','Unterrichtskalender')}</h2>
       <button class="secondary" onclick="go('calendar')">${uiText("Открыть","Öffnen")}</button></section>`;

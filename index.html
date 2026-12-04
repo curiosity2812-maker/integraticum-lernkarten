@@ -207,7 +207,7 @@ function verbLexicalQuestion(mode,w,pool,lang,random){
  return {version:1,mode,wordId:w.id,lang,prompt,meaning,detail,options:shuffleLearning(options,random),correct,accepted:[correct],errorType};
 }
 function audioLexeme(w){
- return !!(reviewedLexeme(w)&&typeof w.de==='string'&&w.de.trim()&&!/[\/()[\]{};·]/u.test(w.de));
+ return !!(reviewedLexeme(w)&&w.part!=='phrase'&&typeof w.de==='string'&&w.de.trim()&&!/[\/()[\]{};·]/u.test(w.de));
 }
 function wordAudioAvailable(){
  return typeof window!=='undefined'&&'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
@@ -219,8 +219,10 @@ function audioLexicalQuestion(mode,w,pool,lang,random){
  if(mode==='dictation')return {...base,correct:w.de,options:[w.de],accepted:[w.de]};
  const same=pool.filter(x=>norm(x.de)===norm(w.de));
  const seen=new Set([norm(meaning)]);
- const options=[meaning];
- for(const x of shuffleLearning(pool.filter(x=>audioLexeme(x)&&x.id!==w.id&&x.part===w.part&&lexicalTranslation(x,lang)&&same.every(y=>!lexicalSenseConflict(y,x,lang))&&norm(x.de)!==norm(w.de)),random)){
+ const options=[meaning],start=Math.floor(random()*pool.length);
+ for(let j=0;j<pool.length;j++){
+  const x=pool[(start+j)%pool.length];
+  if(!audioLexeme(x)||x.id===w.id||x.part!==w.part||!lexicalTranslation(x,lang)||!same.every(y=>!lexicalSenseConflict(y,x,lang))||norm(x.de)===norm(w.de))continue;
   const t=lexicalTranslation(x,lang),k=norm(t);if(seen.has(k))continue;
   if(options.some(o=>lexicalSenseConflict({[lang]:o},x,lang)))continue;
   seen.add(k);options.push(t);if(options.length===4)break;
@@ -358,7 +360,7 @@ function dictationControls(item,w){
  if(!q)return '';
  return '<p class="muted">'+uiText('Послушай и запиши слово точно. Существительные — с артиклем.','Höre zu und schreibe das Wort genau auf. Nomen mit Artikel.')+'</p><button class="secondary speak" onclick="playExerciseAudio()">'+uiText('🔊 Слушать слово','🔊 Wort anhören')+'</button><input type="text" id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+uiText('Введите услышанное слово','Gehörtes Wort eingeben')+'" value="'+e(answer)+'" oninput="answer=this.value" '+(feedback?'disabled':'')+'>'+(feedback?'<div class="note">'+(feedback.ok?'✓ ':uiText('Правильный ответ: ','Richtige Antwort: '))+e(q.prompt)+' — '+e(q.meaning)+'<br>'+e(feedback.explanation||'')+'</div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkDictation()','wide'));
 }
-function playExerciseAudio(){const q=session?.queue[session.index]?.question;if(q&&['dictation','listening'].includes(q.mode))speakWord(q.prompt);}
+function playExerciseAudio(){const q=session?.queue[session.index]?.question;if(q&&['dictation','listening'].includes(q.mode)){if(!wordAudioAvailable())return alert(uiText('В этом браузере аудио недоступно. Приостановите занятие и откройте его в другом браузере.','Audio ist in diesem Browser nicht verfügbar. Pausiere das Training und öffne es in einem anderen Browser.'));speakWord(q.prompt);}}
 function checkDictation(){if(feedback||!String(answer).trim())return;const item=session?.queue[session.index],w=word(item.id);feedback=classifyDictation(answer,{...w,de:item.question.prompt});render();}
 function lexicalControls(item,w){
  if(exerciseMode(item)==='matching')return matchingControls(item);
@@ -911,7 +913,7 @@ function learningCandidates(){let pool=learningPool();if(isLexicalMode(learningM
 function v6StartLearning(){const pool=learningCandidates();if(!pool.length)return alert(uiText("Нет слов по выбранным условиям. Измените фильтры.","Keine passenden Wörter. Passe die Filter an."));const chosen=pool.slice(0,learningCount);if(learningSource==='course'){for(const w of chosen)if(!data.custom.some(x=>x.id===w.id))data.custom.push(w);}const ids=uniqueIds(chosen.map(w=>w.id));if(learningSource==='library'&&document.getElementById('saveLearningSet')?.checked){const name=document.getElementById('learningName')?.value.trim()||'Подборка '+new Date().toLocaleDateString('ru-RU');data.sets.push({id:crypto.randomUUID(),name,wordIds:ids,description:'Подборка из библиотеки',level:learningFilter.level,topic:learningFilter.topic});save();}learningSetup=false;startSession(ids,learningMode);}
 function learningSelect(label,values,current,handler){return '<div class="field"><label>'+e(label)+'</label><select onchange="'+handler+'">'+values.map(([v,t])=>'<option value="'+e(v)+'" '+(v===current?'selected':'')+'>'+e(t)+'</option>').join('')+'</select></div>';}
 function chooseLearning(source,id=''){learningSource=source;learningSet=id;const selected=unifiedLearningSets().find(x=>x.source===source&&x.id===id);learningOrder=['mistakes','review'].includes(source)||selected&&learningSetStatus(selected).status==='done'?'all':'new';learningSetup=true;go('plan');}
-function resumeLearning(i){if(!window.integraticumAuthReady)return alert(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."));const saved=data.learningSessions?.[i];if(!saved||saved.index>=saved.queue.length||!saved.queue.slice(saved.index).every(x=>word(x.id)))return alert(uiText("Карточки занятия недоступны.","Die Lernkarten dieser Einheit sind nicht verfügbar."));session=structuredClone(saved);answer='';revealed=false;feedback=null;go('session');}
+function resumeLearning(i){if(!window.integraticumAuthReady)return alert(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."));const saved=data.learningSessions?.[i];if(!saved||saved.index>=saved.queue.length||!saved.queue.slice(saved.index).every(x=>word(x.id)&&(!x.question?.targetIds||x.question.targetIds.every(id=>word(id)))))return alert(uiText("Карточки занятия недоступны.","Die Lernkarten dieser Einheit sind nicht verfügbar."));session=structuredClone(saved);answer='';revealed=false;feedback=null;go('session');}
 function persistLearning(){if(!session)return;data.learningSessions??=[];const i=data.learningSessions.findIndex(x=>x.learningId===session.learningId);if(i<0)data.learningSessions.push(structuredClone(session));else data.learningSessions[i]=structuredClone(session);save();}
 function unifiedLearningSets(){return [...data.sets.map(x=>({...x,source:'personal',sourceLabel:x.description==='Подборка из библиотеки'?uiText("Подборка из библиотеки","Auswahl aus dem Wörterbuch"):uiText("Личный набор","Eigenes Lernset")})),...(window.integraticumCourse?.learningSets()||[]).map(x=>({...x,source:'course',sourceLabel:x.visibility==='public'?uiText("Общедоступный набор","Öffentliches Lernset"):uiText("Набор учебной группы","Lernset der Gruppe"),wordIds:(window.integraticumCourse.learningWords(x.id)||[]).map(w=>w.id)}))];}
 function learningSetStatus(set){const ids=uniqueIds(set.wordIds||[]),seen=ids.filter(id=>rec(id)?.seen>0).length,mastered=ids.filter(id=>rec(id)?.streak>=4).length;return {seen,mastered,total:ids.length,status:ids.length&&mastered===ids.length?'done':seen?'started':'new'};}

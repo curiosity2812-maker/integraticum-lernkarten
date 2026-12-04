@@ -959,10 +959,46 @@ function thematicSets() {
 function thematicTitle(set) {
   return uiText(set.ru, set.de);
 }
-let thematicLevel='A1',thematicSelected='';
+let thematicLevel='', thematicFolder='', thematicSelected='';
+const folderNames={
+  people:['Люди и семья','Menschen und Familie'], home:['Дом','Wohnen'],
+  food:['Еда и напитки','Essen und Trinken'], shopping:['Покупки','Einkaufen'],
+  time:['Время','Zeit'], city:['Город','Stadt'], travel:['Транспорт и поездки','Verkehr und Reisen'],
+  health:['Здоровье','Gesundheit'], work:['Работа','Arbeit'], education:['Учёба','Bildung'],
+  leisure:['Досуг','Freizeit'], nature:['Природа и погода','Natur und Wetter'],
+  communication:['Общение','Kommunikation'], services:['Документы и услуги','Dokumente und Dienstleistungen'],
+  general:['Грамматика и общая лексика','Grammatik und allgemeiner Wortschatz']
+};
+function folderOf(set){
+  return set.group || ({weather:'nature',furniture:'home',doctor:'health',restaurant:'food',leisure:'leisure',sport:'leisure'})[set.id.split(':')[1]];
+}
+function addThematicCopy(id){
+  const set=thematicSets().find(s=>s.id===id);
+  if(!set || data.sets.some(s=>s.thematicOrigin===id))return;
+  data.sets.push({id:crypto.randomUUID(),thematicOrigin:id,name:thematicTitle(set),description:'',topic:uiText(...folderNames[folderOf(set)]),level:set.level,wordIds:[...set.wordIds]});
+  save();render();
+}
+function addThematicLearning(id){
+  if(!thematicSets().some(s=>s.id===id))return;
+  if(!data.selectedSets.includes('thematic:'+id)){data.selectedSets.push('thematic:'+id);save();}
+  chooseLearning('thematic',id);
+}
 function thematicLibraryView(){
- const sets=thematicSets().filter(x=>x.level===thematicLevel).sort((a,b)=>thematicTitle(a).localeCompare(thematicTitle(b),uiLanguage==='de'?'de':'ru'));
- return '<h1>'+uiText('Наборы','Lernsets')+'</h1><p class="muted">'+uiText('Тематические подборки проверенной лексики по уровням. Все части речи.','Thematische Lernsets mit geprüftem Wortschatz nach Niveau. Alle Wortarten.')+'</p><section class="card">'+learningSelect(uiText('Уровень','Sprachniveau'),['A1','A2','B1'].map(x=>[x,x]),thematicLevel,'thematicLevel=this.value;render()')+'</section><div class="v6-grid">'+sets.map(x=>{const p=learningSetStatus(x);return '<section class="card"><span class="tag">'+x.level+'</span><h2>'+e(thematicTitle(x))+'</h2><p>'+p.total+' '+uiText('слов','Wörter')+' · '+uiText('начато','begonnen')+' '+p.seen+'</p><progress max="'+p.total+'" value="'+p.mastered+'"></progress><button class="wide" data-id="'+e(x.id)+'" onclick="openThematicSet(this.dataset.id)">'+uiText('Открыть набор','Lernset öffnen')+'</button></section>'}).join('')+'</div>'+(sets.length?'':'<p>'+(thematicLoadFailed ? uiText('Не удалось загрузить наборы. Обновите страницу.','Lernsets konnten nicht geladen werden. Lade die Seite neu.') : uiText('Загружаем проверенные карточки…','Geprüfte Karten werden geladen…'))+'</p>');
+  const title='<h1>'+uiText('Наборы','Lernsets')+'</h1>';
+  const levels=learningSelect(uiText('Уровень','Sprachniveau'),[['',uiText('Выберите уровень','Niveau auswählen')],...['A1','A2','B1'].map(l=>[l,l])],thematicLevel,"thematicLevel=this.value;thematicFolder='';render()");
+  if(!thematicLevel)return title+levels;
+  const sets=thematicSets().filter(s=>s.level===thematicLevel);
+  if(!sets.length)return title+levels+'<p>'+ (thematicLoadFailed?uiText('Обновите страницу для загрузки наборов.','Lade die Seite neu.'):uiText('Загружаем наборы…','Lernsets werden geladen…'))+'</p>';
+  if(!thematicFolder){
+    const folders=[...new Set(sets.map(folderOf))];
+    return title+levels+'<div class="v6-grid">'+folders.map(key=>'<button class="v6-tile sage" data-folder="'+e(key)+'" onclick="thematicFolder=this.dataset.folder;render()">'+uiIcon('folder')+'<b>'+e(uiText(...folderNames[key]))+'</b></button>').join('')+'</div>';
+  }
+  return title+levels+btn(uiText('← Все темы','← Alle Themen'),"thematicFolder='';render()")+'<h2>'+e(uiText(...folderNames[thematicFolder]))+'</h2><div class="v6-grid">'+sets.filter(s=>folderOf(s)===thematicFolder).map(set=>{
+    const copied=data.sets.some(s=>s.thematicOrigin===set.id);
+    const progress=learningSetStatus(set);
+    const attr=' data-id="'+e(set.id)+'"';
+    return '<section class="card"><h3>'+e(thematicTitle(set))+'</h3><p>'+set.level+' · '+progress.total+' '+uiText('слов','Wörter')+'</p><progress max="'+progress.total+'" value="'+progress.mastered+'"></progress><button class="wide secondary"'+attr+' onclick="openThematicSet(this.dataset.id)">'+uiText('Посмотреть список слов','Wortliste ansehen')+'</button><button class="wide secondary"'+attr+(copied?' disabled':'')+' onclick="addThematicCopy(this.dataset.id)">'+(copied?uiText('Добавлено в мои наборы','In meinen Lernsets'):uiText('Добавить в мои наборы','Zu meinen Lernsets hinzufügen'))+'</button><button class="wide"'+attr+' onclick="addThematicLearning(this.dataset.id)">'+(data.selectedSets.includes('thematic:'+set.id)?uiText('Открыть заучивание','Zum Training'):uiText('Добавить в заучивание','Zum Training hinzufügen'))+'</button></section>';
+  }).join('')+'</div>';
 }
 function openThematicSet(id){thematicSelected=id;go('thematicSet');}
 function thematicSetView(){
@@ -990,7 +1026,7 @@ function learningSelect(label,values,current,handler){return '<div class="field"
 function chooseLearning(source,id=''){learningSource=source;learningSet=id;const selected=unifiedLearningSets().find(x=>x.source===source&&x.id===id);learningOrder=['mistakes','review','thematic'].includes(source)||selected&&learningSetStatus(selected).status==='done'?'all':'new';learningSetup=true;go('plan');}
 function resumeLearning(i){if(!window.integraticumAuthReady)return alert(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."));const saved=data.learningSessions?.[i];if(!saved||saved.index>=saved.queue.length||!saved.queue.slice(saved.index).every(x=>word(x.id)&&(!x.question?.targetIds||x.question.targetIds.every(id=>word(id)))))return alert(uiText("Карточки занятия недоступны.","Die Lernkarten dieser Einheit sind nicht verfügbar."));session=structuredClone(saved);answer='';revealed=false;feedback=null;go('session');}
 function persistLearning(){if(!session)return;data.learningSessions??=[];const i=data.learningSessions.findIndex(x=>x.learningId===session.learningId);if(i<0)data.learningSessions.push(structuredClone(session));else data.learningSessions[i]=structuredClone(session);save();}
-function unifiedLearningSets(){return [...data.sets.map(x=>({...x,source:'personal',sourceLabel:x.description==='Подборка из библиотеки'?uiText("Подборка из библиотеки","Auswahl aus dem Wörterbuch"):uiText("Личный набор","Eigenes Lernset")})),...(window.integraticumCourse?.learningSets()||[]).map(x=>({...x,source:'course',sourceLabel:x.visibility==='public'?uiText("Общедоступный набор","Öffentliches Lernset"):uiText("Набор учебной группы","Lernset der Gruppe"),wordIds:(window.integraticumCourse.learningWords(x.id)||[]).map(w=>w.id)}))];}
+function unifiedLearningSets(){return [...thematicSets().filter(s=>data.selectedSets.includes('thematic:'+s.id)).map(s=>({...s,name:thematicTitle(s),source:'thematic',sourceLabel:uiText('Тематический набор','Thematisches Lernset')})),...data.sets.map(x=>({...x,source:'personal',sourceLabel:x.description==='Подборка из библиотеки'?uiText("Подборка из библиотеки","Auswahl aus dem Wörterbuch"):uiText("Личный набор","Eigenes Lernset")})),...(window.integraticumCourse?.learningSets()||[]).map(x=>({...x,source:'course',sourceLabel:x.visibility==='public'?uiText("Общедоступный набор","Öffentliches Lernset"):uiText("Набор учебной группы","Lernset der Gruppe"),wordIds:(window.integraticumCourse.learningWords(x.id)||[]).map(w=>w.id)}))];}
 function learningSetStatus(set){const ids=uniqueIds(set.wordIds||[]),seen=ids.filter(id=>rec(id)?.seen>0).length,mastered=ids.filter(id=>rec(id)?.streak>=4).length;return {seen,mastered,total:ids.length,status:ids.length&&mastered===ids.length?'done':seen?'started':'new'};}
 function v6Plan(){
  if(!learningSetup){

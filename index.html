@@ -131,6 +131,7 @@ function nounLearningForms(w){
  if(singular[1]==='die'&&(
   /(?:только|лишь|обычно|преимущественно|в основном)\s+(?:в\s+)?(?:Plural|множественн|мн\.\s*ч)|(?:nur|meist|überwiegend)\s+Plural|Pluralwort|Pluraletantum/i.test(raw)
   ||/^(?:Sg\.|Singular)\s*[:. ]|^Plural\s*:/i.test(raw)
+  ||/^die [^;·]+?\s*\((?:Pl\.|Plural)\)/i.test(raw)
   ||(w.lemma&&norm(w.lemma)!==norm(singular[2])&&!/^die\s+/i.test(w.lemma))
  ))return null;
  const payload=raw.replace(/^(?:Plural|Pl\.)\s*[·:]\s*/i,'');

@@ -1,10 +1,10 @@
 {
-  "status": "semantic_first_pass_complete_grammar_folder_review_in_progress",
+  "status": "semantic_first_pass_complete_grammar_coverage_complete_pending_final_audit",
   "source": "data/b1_catalog/manifest.json",
   "report": {
-    "sets": 157,
+    "sets": 152,
     "eligibleDistinctCards": 2080,
-    "assignments": 2574,
+    "assignments": 2630,
     "max": 35,
     "excludedAssignments": 718,
     "sourceCommit": "22e69d59e3f6b3d8bacaeb330a8d73073f20354e",
@@ -18,7 +18,9 @@
     "semanticReviewedAssignmentsBatch3": 1864,
     "semanticCorrectionsBatch3": 72,
     "grammarAdditionsBatch3": 14,
-    "adverbsPendingFolder": 57
+    "adverbsPendingFolder": 0,
+    "adverbAdditionsBatch4": 57,
+    "mergedSmallDrafts": 6
   },
   "sets": [
     {
@@ -35,17 +37,6 @@
         "b1-vermittlung-arranging",
         "b1-wohnsitz-residence",
         "b1-ziehen-move"
-      ]
-    },
-    {
-      "id": "b1-sub-002",
-      "group": "home",
-      "level": "B1",
-      "de": "Bauen und Renovieren",
-      "ru": "Строительство и ремонт",
-      "wordIds": [
-        "b1-altbau-older-building",
-        "b1-werkzeug-tool"
       ]
     },
     {
@@ -598,18 +589,6 @@
         "b1-richtung-destination",
         "b1-spielplatz-playground",
         "b1-fuehren-guide"
-      ]
-    },
-    {
-      "id": "b1-sub-028",
-      "group": "city",
-      "level": "B1",
-      "de": "Stadt und Orientierung 2",
-      "ru": "Город и ориентирование 2",
-      "wordIds": [
-        "b1-staedtisch-municipal",
-        "b1-strecke-distance",
-        "b1-treppenhaus-building"
       ]
     },
     {
@@ -1370,7 +1349,9 @@
         "b1-stecken-insert",
         "b1-stecken-key",
         "b1-zange-pliers",
-        "b1-leiter-ladder"
+        "b1-leiter-ladder",
+        "b1-altbau-older-building",
+        "b1-werkzeug-tool"
       ]
     },
     {
@@ -1709,7 +1690,8 @@
         "b1-verabschieden-seeoff",
         "b1-verabschieden-reflexive",
         "b1-abschied-farewell",
-        "b1-winken-wave"
+        "b1-winken-wave",
+        "b1-meinetwegen-consent"
       ]
     },
     {
@@ -1891,7 +1873,8 @@
         "b1-weiter-additional",
         "b1-zeichen-signal",
         "b1-zusagen-accept",
-        "b1-gehen-progress"
+        "b1-gehen-progress",
+        "b1-offen-unresolved"
       ]
     },
     {
@@ -1938,7 +1921,10 @@
         "b1-zwar-aber",
         "b1-zumindest-minimum",
         "b1-deswegen-for-that-reason",
-        "b1-naemlich-reason"
+        "b1-naemlich-reason",
+        "b1-ebenfalls-also",
+        "b1-uebrigens-bytheway",
+        "b1-umgekehrt-reverse"
       ]
     },
     {
@@ -1967,7 +1953,8 @@
         "b1-los-start-command",
         "b1-so-casual-question",
         "b1-wohl-assumption",
-        "b1-schon-contrast"
+        "b1-schon-contrast",
+        "b1-ueberhaupt-question"
       ]
     },
     {
@@ -1983,7 +1970,20 @@
         "b1-umsonst-vain",
         "b1-vergeblich-vain",
         "b1-allgemein-widely",
-        "b1-langsam-gradual"
+        "b1-langsam-gradual",
+        "b1-extra-separate-cost",
+        "b1-durcheinander-disorder",
+        "b1-extra-on-purpose",
+        "b1-persoenlich-inperson",
+        "b1-ebenso-likewise",
+        "b1-durcheinander-simultaneous",
+        "b1-miteinander-together",
+        "b1-voneinander-mutual",
+        "b1-ehrlich-earned",
+        "b1-aeusserlich-external-use",
+        "b1-gratis-free",
+        "b1-umsonst-free",
+        "b1-aufwaerts-improve"
       ]
     },
     {
@@ -2049,7 +2049,11 @@
         "b1-tatsaechlich-really",
         "b1-voraussichtlich-probable",
         "b1-eher-preference",
-        "b1-offenbar-apparently"
+        "b1-offenbar-apparently",
+        "b1-bestimmt-surely",
+        "b1-selbstverstaendlich-of-course",
+        "b1-vermutlich-probably",
+        "b1-meinetwegen-consent"
       ]
     },
     {
@@ -2077,12 +2081,7 @@
         "b1-selten-frequency",
         "b1-spaetestens-deadline",
         "b1-seitdem-since-then",
-        "b1-bisher-until-now",
-        "b1-diesmal-this-time",
-        "b1-eben-just-now",
-        "b1-erst-not-until",
-        "b1-irgendwann-time",
-        "b1-jemals-ever"
+        "b1-bisher-until-now"
       ]
     },
     {
@@ -2106,7 +2105,22 @@
         "b1-voellig-completely",
         "b1-ziemlich-degree",
         "b1-maximal-upper-limit",
-        "b1-halb-degree"
+        "b1-halb-degree",
+        "b1-eindeutig-clearly",
+        "b1-erst-only-quantity",
+        "b1-kaum-quantity",
+        "b1-insgesamt-total",
+        "b1-moeglichst-preference",
+        "b1-absolut-completely",
+        "b1-bloss-only",
+        "b1-riesig-intensity",
+        "b1-ueberhaupt-negative",
+        "b1-umso-intensifier",
+        "b1-genauso-comparison",
+        "b1-ausschliesslich-exclusively",
+        "b1-unheimlich-intense",
+        "b1-wahnsinnig-intensity",
+        "b1-hoechstens-maximum"
       ]
     },
     {
@@ -2119,7 +2133,14 @@
         "b1-rauf-up",
         "b1-her-time-ago",
         "b1-hierher-direction",
-        "b1-quer-across"
+        "b1-quer-across",
+        "b1-auseinander-apart-distance",
+        "b1-drin-container",
+        "b1-rueckwaerts-backwards",
+        "b1-abwaerts-downward",
+        "b1-aufwaerts-upward-direction",
+        "b1-voraus-ahead",
+        "b1-mitten-space"
       ]
     },
     {
@@ -2218,7 +2239,9 @@
         "b1-produktion-manufacturing",
         "b1-export-trade",
         "b1-import-trade",
-        "b1-konkurrenz-competitors"
+        "b1-konkurrenz-competitors",
+        "b1-geschaeftspartner-business",
+        "b1-leiten-manage"
       ]
     },
     {
@@ -2769,7 +2792,8 @@
         "b1-ueberqueren-cross",
         "b1-umleitung-detour",
         "b1-zone-area",
-        "b1-betrieb-bustle"
+        "b1-betrieb-bustle",
+        "b1-staedtisch-municipal"
       ]
     },
     {
@@ -2802,7 +2826,8 @@
         "b1-gehen-train-departure",
         "b1-gehen-route-direction",
         "b1-stehenbleiben-stop",
-        "b1-verlassen-leave"
+        "b1-verlassen-leave",
+        "b1-strecke-distance"
       ]
     },
     {
@@ -3605,8 +3630,8 @@
       "id": "b1-refined-final-18",
       "group": "nature",
       "level": "B1",
-      "de": "Wetter und Naturerscheinungen",
-      "ru": "Погода и природные явления",
+      "de": "Wetter, Himmel und Naturerscheinungen",
+      "ru": "Погода, небо и природные явления",
       "wordIds": [
         "b1-eis-frozen-water",
         "b1-frieren-weather-frost",
@@ -3618,7 +3643,9 @@
         "b1-niedrig-temperature",
         "b1-schatten-shade",
         "b1-tropfen-liquid",
-        "b1-waerme-heat"
+        "b1-waerme-heat",
+        "b1-mond-moon",
+        "b1-stern-star"
       ]
     },
     {
@@ -3652,17 +3679,6 @@
       ]
     },
     {
-      "id": "b1-refined-final-20",
-      "group": "nature",
-      "level": "B1",
-      "de": "Himmel und Weltall",
-      "ru": "Небо и космос",
-      "wordIds": [
-        "b1-mond-moon",
-        "b1-stern-star"
-      ]
-    },
-    {
       "id": "b1-refined-final-21",
       "group": "leisure",
       "level": "B1",
@@ -3687,7 +3703,9 @@
         "b1-tauchen-dive",
         "b1-treten-kick",
         "b1-verlierer-person",
-        "b1-werfen-throw"
+        "b1-werfen-throw",
+        "b1-fuehren-score",
+        "b1-fuehrung-sports-lead"
       ]
     },
     {
@@ -3918,39 +3936,6 @@
       ]
     },
     {
-      "id": "b1-refined-009-2",
-      "group": "communication",
-      "level": "B1",
-      "de": "Absichten und Entscheidungen (Teil 2)",
-      "ru": "Намерения и решения (часть 2)",
-      "wordIds": [
-        "b1-offen-unresolved"
-      ]
-    },
-    {
-      "id": "b1-refined-017-2",
-      "group": "communication",
-      "level": "B1",
-      "de": "Bewertung und Standpunkte (Teil 2)",
-      "ru": "Оценка и точка зрения (часть 2)",
-      "wordIds": [
-        "b1-meinetwegen-consent"
-      ]
-    },
-    {
-      "id": "b1-refined-work-health-04-2",
-      "group": "work",
-      "level": "B1",
-      "de": "Aufträge und Zusammenarbeit (Teil 2)",
-      "ru": "Поручения и сотрудничество (часть 2)",
-      "wordIds": [
-        "b1-fuehren-score",
-        "b1-fuehrung-sports-lead",
-        "b1-geschaeftspartner-business",
-        "b1-leiten-manage"
-      ]
-    },
-    {
       "id": "b1-refined-final-07-2",
       "group": "general",
       "level": "B1",
@@ -4006,6 +3991,34 @@
         "b1-bereit-willing",
         "b1-festlegen-commit",
         "b1-dienen-as"
+      ]
+    },
+    {
+      "id": "b1-pos-adv-time-1-2",
+      "group": "general",
+      "level": "B1",
+      "de": "Temporaladverbien (Teil 2)",
+      "ru": "Наречия времени и частоты (часть 2)",
+      "wordIds": [
+        "b1-diesmal-this-time",
+        "b1-eben-just-now",
+        "b1-erst-not-until",
+        "b1-irgendwann-time",
+        "b1-jemals-ever",
+        "b1-anfangs-at-first",
+        "b1-dauernd-continually",
+        "b1-durch-duration",
+        "b1-erst-before-next",
+        "b1-erst-initially",
+        "b1-jederzeit-anytime",
+        "b1-nachher-later",
+        "b1-eher-earlier",
+        "b1-schliesslich-finally",
+        "b1-sonst-usual",
+        "b1-staendig-continuous",
+        "b1-urspruenglich-originally",
+        "b1-zunaechst-first",
+        "b1-halbtags-part-time"
       ]
     }
   ],
@@ -6761,5 +6774,321 @@
       ]
     ],
     "remaining": "Finish dedicated adverb grouping, reconcile tiny/overlapping sets and destination memberships, validate UI folder support and existing B1 IDs."
+  },
+  "semantic_review_batch_04": {
+    "sourceCommit": "f594cc97f1fe4fb72bd5cca6142f6796f37a0001",
+    "adverbAdditions": [
+      {
+        "id": "b1-extra-separate-cost",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-durcheinander-disorder",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-extra-on-purpose",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-persoenlich-inperson",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-ebenso-likewise",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-durcheinander-simultaneous",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-miteinander-together",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-voneinander-mutual",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-ehrlich-earned",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-aeusserlich-external-use",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-gratis-free",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-umsonst-free",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-aufwaerts-improve",
+        "to": "b1-pos-adv-manner-1"
+      },
+      {
+        "id": "b1-auseinander-apart-distance",
+        "to": "b1-pos-adv-place-1"
+      },
+      {
+        "id": "b1-drin-container",
+        "to": "b1-pos-adv-place-1"
+      },
+      {
+        "id": "b1-rueckwaerts-backwards",
+        "to": "b1-pos-adv-place-1"
+      },
+      {
+        "id": "b1-abwaerts-downward",
+        "to": "b1-pos-adv-place-1"
+      },
+      {
+        "id": "b1-aufwaerts-upward-direction",
+        "to": "b1-pos-adv-place-1"
+      },
+      {
+        "id": "b1-voraus-ahead",
+        "to": "b1-pos-adv-place-1"
+      },
+      {
+        "id": "b1-mitten-space",
+        "to": "b1-pos-adv-place-1"
+      },
+      {
+        "id": "b1-anfangs-at-first",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-dauernd-continually",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-durch-duration",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-erst-before-next",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-erst-initially",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-jederzeit-anytime",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-nachher-later",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-eher-earlier",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-schliesslich-finally",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-sonst-usual",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-staendig-continuous",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-urspruenglich-originally",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-zunaechst-first",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-halbtags-part-time",
+        "to": "b1-pos-adv-time-1"
+      },
+      {
+        "id": "b1-eindeutig-clearly",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-erst-only-quantity",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-kaum-quantity",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-insgesamt-total",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-moeglichst-preference",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-absolut-completely",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-bloss-only",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-riesig-intensity",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-ueberhaupt-negative",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-umso-intensifier",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-genauso-comparison",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-ausschliesslich-exclusively",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-unheimlich-intense",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-wahnsinnig-intensity",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-hoechstens-maximum",
+        "to": "b1-pos-adv-degree-1"
+      },
+      {
+        "id": "b1-bestimmt-surely",
+        "to": "b1-pos-adv-modal-1"
+      },
+      {
+        "id": "b1-selbstverstaendlich-of-course",
+        "to": "b1-pos-adv-modal-1"
+      },
+      {
+        "id": "b1-vermutlich-probably",
+        "to": "b1-pos-adv-modal-1"
+      },
+      {
+        "id": "b1-meinetwegen-consent",
+        "to": "b1-pos-adv-modal-1"
+      },
+      {
+        "id": "b1-ebenfalls-also",
+        "to": "b1-pos-adv-link-1"
+      },
+      {
+        "id": "b1-uebrigens-bytheway",
+        "to": "b1-pos-adv-link-1"
+      },
+      {
+        "id": "b1-umgekehrt-reverse",
+        "to": "b1-pos-adv-link-1"
+      },
+      {
+        "id": "b1-ueberhaupt-question",
+        "to": "b1-pos-particle-1"
+      }
+    ],
+    "rehomedSmallSets": [
+      {
+        "id": "b1-altbau-older-building",
+        "from": "b1-sub-002",
+        "to": "b1-refined-004"
+      },
+      {
+        "id": "b1-werkzeug-tool",
+        "from": "b1-sub-002",
+        "to": "b1-refined-004"
+      },
+      {
+        "id": "b1-offen-unresolved",
+        "from": "b1-refined-009-2",
+        "to": "b1-refined-020"
+      },
+      {
+        "id": "b1-meinetwegen-consent",
+        "from": "b1-refined-017-2",
+        "to": "b1-refined-015"
+      },
+      {
+        "id": "b1-mond-moon",
+        "from": "b1-refined-final-20",
+        "to": "b1-refined-final-18"
+      },
+      {
+        "id": "b1-stern-star",
+        "from": "b1-refined-final-20",
+        "to": "b1-refined-final-18"
+      },
+      {
+        "id": "b1-fuehren-score",
+        "from": "b1-refined-work-health-04-2",
+        "to": "b1-refined-final-21"
+      },
+      {
+        "id": "b1-fuehrung-sports-lead",
+        "from": "b1-refined-work-health-04-2",
+        "to": "b1-refined-final-21"
+      },
+      {
+        "id": "b1-geschaeftspartner-business",
+        "from": "b1-refined-work-health-04-2",
+        "to": "b1-refined-work-health-03"
+      },
+      {
+        "id": "b1-leiten-manage",
+        "from": "b1-refined-work-health-04-2",
+        "to": "b1-refined-work-health-03"
+      },
+      {
+        "id": "b1-staedtisch-municipal",
+        "from": "b1-sub-028",
+        "to": "b1-refined-travel-society-05"
+      },
+      {
+        "id": "b1-strecke-distance",
+        "from": "b1-sub-028",
+        "to": "b1-refined-travel-society-06"
+      },
+      {
+        "id": "b1-treppenhaus-building",
+        "from": "b1-sub-028",
+        "to": "b1-refined-001"
+      }
+    ],
+    "removedEmptyDrafts": [
+      "b1-sub-002",
+      "b1-sub-028",
+      "b1-refined-final-20",
+      "b1-refined-009-2",
+      "b1-refined-017-2",
+      "b1-refined-work-health-04-2"
+    ],
+    "splitOversizedDrafts": [
+      [
+        "b1-pos-adv-time-1",
+        "b1-pos-adv-time-1-2",
+        19
+      ]
+    ],
+    "remaining": "Final audit of target placements and near-duplicates, reconcile four live B1 sets, implement B1 grammar folders and society folder, test."
   }
 }

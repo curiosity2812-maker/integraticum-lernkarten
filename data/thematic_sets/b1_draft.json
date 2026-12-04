@@ -1,10 +1,10 @@
 {
-  "status": "runtime_level_coverage_complete_semantic_review_in_progress",
+  "status": "semantic_first_pass_complete_grammar_folder_review_in_progress",
   "source": "data/b1_catalog/manifest.json",
   "report": {
-    "sets": 155,
+    "sets": 157,
     "eligibleDistinctCards": 2080,
-    "assignments": 2578,
+    "assignments": 2574,
     "max": 35,
     "excludedAssignments": 718,
     "sourceCommit": "22e69d59e3f6b3d8bacaeb330a8d73073f20354e",
@@ -12,9 +12,13 @@
     "missingAfter": 0,
     "invalidAfter": 0,
     "semanticCorrectionsThisPass": 14,
-    "semanticReviewedOriginalSets": 58,
+    "semanticReviewedOriginalSets": 152,
     "semanticReviewedAssignments": 934,
-    "semanticCorrectionsBatch2": 312
+    "semanticCorrectionsBatch2": 312,
+    "semanticReviewedAssignmentsBatch3": 1864,
+    "semanticCorrectionsBatch3": 72,
+    "grammarAdditionsBatch3": 14,
+    "adverbsPendingFolder": 57
   },
   "sets": [
     {
@@ -279,7 +283,8 @@
         "b1-versichern-insure",
         "b1-versichertenkarte-card",
         "b1-versicherung-contract",
-        "b1-versicherung-company"
+        "b1-versicherung-company",
+        "b1-heim-institution"
       ]
     },
     {
@@ -787,7 +792,8 @@
         "b1-mappe-folder",
         "b1-ordner-binder",
         "b1-unterlagen-documents",
-        "b1-urkunde-document"
+        "b1-urkunde-document",
+        "b1-stempel-imprint"
       ]
     },
     {
@@ -1258,7 +1264,6 @@
         "b1-etage-floor",
         "b1-flur-hallway",
         "b1-grundstueck-land",
-        "b1-heim-institution",
         "b1-hof-courtyard",
         "b1-klingeln-door",
         "b1-klingel-bell",
@@ -1321,21 +1326,18 @@
         "b1-entsorgen-dispose",
         "b1-erledigen-complete-task",
         "b1-fleck-stain",
-        "b1-giessen-water",
         "b1-gruendlich-thorough",
         "b1-halten-maintain-state",
-        "b1-inhalt-contents",
         "b1-kommen-belong",
         "b1-ordentlich-tidy",
-        "b1-hausordnung-rules",
         "b1-schmutz-dirt",
         "b1-staub-dust",
         "b1-stinken-smell",
         "b1-trocknen-transitive",
         "b1-trocknen-intransitive",
         "b1-tuch-cloth",
-        "b1-verpacken-pack",
-        "b1-verstecken-object"
+        "b1-verstecken-object",
+        "b1-ordentlich-person"
       ]
     },
     {
@@ -1391,7 +1393,8 @@
         "b1-schuetteln-shake",
         "b1-streichholz-match",
         "b1-tuch-cloth",
-        "b1-sack-container"
+        "b1-sack-container",
+        "b1-verpacken-pack"
       ]
     },
     {
@@ -1404,12 +1407,10 @@
         "b1-breite-width",
         "b1-dicht-tightly-sealed",
         "b1-dick-thickness",
-        "b1-dienen-as",
         "b1-eckig-angular",
         "b1-flaeche-area",
         "b1-form-shape",
         "b1-gerade-straight",
-        "b1-heben-lift",
         "b1-komplett-complete",
         "b1-laenge-measure",
         "b1-metall-material",
@@ -1427,7 +1428,8 @@
         "b1-waagerecht-horizontal",
         "b1-kunststoff-plastic",
         "b1-linie-transit",
-        "b1-flach-flat-shoes"
+        "b1-flach-flat-shoes",
+        "b1-stoff-substance"
       ]
     },
     {
@@ -1479,7 +1481,8 @@
         "b1-umdrehen-reflexive",
         "b1-ziehen-pull",
         "b1-festhalten-reflexive",
-        "b1-festhalten-grip"
+        "b1-festhalten-grip",
+        "b1-still-motionless"
       ]
     },
     {
@@ -1506,24 +1509,7 @@
         "b1-entscheidung-decision",
         "b1-unentschieden-indecisive",
         "b1-entschlossen-determined",
-        "b1-erfuellen-wish",
-        "b1-erwarten-anticipate",
-        "b1-extra-on-purpose",
-        "b1-fassen-resolution",
-        "b1-gelegenheit-opportunity",
-        "b1-kommen-idea",
-        "b1-kompromiss-agreement",
-        "b1-moeglichst-preference",
-        "b1-nachdenken-reflect",
-        "b1-passen-convenient",
-        "b1-rechnen-expect",
-        "b1-verlangen-demand",
-        "b1-weigern-refuse",
-        "b1-zaehlen-rely",
-        "b1-zusagen-accept",
-        "b1-zwingen-force",
-        "b1-bereit-willing",
-        "b1-festlegen-commit"
+        "b1-erfuellen-wish"
       ]
     },
     {
@@ -1547,7 +1533,6 @@
         "b1-herausfinden-discover",
         "b1-hinweisen-point-out",
         "b1-hinweis-information",
-        "b1-humor-sense",
         "b1-irren-mistaken",
         "b1-klaeren-resolve",
         "b1-klingen-sound",
@@ -1564,7 +1549,8 @@
         "b1-feststellen-notice",
         "b1-beobachten-observe",
         "b1-zuschauen-watch",
-        "b1-erfahren-learn"
+        "b1-erfahren-learn",
+        "b1-vorstellen-imagine"
       ]
     },
     {
@@ -1684,21 +1670,16 @@
         "b1-ausrichten-pass-on-message",
         "b1-hinterlassen-leave",
         "b1-informieren-notify",
-        "b1-kopie-copy",
         "b1-leitung-phone",
         "b1-melden-contact",
         "b1-melden-phone",
         "b1-mitteilen-notify",
         "b1-netzwerk-social",
-        "b1-original-document",
-        "b1-original-authentic",
         "b1-persoenlich-inperson",
         "b1-schreiben-official-letter",
-        "b1-stempel-imprint",
         "b1-verbinden-phone",
         "b1-verlangen-phone",
-        "b1-vermittlung-phone",
-        "b1-verraten-secret"
+        "b1-vermittlung-phone"
       ]
     },
     {
@@ -1794,14 +1775,12 @@
         "b1-nachteil-disadvantage",
         "b1-negativ-pessimistic",
         "b1-optimistisch-positive",
-        "b1-ordentlich-person",
         "b1-passiv-inactive",
         "b1-perfekt-excellent",
         "b1-positiv-favorable",
         "b1-realitaet-reality",
         "b1-realistisch-realistic",
         "b1-riesig-intensity",
-        "b1-schlank-slim",
         "b1-seltsam-predicate",
         "b1-standpunkt-view",
         "b1-unterschiedlich-different",
@@ -1822,7 +1801,6 @@
         "b1-fortsetzen-continue",
         "b1-fuer-substitute",
         "b1-kommunikation-exchange",
-        "b1-liste-list",
         "b1-los-whats-wrong",
         "b1-miteinander-together",
         "b1-nun-mal",
@@ -1833,7 +1811,6 @@
         "b1-schweigen-silent",
         "b1-selbstverstaendlich-of-course",
         "b1-still-quiet",
-        "b1-still-motionless",
         "b1-stimme-voice",
         "b1-ueberhaupt-negative",
         "b1-ueberhaupt-question",
@@ -1876,7 +1853,6 @@
         "b1-runde-group",
         "b1-stammen-origin",
         "b1-still-quiet",
-        "b1-still-motionless",
         "b1-stolz-proud",
         "b1-tolerant-accepting",
         "b1-treffpunkt-place",
@@ -1895,7 +1871,6 @@
       "wordIds": [
         "b1-erledigen-complete-task",
         "b1-genuegen-suffice",
-        "b1-kommen-belong",
         "b1-dienen-purpose",
         "b1-einzelheit-detail",
         "b1-entscheidung-decision",
@@ -1904,7 +1879,6 @@
         "b1-hinweis-information",
         "b1-klopfen-surface",
         "b1-anklopfen-door",
-        "b1-kopie-copy",
         "b1-liste-list",
         "b1-muehe-effort",
         "b1-naechste-person",
@@ -1913,8 +1887,6 @@
         "b1-pech-badluck",
         "b1-peinlich-embarrassed",
         "b1-schoen-agreement",
-        "b1-schreiben-official-letter",
-        "b1-stempel-imprint",
         "b1-treffpunkt-place",
         "b1-weiter-additional",
         "b1-zeichen-signal",
@@ -1945,7 +1917,8 @@
         "b1-soviel-knowledge",
         "b1-sowohl-both",
         "b1-weder-noch",
-        "b1-indem-method"
+        "b1-indem-method",
+        "b1-waehrend-clause"
       ]
     },
     {
@@ -1961,12 +1934,11 @@
         "b1-einerseits-andererseits",
         "b1-jedoch-contrast",
         "b1-trotzdem-concession",
-        "b1-weshalb-question",
         "b1-weshalb-result",
-        "b1-wieso-reason",
         "b1-zwar-aber",
         "b1-zumindest-minimum",
-        "b1-deswegen-for-that-reason"
+        "b1-deswegen-for-that-reason",
+        "b1-naemlich-reason"
       ]
     },
     {
@@ -1991,7 +1963,11 @@
         "b1-schon-concession",
         "b1-vielleicht-exclamation",
         "b1-schon-reassurance",
-        "b1-ja-warning"
+        "b1-ja-warning",
+        "b1-los-start-command",
+        "b1-so-casual-question",
+        "b1-wohl-assumption",
+        "b1-schon-contrast"
       ]
     },
     {
@@ -2001,27 +1977,13 @@
       "de": "Modal- und Artadverbien",
       "ru": "Наречия образа действия",
       "wordIds": [
-        "b1-dafuer-for-it-reference",
-        "b1-hierher-direction",
-        "b1-maximal-upper-limit",
-        "b1-offenbar-apparently",
-        "b1-quer-across",
-        "b1-seitdem-since-then",
         "b1-so-without",
         "b1-sowieso-anyway",
-        "b1-bisher-until-now",
-        "b1-diesmal-this-time",
-        "b1-eben-just-now",
-        "b1-erst-not-until",
-        "b1-irgendwann-time",
-        "b1-jemals-ever",
         "b1-schnell-brief",
         "b1-umsonst-vain",
         "b1-vergeblich-vain",
-        "b1-worueber-topic",
-        "b1-worum-matter",
-        "b1-kraeftig-intense",
-        "b1-allgemein-widely"
+        "b1-allgemein-widely",
+        "b1-langsam-gradual"
       ]
     },
     {
@@ -2035,7 +1997,9 @@
         "b1-mehrere-several",
         "b1-saemtlich-all",
         "b1-solch-kind",
-        "b1-irgendein-unspecified"
+        "b1-irgendein-unspecified",
+        "b1-es-passive-placeholder",
+        "b1-es-identification"
       ]
     },
     {
@@ -2063,7 +2027,14 @@
         "b1-vor-cause",
         "b1-trotz-concession",
         "b1-ueber-via",
-        "b1-um-difference"
+        "b1-um-difference",
+        "b1-fuer-price",
+        "b1-zu-price",
+        "b1-gegenueber-attitude",
+        "b1-laut-source",
+        "b1-waehrend-preposition",
+        "b1-fuer-substitute",
+        "b1-zu-score"
       ]
     },
     {
@@ -2075,10 +2046,10 @@
       "wordIds": [
         "b1-eigentlich-actual",
         "b1-eventuell-possibly",
-        "b1-genauso-comparison",
         "b1-tatsaechlich-really",
         "b1-voraussichtlich-probable",
-        "b1-eher-preference"
+        "b1-eher-preference",
+        "b1-offenbar-apparently"
       ]
     },
     {
@@ -2089,8 +2060,6 @@
       "ru": "Наречия времени и частоты",
       "wordIds": [
         "b1-auf-einmal-suddenly",
-        "b1-halb-degree",
-        "b1-naemlich-reason",
         "b1-nie-impossible",
         "b1-bereits-already",
         "b1-vorhin-recently",
@@ -2101,13 +2070,19 @@
         "b1-inzwischen-meantime",
         "b1-jeweils-recurring",
         "b1-kuerzlich-recently",
-        "b1-langsam-gradual",
         "b1-laengst-already",
         "b1-mittlerweile-now",
         "b1-neulich-recently",
         "b1-normalerweise-usually",
         "b1-selten-frequency",
-        "b1-spaetestens-deadline"
+        "b1-spaetestens-deadline",
+        "b1-seitdem-since-then",
+        "b1-bisher-until-now",
+        "b1-diesmal-this-time",
+        "b1-eben-just-now",
+        "b1-erst-not-until",
+        "b1-irgendwann-time",
+        "b1-jemals-ever"
       ]
     },
     {
@@ -2129,7 +2104,9 @@
         "b1-etwa-approx",
         "b1-ungefaehr-approx",
         "b1-voellig-completely",
-        "b1-ziemlich-degree"
+        "b1-ziemlich-degree",
+        "b1-maximal-upper-limit",
+        "b1-halb-degree"
       ]
     },
     {
@@ -2140,7 +2117,9 @@
       "ru": "Наречия места и направления",
       "wordIds": [
         "b1-rauf-up",
-        "b1-her-time-ago"
+        "b1-her-time-ago",
+        "b1-hierher-direction",
+        "b1-quer-across"
       ]
     },
     {
@@ -2213,9 +2192,6 @@
       "ru": "Предприятия и экономика",
       "wordIds": [
         "b1-auftrag-customer-order",
-        "b1-durchschnitt-numerical",
-        "b1-durchschnitt-typical-level",
-        "b1-durchschnittlich-average",
         "b1-einfuehren-import",
         "b1-einfuehren-implement",
         "b1-einheitlich-uniform",
@@ -2241,7 +2217,8 @@
         "b1-hersteller-manufacturer",
         "b1-produktion-manufacturing",
         "b1-export-trade",
-        "b1-import-trade"
+        "b1-import-trade",
+        "b1-konkurrenz-competitors"
       ]
     },
     {
@@ -2457,7 +2434,10 @@
         "b1-wissen-knowledge",
         "b1-wissenschaft-science",
         "b1-wissenschaftler-person",
-        "b1-doktor-academic-title"
+        "b1-doktor-academic-title",
+        "b1-durchschnitt-numerical",
+        "b1-durchschnitt-typical-level",
+        "b1-durchschnittlich-average"
       ]
     },
     {
@@ -2632,7 +2612,8 @@
         "b1-suechtig-craving",
         "b1-suechtig-make",
         "b1-suchtmittel-substance",
-        "b1-toedlich-fatal"
+        "b1-toedlich-fatal",
+        "b1-nichtraucherbereich-area"
       ]
     },
     {
@@ -2663,7 +2644,8 @@
         "b1-tief-breathe",
         "b1-vitamin-nutrient",
         "b1-zahncreme-paste",
-        "b1-fest-sleep"
+        "b1-fest-sleep",
+        "b1-kraeftig-intense"
       ]
     },
     {
@@ -2677,7 +2659,6 @@
         "b1-anschnallen-fasten-seatbelt",
         "b1-aufhalten-delay",
         "b1-bremsen-brake",
-        "b1-dagegen-against-an-object",
         "b1-entgegenkommen-approach",
         "b1-gas-accelerate",
         "b1-hupen-honk",
@@ -2787,7 +2768,8 @@
         "b1-turm-tower",
         "b1-ueberqueren-cross",
         "b1-umleitung-detour",
-        "b1-zone-area"
+        "b1-zone-area",
+        "b1-betrieb-bustle"
       ]
     },
     {
@@ -2809,7 +2791,6 @@
         "b1-voraus-ahead",
         "b1-vorder-front",
         "b1-entgegenkommen-approach",
-        "b1-erreichen-value",
         "b1-mobil-mobile",
         "b1-rennen-run",
         "b1-rueckwaerts-backwards",
@@ -2820,7 +2801,8 @@
         "b1-donnern-loud-motion",
         "b1-gehen-train-departure",
         "b1-gehen-route-direction",
-        "b1-stehenbleiben-stop"
+        "b1-stehenbleiben-stop",
+        "b1-verlassen-leave"
       ]
     },
     {
@@ -2840,7 +2822,6 @@
         "b1-gebraucht-secondhand",
         "b1-gold-metal",
         "b1-katalog-catalogue",
-        "b1-konkurrenz-competitors",
         "b1-leder-material",
         "b1-marke-brand",
         "b1-modell-product",
@@ -2886,7 +2867,6 @@
         "b1-betruegen-cheat-deceive",
         "b1-beratung-consultation",
         "b1-beschaedigen-cause-damage",
-        "b1-einschreiben-registered-mail",
         "b1-empfang-receipt",
         "b1-lassen-commission",
         "b1-lieferung-delivery",
@@ -3060,7 +3040,6 @@
         "b1-risiko-risk",
         "b1-schaden-damage",
         "b1-schuetzen-protect",
-        "b1-strafzettel-ticket",
         "b1-brennen-fire-at-a-place",
         "b1-feuer-fire",
         "b1-fliehen-escape",
@@ -3081,7 +3060,6 @@
         "b1-kaempfen-strive",
         "b1-kampf-competition",
         "b1-koenig-monarch",
-        "b1-kreis-district",
         "b1-krieg-war",
         "b1-krise-crisis",
         "b1-minderheit-minority",
@@ -3099,7 +3077,8 @@
         "b1-versammlung-meeting",
         "b1-vertreter-representative",
         "b1-verwaltung-administration",
-        "b1-waehlen-vote"
+        "b1-waehlen-vote",
+        "b1-weltweit-global"
       ]
     },
     {
@@ -3121,7 +3100,6 @@
         "b1-minderheit-minority",
         "b1-mitglied-member",
         "b1-national-country",
-        "b1-nichtraucherbereich-area",
         "b1-oeffentlichkeit-public",
         "b1-organisation-institution",
         "b1-senioren-elderly",
@@ -3159,14 +3137,11 @@
         "b1-erhalten-receive",
         "b1-erkennen-discern",
         "b1-gelten-as",
-        "b1-held-hero",
-        "b1-kabine-booth",
         "b1-konsum-consumption",
         "b1-krise-crisis",
         "b1-mangel-shortage",
         "b1-regeln-control",
         "b1-risiko-risk",
-        "b1-tat-deed",
         "b1-erreichen-value",
         "b1-erhoehen-increase",
         "b1-erhoehen-reflexive",
@@ -3174,7 +3149,8 @@
         "b1-teilen-share",
         "b1-verlaengern-length",
         "b1-verlaengern-duration",
-        "b1-vorlaeufig-provisional"
+        "b1-vorlaeufig-provisional",
+        "b1-bereich-field-of-work"
       ]
     },
     {
@@ -3203,7 +3179,11 @@
         "b1-werbung-advertising",
         "b1-ausgabe-book-edition",
         "b1-einfuehrung-introduction",
-        "b1-anlage-attachment"
+        "b1-anlage-attachment",
+        "b1-kopie-copy",
+        "b1-original-document",
+        "b1-original-authentic",
+        "b1-liste-list"
       ]
     },
     {
@@ -3218,7 +3198,9 @@
         "b1-briefumschlag-envelope",
         "b1-sendung-mail",
         "b1-senden-send",
-        "b1-nachsenden-forward"
+        "b1-nachsenden-forward",
+        "b1-schreiben-official-letter",
+        "b1-einschreiben-registered-mail"
       ]
     },
     {
@@ -3251,7 +3233,6 @@
         "b1-im-gegensatz-zu",
         "b1-im-gegenteil",
         "b1-gross-intensity",
-        "b1-groesse-height",
         "b1-haelfte-half",
         "b1-knapp-scarce",
         "b1-noch-lange-nicht",
@@ -3266,7 +3247,8 @@
         "b1-hoechstens-maximum",
         "b1-klein-scope",
         "b1-mehrheit-majority",
-        "b1-minimal-small"
+        "b1-minimal-small",
+        "b1-genauso-comparison"
       ]
     },
     {
@@ -3320,7 +3302,8 @@
         "b1-sichtbar-visible",
         "b1-hoch-location",
         "b1-treten-step",
-        "b1-zentral-central"
+        "b1-zentral-central",
+        "b1-mitten-space"
       ]
     },
     {
@@ -3354,17 +3337,16 @@
         "b1-ueblich-usual",
         "b1-ungewoehnlich-unusual",
         "b1-vorteil-benefit",
-        "b1-weltweit-global",
         "b1-zusaetzlich-extra",
-        "b1-zustand-condition",
         "b1-riesig-huge",
         "b1-lohnen-worthwhile",
         "b1-klasse-great",
         "b1-prima-excellent",
         "b1-schaetzen-appreciate",
         "b1-wert-usefulness",
-        "b1-bereich-field-of-work",
-        "b1-sinnvoll-reasonable"
+        "b1-sinnvoll-reasonable",
+        "b1-typ-category",
+        "b1-verdienen-deserve"
       ]
     },
     {
@@ -3394,7 +3376,6 @@
         "b1-verzichten-do-without",
         "b1-vorhaben-intend",
         "b1-zwingen-circumstances",
-        "b1-betrieb-bustle",
         "b1-gewohnheit-habit",
         "b1-gewohnt-accustomed",
         "b1-bereitliegen-be-ready-for-collection"
@@ -3443,7 +3424,8 @@
         "b1-blass-pale-complexion",
         "b1-schick-stylish",
         "b1-elegant-stylish",
-        "b1-figur-body-shape"
+        "b1-figur-body-shape",
+        "b1-schlank-slim"
       ]
     },
     {
@@ -3596,7 +3578,6 @@
         "b1-technisch-problem",
         "b1-teil-component",
         "b1-tippen-type",
-        "b1-typ-category",
         "b1-vergroessern-image",
         "b1-virtuell-digital",
         "b1-fernbedienung-remote",
@@ -3617,7 +3598,6 @@
         "b1-technisch-problem",
         "b1-technologie-technology",
         "b1-teil-component",
-        "b1-typ-category",
         "b1-virtuell-digital"
       ]
     },
@@ -3663,12 +3643,12 @@
         "b1-rasen-lawn",
         "b1-sand-sand",
         "b1-stein-stone",
-        "b1-stoff-substance",
         "b1-tal-valley",
         "b1-ufer-shore",
         "b1-umgebung-surroundings",
         "b1-wiese-meadow",
-        "b1-wunderschoen-beautiful"
+        "b1-wunderschoen-beautiful",
+        "b1-giessen-water"
       ]
     },
     {
@@ -3733,7 +3713,8 @@
         "b1-dokument-historical-evidence",
         "b1-kritik-review",
         "b1-historisch-historical",
-        "b1-erzaehlung-narrative"
+        "b1-erzaehlung-narrative",
+        "b1-held-hero"
       ]
     },
     {
@@ -3781,7 +3762,9 @@
         "b1-puppe-doll",
         "b1-stimmung-atmosphere",
         "b1-szene-milieu",
-        "b1-wanderung-hike"
+        "b1-wanderung-hike",
+        "b1-humor-sense",
+        "b1-wunder-miracle"
       ]
     },
     {
@@ -3851,7 +3834,6 @@
         "b1-aengstlich-fearful",
         "b1-beruhigen-calm-down",
         "b1-blass-pale-complexion",
-        "b1-eilen-urgent",
         "b1-heimweh-homesickness",
         "b1-lieb-well-behaved",
         "b1-traene-tear",
@@ -3859,18 +3841,14 @@
         "b1-typ-person",
         "b1-unglaublich-unbelievable",
         "b1-unheimlich-scary",
-        "b1-verdienen-deserve",
         "b1-verhalten-behavior",
         "b1-vermissen-miss",
         "b1-vernuenftig-person",
         "b1-verraten-reveal",
         "b1-verrueckt-person",
         "b1-verrueckt-idea",
-        "b1-verstaendlich-understandable",
-        "b1-vorstellen-imagine",
         "b1-wahnsinnig-reckless",
         "b1-wild-behavior",
-        "b1-wunder-miracle",
         "b1-wundern-reflexive",
         "b1-wuetend-angry",
         "b1-zuverlaessig-reliable",
@@ -3893,7 +3871,6 @@
         "b1-sinken-decrease",
         "b1-ausfallen-be-cancelled",
         "b1-aufgeben-give-up",
-        "b1-treten-step",
         "b1-uebertreiben-excess",
         "b1-ursache-cause",
         "b1-verursachen-cause",
@@ -3914,14 +3891,14 @@
         "b1-zwingen-circumstances",
         "b1-verschwinden-disappear",
         "b1-wachsen-size",
-        "b1-verlassen-leave",
         "b1-fortschritt-progress",
         "b1-aufwaerts-improve",
         "b1-ausgehen-turn-out",
         "b1-entstehen-originate",
         "b1-erfuellen-obligation",
         "b1-reduzieren-decrease",
-        "b1-verwenden-use"
+        "b1-verwenden-use",
+        "b1-erreichen-value"
       ]
     },
     {
@@ -3969,7 +3946,6 @@
       "wordIds": [
         "b1-fuehren-score",
         "b1-fuehrung-sports-lead",
-        "b1-mitten-space",
         "b1-geschaeftspartner-business",
         "b1-leiten-manage"
       ]
@@ -3988,6 +3964,48 @@
         "b1-rolle-importance",
         "b1-gemischt-varied",
         "b1-populaer-popular"
+      ]
+    },
+    {
+      "id": "b1-pos-adv-pronominal-1",
+      "group": "general",
+      "level": "B1",
+      "de": "Pronominal- und Frageadverbien",
+      "ru": "Местоименные и вопросительные наречия",
+      "wordIds": [
+        "b1-weshalb-question",
+        "b1-wieso-reason",
+        "b1-dafuer-for-it-reference",
+        "b1-worueber-topic",
+        "b1-worum-matter",
+        "b1-dagegen-against-an-object"
+      ]
+    },
+    {
+      "id": "b1-refined-009-3",
+      "group": "communication",
+      "level": "B1",
+      "de": "Absichten und Entscheidungen (Teil 3)",
+      "ru": "Намерения и решения (часть 3)",
+      "wordIds": [
+        "b1-erwarten-anticipate",
+        "b1-extra-on-purpose",
+        "b1-fassen-resolution",
+        "b1-gelegenheit-opportunity",
+        "b1-kommen-idea",
+        "b1-kompromiss-agreement",
+        "b1-moeglichst-preference",
+        "b1-nachdenken-reflect",
+        "b1-passen-convenient",
+        "b1-rechnen-expect",
+        "b1-verlangen-demand",
+        "b1-weigern-refuse",
+        "b1-zaehlen-rely",
+        "b1-zusagen-accept",
+        "b1-zwingen-force",
+        "b1-bereit-willing",
+        "b1-festlegen-commit",
+        "b1-dienen-as"
       ]
     }
   ],
@@ -5851,5 +5869,897 @@
       ]
     ],
     "remaining": "Review all refined and grammar sets, and newly added placements. This batch reviewed original set membership, not all destination memberships."
+  },
+  "semantic_review_batch_03": {
+    "sourceCommit": "d4f0dded342a47fd71651262723deb3ad96a376a",
+    "reviewedSetIds": [
+      "b1-refined-001",
+      "b1-refined-002",
+      "b1-refined-003",
+      "b1-refined-004",
+      "b1-refined-005",
+      "b1-refined-006",
+      "b1-refined-007",
+      "b1-refined-008",
+      "b1-refined-009",
+      "b1-refined-010",
+      "b1-refined-011",
+      "b1-refined-012",
+      "b1-refined-013",
+      "b1-refined-014",
+      "b1-refined-015",
+      "b1-refined-016",
+      "b1-refined-017",
+      "b1-refined-018",
+      "b1-refined-019",
+      "b1-refined-020",
+      "b1-pos-conj-1",
+      "b1-pos-adv-link-1",
+      "b1-pos-particle-1",
+      "b1-pos-adv-manner-1",
+      "b1-pos-pron-1",
+      "b1-pos-prep-1",
+      "b1-pos-adv-modal-1",
+      "b1-pos-adv-time-1",
+      "b1-pos-adv-degree-1",
+      "b1-pos-adv-place-1",
+      "b1-refined-work-health-01",
+      "b1-refined-work-health-02",
+      "b1-refined-work-health-03",
+      "b1-refined-work-health-04",
+      "b1-refined-work-health-05",
+      "b1-refined-work-health-06",
+      "b1-refined-work-health-07",
+      "b1-refined-work-health-08",
+      "b1-refined-work-health-09",
+      "b1-refined-work-health-10",
+      "b1-refined-work-health-11",
+      "b1-refined-work-health-12",
+      "b1-refined-work-health-13",
+      "b1-refined-work-health-14",
+      "b1-refined-work-health-15",
+      "b1-refined-work-health-16",
+      "b1-refined-travel-society-01",
+      "b1-refined-travel-society-02",
+      "b1-refined-travel-society-03",
+      "b1-refined-travel-society-04",
+      "b1-refined-travel-society-05",
+      "b1-refined-travel-society-06",
+      "b1-refined-travel-society-07",
+      "b1-refined-travel-society-08",
+      "b1-refined-travel-society-09",
+      "b1-refined-travel-society-10",
+      "b1-refined-travel-society-11",
+      "b1-refined-travel-society-12",
+      "b1-refined-travel-society-13",
+      "b1-refined-travel-society-14",
+      "b1-refined-travel-society-15",
+      "b1-refined-travel-society-16",
+      "b1-refined-travel-society-17",
+      "b1-refined-travel-society-18",
+      "b1-refined-final-01",
+      "b1-refined-final-02",
+      "b1-refined-final-03",
+      "b1-refined-final-04",
+      "b1-refined-final-05",
+      "b1-refined-final-06",
+      "b1-refined-final-07",
+      "b1-refined-final-08",
+      "b1-refined-final-09",
+      "b1-refined-final-10",
+      "b1-refined-final-11",
+      "b1-refined-final-12",
+      "b1-refined-final-13",
+      "b1-refined-final-14",
+      "b1-refined-final-15",
+      "b1-refined-final-16",
+      "b1-refined-final-17",
+      "b1-refined-final-18",
+      "b1-refined-final-19",
+      "b1-refined-final-20",
+      "b1-refined-final-21",
+      "b1-refined-final-22",
+      "b1-refined-final-23",
+      "b1-refined-final-24",
+      "b1-refined-final-25",
+      "b1-refined-final-26",
+      "b1-refined-final-27",
+      "b1-refined-final-28",
+      "b1-refined-final-29",
+      "b1-refined-final-30",
+      "b1-refined-009-2",
+      "b1-refined-017-2",
+      "b1-refined-work-health-04-2",
+      "b1-refined-final-07-2"
+    ],
+    "reviewedAssignments": 1864,
+    "corrections": [
+      {
+        "id": "b1-heim-institution",
+        "from": "b1-refined-001",
+        "to": "b1-sub-013",
+        "de": "das Heim"
+      },
+      {
+        "id": "b1-giessen-water",
+        "from": "b1-refined-003",
+        "to": "b1-refined-final-19",
+        "de": "gießen"
+      },
+      {
+        "id": "b1-inhalt-contents",
+        "from": "b1-refined-003",
+        "to": "b1-refined-005",
+        "de": "der Inhalt"
+      },
+      {
+        "id": "b1-hausordnung-rules",
+        "from": "b1-refined-003",
+        "to": "b1-refined-001",
+        "de": "die Hausordnung"
+      },
+      {
+        "id": "b1-verpacken-pack",
+        "from": "b1-refined-003",
+        "to": "b1-refined-005",
+        "de": "verpacken"
+      },
+      {
+        "id": "b1-dienen-as",
+        "from": "b1-refined-006",
+        "to": "b1-refined-009",
+        "de": "dienen als"
+      },
+      {
+        "id": "b1-heben-lift",
+        "from": "b1-refined-006",
+        "to": "b1-refined-008",
+        "de": "heben"
+      },
+      {
+        "id": "b1-humor-sense",
+        "from": "b1-refined-010",
+        "to": "b1-refined-final-24",
+        "de": "der Humor"
+      },
+      {
+        "id": "b1-kopie-copy",
+        "from": "b1-refined-014",
+        "to": "b1-refined-final-01",
+        "de": "die Kopie"
+      },
+      {
+        "id": "b1-original-document",
+        "from": "b1-refined-014",
+        "to": "b1-refined-final-01",
+        "de": "das Original"
+      },
+      {
+        "id": "b1-original-authentic",
+        "from": "b1-refined-014",
+        "to": "b1-refined-final-01",
+        "de": "original"
+      },
+      {
+        "id": "b1-stempel-imprint",
+        "from": "b1-refined-014",
+        "to": "b1-sub-037",
+        "de": "der Stempel"
+      },
+      {
+        "id": "b1-verraten-secret",
+        "from": "b1-refined-014",
+        "to": "b1-refined-013",
+        "de": "verraten"
+      },
+      {
+        "id": "b1-ordentlich-person",
+        "from": "b1-refined-017",
+        "to": "b1-refined-003",
+        "de": "ordentlich"
+      },
+      {
+        "id": "b1-schlank-slim",
+        "from": "b1-refined-017",
+        "to": "b1-refined-final-10",
+        "de": "schlank"
+      },
+      {
+        "id": "b1-liste-list",
+        "from": "b1-refined-018",
+        "to": "b1-refined-final-01",
+        "de": "die Liste"
+      },
+      {
+        "id": "b1-still-motionless",
+        "from": "b1-refined-018",
+        "to": "b1-refined-008",
+        "de": "still sitzen"
+      },
+      {
+        "id": "b1-still-motionless",
+        "from": "b1-refined-019",
+        "to": "b1-refined-008",
+        "de": "still sitzen"
+      },
+      {
+        "id": "b1-kommen-belong",
+        "from": "b1-refined-020",
+        "to": "b1-refined-002",
+        "de": "kommen"
+      },
+      {
+        "id": "b1-kopie-copy",
+        "from": "b1-refined-020",
+        "to": "b1-refined-final-01",
+        "de": "die Kopie"
+      },
+      {
+        "id": "b1-schreiben-official-letter",
+        "from": "b1-refined-020",
+        "to": "b1-refined-final-02",
+        "de": "das Schreiben"
+      },
+      {
+        "id": "b1-stempel-imprint",
+        "from": "b1-refined-020",
+        "to": "b1-sub-037",
+        "de": "der Stempel"
+      },
+      {
+        "id": "b1-weshalb-question",
+        "from": "b1-pos-adv-link-1",
+        "to": "b1-pos-adv-pronominal-1",
+        "de": "weshalb"
+      },
+      {
+        "id": "b1-wieso-reason",
+        "from": "b1-pos-adv-link-1",
+        "to": "b1-pos-adv-pronominal-1",
+        "de": "wieso"
+      },
+      {
+        "id": "b1-dafuer-for-it-reference",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-pronominal-1",
+        "de": "dafür"
+      },
+      {
+        "id": "b1-hierher-direction",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-place-1",
+        "de": "hierher"
+      },
+      {
+        "id": "b1-maximal-upper-limit",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-degree-1",
+        "de": "maximal"
+      },
+      {
+        "id": "b1-offenbar-apparently",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-modal-1",
+        "de": "offenbar"
+      },
+      {
+        "id": "b1-quer-across",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-place-1",
+        "de": "quer"
+      },
+      {
+        "id": "b1-seitdem-since-then",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-time-1",
+        "de": "seitdem"
+      },
+      {
+        "id": "b1-bisher-until-now",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-time-1",
+        "de": "bisher"
+      },
+      {
+        "id": "b1-diesmal-this-time",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-time-1",
+        "de": "diesmal"
+      },
+      {
+        "id": "b1-eben-just-now",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-time-1",
+        "de": "eben"
+      },
+      {
+        "id": "b1-erst-not-until",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-time-1",
+        "de": "erst"
+      },
+      {
+        "id": "b1-irgendwann-time",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-time-1",
+        "de": "irgendwann"
+      },
+      {
+        "id": "b1-jemals-ever",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-time-1",
+        "de": "jemals"
+      },
+      {
+        "id": "b1-worueber-topic",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-pronominal-1",
+        "de": "worüber"
+      },
+      {
+        "id": "b1-worum-matter",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-pos-adv-pronominal-1",
+        "de": "worum"
+      },
+      {
+        "id": "b1-kraeftig-intense",
+        "from": "b1-pos-adv-manner-1",
+        "to": "b1-refined-work-health-16",
+        "de": "kräftig"
+      },
+      {
+        "id": "b1-genauso-comparison",
+        "from": "b1-pos-adv-modal-1",
+        "to": "b1-refined-final-04",
+        "de": "genauso … wie"
+      },
+      {
+        "id": "b1-halb-degree",
+        "from": "b1-pos-adv-time-1",
+        "to": "b1-pos-adv-degree-1",
+        "de": "halb"
+      },
+      {
+        "id": "b1-naemlich-reason",
+        "from": "b1-pos-adv-time-1",
+        "to": "b1-pos-adv-link-1",
+        "de": "nämlich"
+      },
+      {
+        "id": "b1-langsam-gradual",
+        "from": "b1-pos-adv-time-1",
+        "to": "b1-pos-adv-manner-1",
+        "de": "langsam"
+      },
+      {
+        "id": "b1-durchschnitt-numerical",
+        "from": "b1-refined-work-health-03",
+        "to": "b1-refined-work-health-09",
+        "de": "der Durchschnitt"
+      },
+      {
+        "id": "b1-durchschnitt-typical-level",
+        "from": "b1-refined-work-health-03",
+        "to": "b1-refined-work-health-09",
+        "de": "der Durchschnitt"
+      },
+      {
+        "id": "b1-durchschnittlich-average",
+        "from": "b1-refined-work-health-03",
+        "to": "b1-refined-work-health-09",
+        "de": "durchschnittlich"
+      },
+      {
+        "id": "b1-dagegen-against-an-object",
+        "from": "b1-refined-travel-society-01",
+        "to": "b1-pos-adv-pronominal-1",
+        "de": "dagegen"
+      },
+      {
+        "id": "b1-erreichen-value",
+        "from": "b1-refined-travel-society-06",
+        "to": "b1-refined-final-29",
+        "de": "erreichen"
+      },
+      {
+        "id": "b1-konkurrenz-competitors",
+        "from": "b1-refined-travel-society-07",
+        "to": "b1-refined-work-health-03",
+        "de": "die Konkurrenz"
+      },
+      {
+        "id": "b1-einschreiben-registered-mail",
+        "from": "b1-refined-travel-society-09",
+        "to": "b1-refined-final-02",
+        "de": "das Einschreiben"
+      },
+      {
+        "id": "b1-strafzettel-ticket",
+        "from": "b1-refined-travel-society-15",
+        "to": "b1-refined-travel-society-01",
+        "de": "der Strafzettel"
+      },
+      {
+        "id": "b1-kreis-district",
+        "from": "b1-refined-travel-society-16",
+        "to": "b1-refined-travel-society-05",
+        "de": "der Kreis"
+      },
+      {
+        "id": "b1-nichtraucherbereich-area",
+        "from": "b1-refined-travel-society-17",
+        "to": "b1-refined-work-health-15",
+        "de": "der Nichtraucherbereich"
+      },
+      {
+        "id": "b1-held-hero",
+        "from": "b1-refined-travel-society-18",
+        "to": "b1-refined-final-22",
+        "de": "der Held / die Heldin"
+      },
+      {
+        "id": "b1-kabine-booth",
+        "from": "b1-refined-travel-society-18",
+        "to": "b1-refined-travel-society-03",
+        "de": "die Kabine"
+      },
+      {
+        "id": "b1-tat-deed",
+        "from": "b1-refined-travel-society-18",
+        "to": "b1-refined-travel-society-14",
+        "de": "die Tat"
+      },
+      {
+        "id": "b1-groesse-height",
+        "from": "b1-refined-final-04",
+        "to": "b1-refined-final-10",
+        "de": "die Größe"
+      },
+      {
+        "id": "b1-weltweit-global",
+        "from": "b1-refined-final-07",
+        "to": "b1-refined-travel-society-16",
+        "de": "weltweit"
+      },
+      {
+        "id": "b1-zustand-condition",
+        "from": "b1-refined-final-07",
+        "to": "b1-refined-final-29",
+        "de": "der Zustand"
+      },
+      {
+        "id": "b1-bereich-field-of-work",
+        "from": "b1-refined-final-07",
+        "to": "b1-refined-travel-society-18",
+        "de": "der Bereich"
+      },
+      {
+        "id": "b1-betrieb-bustle",
+        "from": "b1-refined-final-08",
+        "to": "b1-refined-travel-society-05",
+        "de": "der Betrieb"
+      },
+      {
+        "id": "b1-typ-category",
+        "from": "b1-refined-final-16",
+        "to": "b1-refined-final-07",
+        "de": "der Typ"
+      },
+      {
+        "id": "b1-typ-category",
+        "from": "b1-refined-final-17",
+        "to": "b1-refined-final-07",
+        "de": "der Typ"
+      },
+      {
+        "id": "b1-stoff-substance",
+        "from": "b1-refined-final-19",
+        "to": "b1-refined-006",
+        "de": "der Stoff"
+      },
+      {
+        "id": "b1-eilen-urgent",
+        "from": "b1-refined-final-28",
+        "to": "b1-refined-final-08",
+        "de": "eilen"
+      },
+      {
+        "id": "b1-verdienen-deserve",
+        "from": "b1-refined-final-28",
+        "to": "b1-refined-final-07",
+        "de": "verdienen"
+      },
+      {
+        "id": "b1-verstaendlich-understandable",
+        "from": "b1-refined-final-28",
+        "to": "b1-refined-final-07",
+        "de": "verständlich"
+      },
+      {
+        "id": "b1-vorstellen-imagine",
+        "from": "b1-refined-final-28",
+        "to": "b1-refined-010",
+        "de": "sich etwas vorstellen"
+      },
+      {
+        "id": "b1-wunder-miracle",
+        "from": "b1-refined-final-28",
+        "to": "b1-refined-final-24",
+        "de": "das Wunder"
+      },
+      {
+        "id": "b1-treten-step",
+        "from": "b1-refined-final-29",
+        "to": "b1-refined-final-06",
+        "de": "treten"
+      },
+      {
+        "id": "b1-verlassen-leave",
+        "from": "b1-refined-final-29",
+        "to": "b1-refined-travel-society-06",
+        "de": "verlassen"
+      },
+      {
+        "id": "b1-mitten-space",
+        "from": "b1-refined-work-health-04-2",
+        "to": "b1-refined-final-06",
+        "de": "mitten"
+      }
+    ],
+    "grammarAdditions": [
+      {
+        "id": "b1-fuer-price",
+        "to": "b1-pos-prep-1"
+      },
+      {
+        "id": "b1-zu-price",
+        "to": "b1-pos-prep-1"
+      },
+      {
+        "id": "b1-gegenueber-attitude",
+        "to": "b1-pos-prep-1"
+      },
+      {
+        "id": "b1-laut-source",
+        "to": "b1-pos-prep-1"
+      },
+      {
+        "id": "b1-los-start-command",
+        "to": "b1-pos-particle-1"
+      },
+      {
+        "id": "b1-so-casual-question",
+        "to": "b1-pos-particle-1"
+      },
+      {
+        "id": "b1-waehrend-clause",
+        "to": "b1-pos-conj-1"
+      },
+      {
+        "id": "b1-waehrend-preposition",
+        "to": "b1-pos-prep-1"
+      },
+      {
+        "id": "b1-wohl-assumption",
+        "to": "b1-pos-particle-1"
+      },
+      {
+        "id": "b1-fuer-substitute",
+        "to": "b1-pos-prep-1"
+      },
+      {
+        "id": "b1-schon-contrast",
+        "to": "b1-pos-particle-1"
+      },
+      {
+        "id": "b1-es-passive-placeholder",
+        "to": "b1-pos-pron-1"
+      },
+      {
+        "id": "b1-es-identification",
+        "to": "b1-pos-pron-1"
+      },
+      {
+        "id": "b1-zu-score",
+        "to": "b1-pos-prep-1"
+      }
+    ],
+    "adverbsPendingFolder": [
+      [
+        "b1-extra-separate-cost",
+        "extra",
+        "отдельно"
+      ],
+      [
+        "b1-auseinander-apart-distance",
+        "auseinander",
+        "на расстоянии друг от друга"
+      ],
+      [
+        "b1-eindeutig-clearly",
+        "eindeutig",
+        "явно"
+      ],
+      [
+        "b1-anfangs-at-first",
+        "anfangs",
+        "сначала"
+      ],
+      [
+        "b1-dauernd-continually",
+        "dauernd",
+        "постоянно"
+      ],
+      [
+        "b1-durch-duration",
+        "durch",
+        "на протяжении"
+      ],
+      [
+        "b1-erst-before-next",
+        "erst",
+        "сначала"
+      ],
+      [
+        "b1-erst-initially",
+        "erst",
+        "поначалу"
+      ],
+      [
+        "b1-jederzeit-anytime",
+        "jederzeit",
+        "в любое время"
+      ],
+      [
+        "b1-nachher-later",
+        "nachher",
+        "потом"
+      ],
+      [
+        "b1-eher-earlier",
+        "eher",
+        "раньше"
+      ],
+      [
+        "b1-schliesslich-finally",
+        "schließlich",
+        "в конце концов"
+      ],
+      [
+        "b1-sonst-usual",
+        "sonst",
+        "обычно"
+      ],
+      [
+        "b1-staendig-continuous",
+        "ständig",
+        "постоянно"
+      ],
+      [
+        "b1-urspruenglich-originally",
+        "ursprünglich",
+        "первоначально"
+      ],
+      [
+        "b1-zunaechst-first",
+        "zunächst",
+        "сначала"
+      ],
+      [
+        "b1-erst-only-quantity",
+        "erst",
+        "всего"
+      ],
+      [
+        "b1-kaum-quantity",
+        "kaum",
+        "едва (о количестве)"
+      ],
+      [
+        "b1-insgesamt-total",
+        "insgesamt",
+        "всего"
+      ],
+      [
+        "b1-drin-container",
+        "drin",
+        "внутри"
+      ],
+      [
+        "b1-durcheinander-disorder",
+        "durcheinander",
+        "в беспорядке"
+      ],
+      [
+        "b1-extra-on-purpose",
+        "extra",
+        "специально"
+      ],
+      [
+        "b1-moeglichst-preference",
+        "möglichst",
+        "желательно"
+      ],
+      [
+        "b1-bestimmt-surely",
+        "bestimmt",
+        "наверняка"
+      ],
+      [
+        "b1-selbstverstaendlich-of-course",
+        "selbstverständlich",
+        "конечно"
+      ],
+      [
+        "b1-vermutlich-probably",
+        "vermutlich",
+        "вероятно"
+      ],
+      [
+        "b1-persoenlich-inperson",
+        "persönlich",
+        "лично"
+      ],
+      [
+        "b1-ebenfalls-also",
+        "ebenfalls",
+        "тоже"
+      ],
+      [
+        "b1-ebenso-likewise",
+        "ebenso",
+        "так же"
+      ],
+      [
+        "b1-absolut-completely",
+        "absolut",
+        "абсолютно"
+      ],
+      [
+        "b1-bloss-only",
+        "bloß",
+        "только"
+      ],
+      [
+        "b1-riesig-intensity",
+        "riesig",
+        "очень"
+      ],
+      [
+        "b1-durcheinander-simultaneous",
+        "durcheinander",
+        "наперебой"
+      ],
+      [
+        "b1-miteinander-together",
+        "miteinander",
+        "друг с другом"
+      ],
+      [
+        "b1-ueberhaupt-negative",
+        "überhaupt",
+        "совсем"
+      ],
+      [
+        "b1-ueberhaupt-question",
+        "überhaupt",
+        "вообще"
+      ],
+      [
+        "b1-uebrigens-bytheway",
+        "übrigens",
+        "кстати"
+      ],
+      [
+        "b1-umgekehrt-reverse",
+        "umgekehrt",
+        "наоборот"
+      ],
+      [
+        "b1-umso-intensifier",
+        "umso",
+        "тем более"
+      ],
+      [
+        "b1-voneinander-mutual",
+        "voneinander",
+        "друг от друга"
+      ],
+      [
+        "b1-genauso-comparison",
+        "genauso … wie",
+        "так же … как"
+      ],
+      [
+        "b1-ehrlich-earned",
+        "ehrlich verdient",
+        "честно (в сочетании «честно заработать»)"
+      ],
+      [
+        "b1-halbtags-part-time",
+        "halbtags",
+        "полдня"
+      ],
+      [
+        "b1-aeusserlich-external-use",
+        "äußerlich",
+        "наружно (о применении средства)"
+      ],
+      [
+        "b1-rueckwaerts-backwards",
+        "rückwärts",
+        "назад"
+      ],
+      [
+        "b1-abwaerts-downward",
+        "abwärts",
+        "вниз"
+      ],
+      [
+        "b1-aufwaerts-upward-direction",
+        "aufwärts",
+        "вверх"
+      ],
+      [
+        "b1-voraus-ahead",
+        "voraus",
+        "вперёд"
+      ],
+      [
+        "b1-gratis-free",
+        "gratis",
+        "бесплатно"
+      ],
+      [
+        "b1-umsonst-free",
+        "umsonst",
+        "бесплатно"
+      ],
+      [
+        "b1-ausschliesslich-exclusively",
+        "ausschließlich",
+        "исключительно"
+      ],
+      [
+        "b1-unheimlich-intense",
+        "unheimlich",
+        "очень"
+      ],
+      [
+        "b1-wahnsinnig-intensity",
+        "wahnsinnig",
+        "очень"
+      ],
+      [
+        "b1-hoechstens-maximum",
+        "höchstens",
+        "максимум"
+      ],
+      [
+        "b1-aufwaerts-improve",
+        "aufwärts",
+        "налаживаться"
+      ],
+      [
+        "b1-meinetwegen-consent",
+        "meinetwegen",
+        "я не против"
+      ],
+      [
+        "b1-mitten-space",
+        "mitten",
+        "прямо посреди"
+      ]
+    ],
+    "removedEmptyDrafts": [],
+    "splitOversizedDrafts": [
+      [
+        "b1-refined-009",
+        "b1-refined-009-3",
+        18
+      ]
+    ],
+    "remaining": "Finish dedicated adverb grouping, reconcile tiny/overlapping sets and destination memberships, validate UI folder support and existing B1 IDs."
   }
 }

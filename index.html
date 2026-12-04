@@ -273,10 +273,11 @@ for(const row of lexicalRelationRows){
  const add=(a,b)=>{const key=mode+':'+a;const items=lexicalRelationIndex.get(key)||[];items.push({target:b,ru,de});lexicalRelationIndex.set(key,items)};
  add(from,to);if(mode!=='word_formation')add(to,from);
 }
+const relationPoolIndexes=new WeakMap();
 function relationLexicalQuestion(mode,w,pool,lang,random){
  if(!reviewedLexeme(w)||!lexicalTranslation(w,lang))return null;
  const links=lexicalRelationIndex.get(mode+':'+w.id);if(!links?.length)return null;
- const byId=new Map(pool.filter(reviewedLexeme).map(x=>[x.id,x]));
+ let byId=relationPoolIndexes.get(pool);if(!byId){byId=new Map(pool.filter(reviewedLexeme).map(x=>[x.id,x]));relationPoolIndexes.set(pool,byId);}
  const available=links.map(link=>({...link,w:byId.get(link.target)})).filter(x=>x.w&&lexicalTranslation(x.w,lang));
  if(!available.length)return null;
  const selected=available[Math.floor(random()*available.length)],target=selected.w;
@@ -402,7 +403,7 @@ function lexicalControls(item,w){
  const q=item.question;
  if(!q||q.wordId!==item.id||q.mode!==exerciseMode(item)||!Array.isArray(q.options)||!q.options.includes(q.correct))return '<p>'+uiText('Задание недоступно.','Aufgabe nicht verfügbar.')+'</p>'+btn(uiText('На главную','Zum Lernplan'),'endSession()','wide');
  const instruction=q.mode==='synonyms'?uiText('Выбери близкое по значению слово','Wähle das bedeutungsähnliche Wort'):q.mode==='antonyms'?uiText('Выбери противоположное по значению слово','Wähle das Gegenteil'):q.mode==='word_formation'?uiText('Выбери существительное из той же семьи слов','Wähle das Nomen aus derselben Wortfamilie'):q.mode==='listening'?uiText('Послушай слово и выбери перевод','Höre das Wort und wähle die Übersetzung'):q.mode==='article'?uiText('Выбери определённый артикль в единственном числе','Wähle den bestimmten Artikel im Singular'):q.mode==='plural'?uiText('Выбери форму множественного числа','Wähle die Pluralform'):q.mode==='verb_forms'?uiText('Выбери форму глагола (3-е лицо, ед. число)','Wähle die Verbform (3. Person Singular)'):q.mode==='conjugation'?uiText('Выбери форму Präsens','Wähle die Präsensform'):q.mode==='verb_government'?uiText('Какой падеж требует эта конструкция?','Welchen Kasus verlangt diese Verbindung?'):uiText('Выбери немецкое слово','Wähle das deutsche Wort');
- return '<p class="muted">'+instruction+'</p>'+(q.mode==='listening'?'<button class="secondary speak" onclick="playExerciseAudio()">'+uiText('🔊 Слушать слово','🔊 Wort anhören')+'</button>':'<div class="word center">'+e((q.mode==='article'?'___ ':'')+q.prompt)+'</div>')+(['reverse_choice','listening'].includes(q.mode)?'':'<p class="center muted">'+e(q.meaning)+'</p>')+(q.detail?'<p class="center"><b>'+e(q.detail)+'</b></p>':'')+(q.relation&&q.mode==='antonyms'?'<p class="center muted">'+e(uiText(q.relation.ru,q.relation.de))+'</p>':'')+
+ return '<p class="muted">'+instruction+'</p>'+(q.mode==='listening'?'<button class="secondary speak" onclick="playExerciseAudio()">'+uiText('🔊 Слушать слово','🔊 Wort anhören')+'</button>':'<div class="word center">'+e((q.mode==='article'?'___ ':'')+q.prompt)+'</div>')+(['reverse_choice','listening'].includes(q.mode)?'':'<p class="center muted">'+e(q.meaning)+'</p>')+(q.detail?'<p class="center"><b>'+e(q.detail)+'</b></p>':'')+
  q.options.map((v,i)=>'<button class="choice '+(feedback?(v===q.correct?'right':v===answer?'wrong':''):v===answer?'picked':'')+'" onclick="pickLexical('+i+')" '+(feedback?'disabled':'')+'>'+e(v)+'</button>').join('')+
  (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br><b>'+e(w.de)+'</b> — '+e(q.meaning)+(q.relation?'<br><b>'+e(q.correct)+'</b> — '+e(q.relation.targetMeaning)+'<br>'+e(uiText(q.relation.ru,q.relation.de)):'')+(q.accepted?.length>1?'<br>'+uiText('Допустимые формы: ','Gültige Formen: ')+e(q.accepted.join(' / ')):'')+'</div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkLexical()','wide'));
 }

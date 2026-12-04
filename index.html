@@ -153,8 +153,62 @@ function lexicalSenseConflict(w,x,lang){
  // When senses cannot be distinguished by their recorded translations, do not guess.
  return !a.size||!b.length||b.some(t=>a.has(t))||norm(lexicalTranslation(w,lang))===norm(lexicalTranslation(x,lang));
 }
+function verbLearningForms(w){
+ if(!reviewedLexeme(w)||w.part!=='verb'||typeof w.forms!=='string')return null;
+ const parts=w.forms.trim().split(/\s*·\s*/);
+ const finite=/^\p{L}+(?: \p{L}+){0,2}$/u;
+ if(parts.length!==3||!finite.test(parts[0])||!finite.test(parts[1])||!/^(?:hat|ist)(?: \p{L}+){1,3}$/u.test(parts[2]))return null;
+ if(new Set(parts.map(norm)).size!==3)return null;
+ return parts;
+}
+function regularConjugation(w){
+ const forms=verbLearningForms(w),m=/^([\p{Ll}]+)en$/u.exec(w?.de||'');
+ if(!forms||!m)return null;
+ const stem=m[1];
+ if(/[tdsxzßcmgn]$/u.test(stem)||/(?:el|er)$/.test(stem))return null;
+ if(forms[0]!==stem+'t'||forms[1]!==stem+'te'||!new RegExp('^(?:hat|ist) (?:ge)?'+stem+'t$','u').test(forms[2]))return null;
+ return [['ich',stem+'e'],['du',stem+'st'],['er / sie / es',stem+'t'],['wir / sie / Sie',w.de],['ihr',stem+'t']];
+}
+function governedCases(w){
+ if(!reviewedLexeme(w)||w.part!=='verb')return [];
+ const raw=[w.grammar_hint,w.note].filter(x=>typeof x==='string').join(' ');
+ const patterns=[...raw.matchAll(/\b(an|auf|aus|bei|für|gegen|in|mit|nach|über|um|unter|von|vor|zu|zwischen)\s*\+\s*(Akkusativ|Dativ|Genitiv|Akk\.|Dat\.|Gen\.)/giu)];
+ const found=new Map();
+ for(const match of patterns){
+  const prep=match[1].toLowerCase(),k=match[2].toLowerCase(),value=k.startsWith('akk')?'Akkusativ':k.startsWith('dat')?'Dativ':'Genitiv';
+  const head=new RegExp('(?:^| )'+prep+' (?:jemanden|jemandem|etwas|jemanden/etwas|jemandem/etwas)(?: |$)','i').test(w.de);
+  const prefix=raw.slice(Math.max(0,match.index-45),match.index);
+  if(!head&&!/(?:Управление|Rektion|Verbvalenz)\s*:\s*$/i.test(prefix))continue;
+  if(!found.has(prep))found.set(prep,new Set());
+  found.get(prep).add(value);
+ }
+ for(const match of patterns){
+  const prep=match[1].toLowerCase(),k=match[2].toLowerCase();
+  if(found.has(prep))found.get(prep).add(k.startsWith('akk')?'Akkusativ':k.startsWith('dat')?'Dativ':'Genitiv');
+ }
+ return [...found].filter(([,values])=>values.size===1).map(([prep,values])=>({prep,answer:[...values][0]}));
+}
+function verbLexicalQuestion(mode,w,pool,lang,random){
+ const meaning=lexicalTranslation(w,lang);if(!meaning)return null;
+ let prompt=w.de,correct='',options=[],detail='',errorType=mode;
+ if(mode==='verb_forms'){
+  const forms=verbLearningForms(w);if(!forms)return null;
+  const i=Math.floor(random()*3);correct=forms[i];options=forms;detail=['Präsens','Präteritum','Perfekt'][i];
+  if(pool.some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&norm(x.de)===norm(w.de)&&lexicalSenseConflict(w,x,lang)&&verbLearningForms(x)?.[i]!==correct))return null;
+ }else if(mode==='conjugation'){
+  const forms=regularConjugation(w);if(!forms)return null;
+  const target=forms[Math.floor(random()*forms.length)];detail=target[0]+' · Präsens';correct=target[1];options=[...new Set(forms.map(x=>x[1]))];
+  if(options.length<3)return null;
+ }else if(mode==='verb_government'){
+  const cases=governedCases(w);if(!cases.length)return null;
+  const target=cases[Math.floor(random()*cases.length)];detail=target.prep+' + ?';correct=target.answer;options=['Akkusativ','Dativ','Genitiv'];
+  if(pool.some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&norm(x.de)===norm(w.de)&&lexicalSenseConflict(w,x,lang)&&governedCases(x).some(y=>y.prep===target.prep&&y.answer!==correct)))return null;
+ }else return null;
+ return {version:1,mode,wordId:w.id,lang,prompt,meaning,detail,options:shuffleLearning(options,random),correct,accepted:[correct],errorType};
+}
 function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
  if(!reviewedLexeme(w)||!w.id)return null;
+ if(['verb_forms','conjugation','verb_government'].includes(mode))return verbLexicalQuestion(mode,w,pool,lang,random);
  let prompt='',correct='',options=[],errorType='',accepted=[];
  const meaning=lexicalTranslation(w,lang);
  if(mode==='article'){

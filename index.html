@@ -1039,7 +1039,23 @@ function thematicLibraryView(){
       return '<button class="topic-card" data-folder="'+e(key)+'" onclick="thematicFolder=this.dataset.folder;render()">'+uiIcon(icon)+'<strong lang="de">'+e(de)+'</strong><span lang="ru">'+e(ru)+'</span><small>'+uiText('Подтемы','Unterthemen')+' · '+children.length+'<br>'+uiText('Слова','Wörter')+' · '+words+'</small></button>';
     }).join('')+'</div>';
   }
-  return title+levels+btn(uiText('← Все темы','← Alle Themen'),"thematicFolder='';render()")+'<h2>'+e(uiText(...folderNames[thematicFolder]))+'</h2><div class="v6-grid">'+sets.filter(s=>folderOf(s)===thematicFolder).map(set=>{
+  let children=sets.filter(set=>folderOf(set)===thematicFolder);
+  let heading=folderNames[thematicFolder], parent='', backLabel=uiText('← Все темы','← Alle Themen');
+  if(thematicLevel==='A2' && (thematicFolder==='general'||thematicFolder.startsWith('general/'))){
+    const labels={adv:['Наречия','Adverbien'],conj:['Союзы','Konjunktionen'],prep:['Предлоги','Präpositionen'],particle:['Частицы','Partikeln'],pron:['Местоимения','Pronomen'],other:['Общая лексика и конструкции','Allgemeiner Wortschatz und Strukturen']};
+    const grammar=sets.filter(set=>folderOf(set)==='general');
+    const category=set=>set.id.startsWith('a2-pos-')?set.id.split('-')[2]:'other';
+    if(thematicFolder==='general'){
+      return title+levels+btn(backLabel,"thematicFolder='';render()")+'<h2>'+e(uiText(...folderNames.general))+'</h2><div class="topic-grid">'+Object.entries(labels).map(([key,[ru,de]])=>{
+        const count=grammar.filter(set=>category(set)===key).length;
+        return count?'<button class="topic-card" data-folder="general/'+key+'" onclick="thematicFolder=this.dataset.folder;render()">'+uiIcon('folder')+'<strong lang="de">'+e(de)+'</strong><span lang="ru">'+e(ru)+'</span><small>'+uiText('Наборы','Lernsets')+' · '+count+'</small></button>':'';
+      }).join('')+'</div>';
+    }
+    const key=thematicFolder.slice('general/'.length);
+    children=grammar.filter(set=>category(set)===key);
+    heading=labels[key];parent='general';backLabel=uiText('← К грамматике','← Zur Grammatik');
+  }
+  return title+levels+btn(backLabel,"thematicFolder='"+parent+"';render()")+'<h2>'+e(uiText(...heading))+'</h2><div class="v6-grid">'+children.map(set=>{
     const copied=data.sets.some(s=>s.thematicOrigin===set.id);
     const progress=learningSetStatus(set);
     const attr=' data-id="'+e(set.id)+'"';

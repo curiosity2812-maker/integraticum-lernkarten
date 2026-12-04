@@ -278,7 +278,7 @@ await p.getByText('Browser holiday '+name,{exact:false}).first().waitFor();
 assert.ok(await p.evaluate(()=>unreadCalendar()>0&&!document.getElementById('notificationDot').hidden));
 await p.getByRole('button',{name:'Отметить прочитанными',exact:true}).click();
 assert.equal(await p.evaluate(()=>unreadCalendar()),0);
-await p.reload();await p.waitForFunction(()=>window.integraticumUser&&window.integraticumCourse?.accountProfile()?.role==='super_admin'&&calendarNotices().some(e=>e.note==='Browser holiday '+name),name,{timeout:60000});
+await p.reload();await p.waitForFunction(expected=>window.integraticumUser&&window.integraticumCourse?.accountProfile()?.role==='super_admin'&&calendarNotices().some(e=>e.note===expected),'Browser holiday '+name,{timeout:60000});
 assert.equal(await p.evaluate(()=>unreadCalendar()),0);
 await p.getByRole('button',{name:'Открыть календарь',exact:true}).click();
 await p.getByRole('heading',{name:'Добавить событие',exact:true}).waitFor({timeout:60000});

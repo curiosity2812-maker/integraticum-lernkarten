@@ -92,7 +92,7 @@ let accountDataUid=null;
 function load(key=KEY){try{let x=JSON.parse(localStorage.getItem(key));return x&&x.version===2?{...structuredClone(defaults),...x}:structuredClone(defaults)}catch{return structuredClone(defaults)}}
 function save(){try{localStorage.setItem(accountDataUid?KEY+':'+accountDataUid:KEY,JSON.stringify(data));window.integraticumWorkspace?.capture()}catch(e){showNotice(uiText("Не удалось сохранить данные. Возможно, память браузера недоступна. Экспортируйте резервную копию.","Die Daten konnten nicht gespeichert werden. Exportiere eine Sicherungskopie."),'error')}}
 function e(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function allWords(){return [...CATALOG,...data.custom]};function word(id){return (window.integraticumWordIndex&&window.integraticumWordIndex.get(id))||allWords().find(w=>w.id===id)};function translation(w){return w[data.lang]||w.ru||w.uk||'—'};function today(){return new Date().toISOString().slice(0,10)};function rec(id){return data.records[id]};function due(w){return rec(w.id)&&rec(w.id).due<=Date.now()};function uniqueIds(a){return [...new Set(a)]};function typeName(p){if(uiLanguage==='de')return ({"noun":"Nomen","verb":"Verb","adj":"Adjektiv","adv":"Adverb","prep":"Präposition","pron":"Pronomen","conj":"Konjunktion","num":"Numerale","particle":"Partikel","intj":"Interjektion","phrase":"Ausdruck","article":"Artikel","name":"Eigenname","abbrev":"Abkürzung","postp":"Postposition","other":"Sonstiges"})[p]||p;return ({"noun": "Существительное", "verb": "Глагол", "adj": "Прилагательное", "adv": "Наречие", "prep": "Предлог", "pron": "Местоимение", "conj": "Союз", "num": "Числительное", "particle": "Частица", "intj": "Междометие", "phrase": "Выражение", "article": "Артикль", "name": "Имя собственное", "abbrev": "Сокращение", "postp": "Послелог", "other": "Другое"})[p]||p};function btn(text,fn,cls='secondary'){return `<button class="${cls}" onclick="${fn}">${text}</button>`};function countDue(){return allWords().filter(due).length};function activeIds(){let ids=data.selectedSets.flatMap(id=>(data.sets.find(s=>s.id===id)?.wordIds||[]));return uniqueIds(ids)};function selectedPool(){return activeIds().map(word).filter(Boolean)};
+function allWords(){return [...CATALOG,...data.custom]};function word(id){const index=window.integraticumWordIndex;return index?(index.get(id)||data.custom.find(w=>w.id===id)):CATALOG.find(w=>w.id===id)||data.custom.find(w=>w.id===id)};function translation(w){return w[data.lang]||w.ru||w.uk||'—'};function today(){return new Date().toISOString().slice(0,10)};function rec(id){return data.records[id]};function due(w){return rec(w.id)&&rec(w.id).due<=Date.now()};function uniqueIds(a){return [...new Set(a)]};function typeName(p){if(uiLanguage==='de')return ({"noun":"Nomen","verb":"Verb","adj":"Adjektiv","adv":"Adverb","prep":"Präposition","pron":"Pronomen","conj":"Konjunktion","num":"Numerale","particle":"Partikel","intj":"Interjektion","phrase":"Ausdruck","article":"Artikel","name":"Eigenname","abbrev":"Abkürzung","postp":"Postposition","other":"Sonstiges"})[p]||p;return ({"noun": "Существительное", "verb": "Глагол", "adj": "Прилагательное", "adv": "Наречие", "prep": "Предлог", "pron": "Местоимение", "conj": "Союз", "num": "Числительное", "particle": "Частица", "intj": "Междометие", "phrase": "Выражение", "article": "Артикль", "name": "Имя собственное", "abbrev": "Сокращение", "postp": "Послелог", "other": "Другое"})[p]||p};function btn(text,fn,cls='secondary'){return `<button class="${cls}" onclick="${fn}">${text}</button>`};function countDue(){return allWords().filter(due).length};function activeIds(){let ids=data.selectedSets.flatMap(id=>(data.sets.find(s=>s.id===id)?.wordIds||[]));return uniqueIds(ids)};function selectedPool(){return activeIds().map(word).filter(Boolean)};
 let uiLanguage='ru';try{if(localStorage.getItem('integraticum:uiLanguage')==='de')uiLanguage='de'}catch{}
 const progressStatusDe={"Войдите для облачного сохранения.":"Melde dich an, um in der Cloud zu speichern.","Загрузка облачного прогресса…":"Lernfortschritt wird aus der Cloud geladen…","Локальная копия прогресса":"Lokale Kopie des Lernfortschritts","Облачный прогресс загружен":"Lernfortschritt aus der Cloud geladen","Облачная синхронизация недоступна. Ответы сохранены локально.":"Cloud-Synchronisierung nicht verfügbar. Antworten wurden lokal gespeichert.","Конфликт изменений: сохранена дополнительная копия.":"Änderungskonflikt: Eine zusätzliche Kopie wurde gespeichert.","Облачное сохранение наборов недоступно.":"Cloud-Speicherung der Lernsets nicht verfügbar.","Прогресс сохранён в облаке":"Lernfortschritt in der Cloud gespeichert","Ответ сохранён локально; облачная запись не подтверждена.":"Antwort lokal gespeichert; Cloud-Speicherung nicht bestätigt."};
 function uiText(ru,de){return uiLanguage==='de'?de:ru}
@@ -136,7 +136,7 @@ const partHints={"all":"Выберите часть речи.","noun":"Кто и
 const partHintsDe={"all":"Wähle eine Wortart aus.","noun":"Wer oder was? Zum Beispiel: der Mensch, der Tisch, das Glück.","verb":"Was tut jemand? Was geschieht? Zum Beispiel: gehen, schlafen, sein.","adj":"Wie ist etwas oder jemand? Zum Beispiel: gross, schön.","adv":"Wie, wo oder wann? Zum Beispiel: schnell, hier, heute.","prep":"Zeigt zum Beispiel, wo wir sind, wohin wir gehen oder mit wem: in, nach, mit.","pron":"Ersetzt oder begleitet ein Nomen: ich, du, er, dieser.","conj":"Verbindet Wörter oder Sätze: und, aber, weil.","num":"Wie viele? An welcher Stelle? Zum Beispiel: zwei, der zweite.","particle":"Ein kleines Wort, das die Bedeutung oder den Ton verändert: Komm doch!","intj":"Drückt Gefühle oder Reaktionen aus: oh, ach, hurra!","phrase":"Mehrere Wörter, die oft zusammen verwendet werden: Guten Morgen!","article":"Ein Begleiter des Nomens: der, die, das, ein, eine.","name":"Name einer Person oder eines Ortes: Anna, Zürich.","abbrev":"Eine verkürzte Schreibweise: z. B. bedeutet zum Beispiel.","postp":"Steht wie eine Präposition bei einer Wortgruppe, aber dahinter: den Fluss entlang.","other":"Wörter, die keiner anderen Kategorie zugeordnet sind."};
 const topicLabelsDe={"Жильё":"Wohnen","Семья":"Familie","Повседневность":"Alltag","Работа":"Arbeit","Досуг":"Freizeit","Учреждения":"Institutionen","Город":"Stadt","Транспорт":"Verkehr","Путешествия":"Reisen","Еда":"Essen","Покупки":"Einkaufen","Здоровье":"Gesundheit","Время":"Zeit","Общение":"Kommunikation","Знакомство":"Kennenlernen","Образование":"Bildung","Одежда":"Kleidung","Страны и языки":"Länder und Sprachen","Числа и время":"Zahlen und Zeit","Здания":"Gebäude","Цвета":"Farben","Страны и национальности":"Länder und Nationalitäten","Числа":"Zahlen","Еда и напитки":"Essen und Getränke","Люди и отношения":"Menschen und Beziehungen","Грамматика":"Grammatik","Повседневная жизнь":"Alltag","Без темы":"Ohne Thema","Другое":"Sonstiges"};
 function topicLabel(value){return uiLanguage==='de'&&Object.hasOwn(topicLabelsDe,value)?topicLabelsDe[value]:value}
-function libraryView(){let levels=['all','A1','A2','B1','B2','C1','unknown'],topics=['all',...new Set(dictionaryCards().flatMap(w=>w.topics?.length?w.topics:[w.topic]))],parts=['all','noun','verb','adj','adv','prep','pron','conj','num','particle','intj','phrase','article','name','abbrev','postp','other'];let result=dictionaryResults();return `<div class="dictionary-tools"><div class="field"><label for="search">${uiText("Поиск по словарю","Wörterbuch durchsuchen")}</label><div class="search-input">${uiIcon('search')}<input id="search" value="${e(filter.q)}" placeholder="${uiText("Найти слово или выражение","Wort oder Ausdruck suchen")}" oninput="filter.q=this.value;refreshResults()"></div></div><div class="grid"><div class="field"><label for="filterLevel">${uiText("Уровень","Sprachniveau")}</label><select id="filterLevel" onchange="filter.level=this.value;window.integraticumResetPage?.();render()">${levels.map(x=>`<option ${filter.level===x?'selected':''} value="${x}">${x==='all'?uiText("Все уровни","Alle Niveaus"):(x==='unknown'?uiText("Неопределённый уровень","Nicht bestätigtes Niveau"):x)+' ('+dictionaryCards().filter(w=>x==='unknown'?!w.level_verified:w.level_verified===true&&w.level===x).length+')'}</option>`).join('')}</select></div><div class="field"><label for="filterPart">${uiText("Часть речи","Wortart")}</label><select id="filterPart" onchange="filter.part=this.value;window.integraticumResetPage?.();render()">${parts.map(x=>`<option ${filter.part===x?'selected':''} value="${x}">${x==='all'?uiText("Все части речи","Alle Wortarten"):typeName(x)}</option>`).join('')}</select></div></div>${filter.part!=='all'?`<div id="partHint" role="status" style="background:#EDF2E8;border:1px solid #D6E1D0;border-radius:12px;padding:12px 16px;margin:8px 0 14px;color:#304D38"><b>${e(typeName(filter.part))}</b><p style="margin:5px 0 0;font-size:0.9rem;line-height:1.5">${e((uiLanguage==='de'?partHintsDe:partHints)[filter.part]||(uiLanguage==='de'?partHintsDe:partHints).other)}</p></div>`:''}<div class="field"><label for="filterTopic">${uiText("Тема","Thema")}</label><select id="filterTopic" onchange="filter.topic=this.value;window.integraticumResetPage?.();render()">${topics.map(x=>`<option ${filter.topic===x?'selected':''} value="${e(x)}">${x==='all'?uiText("Все темы","Alle Themen"):e(topicLabel(x))}</option>`).join('')}</select></div><div class="row wrap"><label class="filter-check"><input type="checkbox" ${filter.ch?'checked':''} onchange="filter.ch=this.checked;refreshResults()"> Schweizer Hochdeutsch (CH)</label>${btn(uiText("Сбросить фильтры","Filter zurücksetzen"),"resetFilter()")}${btn(uiText("＋ Создать слово","＋ Wort erstellen"),"openEditor(null)")}</div></div><div id="results">${resultsHtml(result)}</div>`}
+function libraryView(){const cards=dictionaryCards(),levelCounts=Object.create(null),topicSet=new Set();for(const w of cards){const level=w.level_verified===true?w.level:!w.level_verified?'unknown':null;if(level)levelCounts[level]=(levelCounts[level]||0)+1;for(const topic of w.topics?.length?w.topics:[w.topic])topicSet.add(topic);}let levels=['all','A1','A2','B1','B2','C1','unknown'],topics=['all',...topicSet],parts=['all','noun','verb','adj','adv','prep','pron','conj','num','particle','intj','phrase','article','name','abbrev','postp','other'];let result=dictionaryResults();return `<div class="dictionary-tools"><div class="field"><label for="search">${uiText("Поиск по словарю","Wörterbuch durchsuchen")}</label><div class="search-input">${uiIcon('search')}<input id="search" value="${e(filter.q)}" placeholder="${uiText("Найти слово или выражение","Wort oder Ausdruck suchen")}" oninput="filter.q=this.value;refreshResults()"></div></div><div class="grid"><div class="field"><label for="filterLevel">${uiText("Уровень","Sprachniveau")}</label><select id="filterLevel" onchange="filter.level=this.value;window.integraticumResetPage?.();render()">${levels.map(x=>`<option ${filter.level===x?'selected':''} value="${x}">${x==='all'?uiText("Все уровни","Alle Niveaus"):(x==='unknown'?uiText("Неопределённый уровень","Nicht bestätigtes Niveau"):x)+' ('+(levelCounts[x]||0)+')'}</option>`).join('')}</select></div><div class="field"><label for="filterPart">${uiText("Часть речи","Wortart")}</label><select id="filterPart" onchange="filter.part=this.value;window.integraticumResetPage?.();render()">${parts.map(x=>`<option ${filter.part===x?'selected':''} value="${x}">${x==='all'?uiText("Все части речи","Alle Wortarten"):typeName(x)}</option>`).join('')}</select></div></div>${filter.part!=='all'?`<div id="partHint" role="status" style="background:#EDF2E8;border:1px solid #D6E1D0;border-radius:12px;padding:12px 16px;margin:8px 0 14px;color:#304D38"><b>${e(typeName(filter.part))}</b><p style="margin:5px 0 0;font-size:0.9rem;line-height:1.5">${e((uiLanguage==='de'?partHintsDe:partHints)[filter.part]||(uiLanguage==='de'?partHintsDe:partHints).other)}</p></div>`:''}<div class="field"><label for="filterTopic">${uiText("Тема","Thema")}</label><select id="filterTopic" onchange="filter.topic=this.value;window.integraticumResetPage?.();render()">${topics.map(x=>`<option ${filter.topic===x?'selected':''} value="${e(x)}">${x==='all'?uiText("Все темы","Alle Themen"):e(topicLabel(x))}</option>`).join('')}</select></div><div class="row wrap"><label class="filter-check"><input type="checkbox" ${filter.ch?'checked':''} onchange="filter.ch=this.checked;refreshResults()"> Schweizer Hochdeutsch (CH)</label>${btn(uiText("Сбросить фильтры","Filter zurücksetzen"),"resetFilter()")}${btn(uiText("＋ Создать слово","＋ Wort erstellen"),"openEditor(null)")}</div></div><div id="results">${resultsHtml(result)}</div>`}
 
 function dictionaryQuickActions(w){
  const label=uiText('Добавить в набор','Zum Lernset hinzufügen');
@@ -330,13 +330,28 @@ function governedCases(w){
  }
  return [...found].filter(([,values])=>values.size===1).map(([prep,values])=>({prep,answer:[...values][0]}));
 }
+
+/* Index only production pools explicitly built from a stable catalogue snapshot.
+   Arbitrary mutable pools (including test fixtures) retain the original scan. */
+const preparedLexicalPools=new WeakMap();
+function prepareLexicalPool(pool){
+ const exact=new Map(),nouns=new Map(),parts=new Map();
+ const add=(map,key,w)=>{const list=map.get(key);if(list)list.push(w);else map.set(key,[w]);};
+ for(const w of pool){add(exact,norm(w.de),w);add(parts,w.part,w);if(w.part==='noun')add(nouns,norm(String(w.de||'').replace(/^(der|die|das) /,'')),w);}
+ preparedLexicalPools.set(pool,{exact,nouns,parts});return pool;
+}
+function lexicalSame(pool,de){const p=preparedLexicalPools.get(pool);return p?(p.exact.get(norm(de))||[]):pool.filter(x=>norm(x.de)===norm(de));}
+function lexicalNouns(pool,singular){const p=preparedLexicalPools.get(pool);return p?(p.nouns.get(norm(singular))||[]):pool.filter(x=>x.part==='noun'&&norm(String(x.de||'').replace(/^(der|die|das) /,''))===norm(singular));}
+function lexicalPart(pool,part){const p=preparedLexicalPools.get(pool);return p?(p.parts.get(part)||[]):pool.filter(x=>x.part===part);}
+function reviewedLearningPool(){return prepareLexicalPool(allWords().filter(reviewedLexeme));}
+
 function verbLexicalQuestion(mode,w,pool,lang,random){
  const meaning=lexicalTranslation(w,lang);if(!meaning)return null;
  let prompt=w.de,correct='',options=[],detail='',errorType=mode;
  if(mode==='verb_forms'){
   const forms=verbLearningForms(w);if(!forms)return null;
   const i=Math.floor(random()*3);correct=forms[i];options=forms;detail=['Präsens','Präteritum','Perfekt'][i];
-  if(pool.some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&norm(x.de)===norm(w.de)&&lexicalSenseConflict(w,x,lang)&&verbLearningForms(x)?.[i]!==correct))return null;
+  if(lexicalSame(pool,w.de).some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&lexicalSenseConflict(w,x,lang)&&verbLearningForms(x)?.[i]!==correct))return null;
  }else if(mode==='conjugation'){
   const forms=regularConjugation(w);if(!forms)return null;
   const target=forms[Math.floor(random()*forms.length)];detail=target[0]+' · Präsens';correct=target[1];options=[...new Set(forms.map(x=>x[1]))];
@@ -344,7 +359,7 @@ function verbLexicalQuestion(mode,w,pool,lang,random){
  }else if(mode==='verb_government'){
   const cases=governedCases(w);if(!cases.length)return null;
   const target=cases[Math.floor(random()*cases.length)];detail=target.prep+' + ?';correct=target.answer;options=['Akkusativ','Dativ','Genitiv'];
-  if(pool.some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&norm(x.de)===norm(w.de)&&lexicalSenseConflict(w,x,lang)&&governedCases(x).some(y=>y.prep===target.prep&&y.answer!==correct)))return null;
+  if(lexicalSame(pool,w.de).some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&lexicalSenseConflict(w,x,lang)&&governedCases(x).some(y=>y.prep===target.prep&&y.answer!==correct)))return null;
  }else return null;
  return {version:1,mode,wordId:w.id,lang,prompt,meaning,detail,options:shuffleLearning(options,random),correct,accepted:[correct],errorType};
 }
@@ -359,7 +374,7 @@ function audioLexicalQuestion(mode,w,pool,lang,random){
  if(!audioLexeme(w)||!meaning)return null;
  const base={version:1,mode,wordId:w.id,lang,prompt:w.de,meaning,errorType:'listening'};
  if(mode==='dictation')return {...base,correct:w.de,options:[w.de],accepted:[w.de]};
- const same=pool.filter(x=>norm(x.de)===norm(w.de));
+ const same=lexicalSame(pool,w.de);
  const seen=new Set([norm(meaning)]);
  const options=[meaning],start=Math.floor(random()*pool.length);
  for(let j=0;j<pool.length;j++){
@@ -483,12 +498,12 @@ function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
  const meaning=lexicalTranslation(w,lang);
  if(mode==='article'){
   const forms=nounLearningForms(w);if(!forms||!meaning)return null;
-  if(pool.some(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part==='noun'&&norm(String(x.de||'').replace(/^(der|die|das) /,''))===norm(forms.singular)&&!String(x.de||'').startsWith(forms.article+' ')&&lexicalSenseConflict(w,x,lang)))return null;
+  if(lexicalNouns(pool,forms.singular).some(x=>reviewedLexeme(x)&&x.id!==w.id&&!String(x.de||'').startsWith(forms.article+' ')&&lexicalSenseConflict(w,x,lang)))return null;
   prompt=forms.singular;correct=forms.article;options=['der','die','das'];errorType='article_wrong';
  }else if(mode==='plural'){
   const forms=nounLearningForms(w);if(!forms?.plurals.length||!meaning)return null;
   prompt=w.de;accepted=forms.plurals;correct=accepted[0];errorType='plural';
-  const same=pool.filter(x=>reviewedLexeme(x)&&x.id!==w.id&&norm(x.de)===norm(w.de));
+  const same=lexicalSame(pool,w.de).filter(x=>reviewedLexeme(x)&&x.id!==w.id);
   if(same.some(x=>lexicalSenseConflict(w,x,lang)&&(!nounLearningForms(x)?.plurals.length||nounLearningForms(x).plurals.some(p=>!accepted.includes(p)))))return null;
   // Other senses and valid alternative plurals must never appear as wrong answers.
   const excluded=new Set([...accepted,...same.flatMap(x=>nounLearningForms(x)?.plurals||[])].map(norm));
@@ -497,7 +512,7 @@ function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
  }else if(mode==='reverse_choice'){
   if(!meaning)return null;prompt=meaning;correct=w.de;errorType='meaning';
   const seen=new Set([norm(correct)]);
-  const candidates=shuffleLearning(pool.filter(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part===w.part&&lexicalTranslation(x,lang)&&!lexicalSenseConflict(w,x,lang)),random);
+  const candidates=shuffleLearning(lexicalPart(pool,w.part).filter(x=>reviewedLexeme(x)&&x.id!==w.id&&lexicalTranslation(x,lang)&&!lexicalSenseConflict(w,x,lang)),random);
   options=[correct];for(const x of candidates){const key=norm(x.de);if(!key||seen.has(key))continue;seen.add(key);options.push(x.de);if(options.length===4)break}
   if(options.length<3)return null;
  }else return null;
@@ -530,7 +545,8 @@ function buildLearningQueue(ids,mode,history,writing,hasWord,random=Math.random,
  let q=[...new Set(ids)].filter(hasWord).map(id=>({id,tries:0}));
  if(mode!=='smart')return isLexicalMode(mode)?shuffleLearning(q.map(x=>({...x,question:questionFor(mode,x.id)})).filter(x=>x.question),random):q;
  const stages=Object.values(exerciseRegistry).filter(x=>x.enabled&&(writing!=='no'||!['typing','dictation','context_write'].includes(x.id))).map(x=>x.id);
- const initial=q.map(x=>({...x,exercise:adaptiveMode(history,x.id,writing)}));
+ const lastById=new Map();for(const h of history)lastById.set(h.id,h);
+ const initial=q.map(x=>({...x,exercise:adaptiveMode(lastById.has(x.id)?[lastById.get(x.id)]:[],x.id,writing)}));
  const remaining=initial.flatMap(x=>stages.filter(exercise=>exercise!==x.exercise).map(exercise=>({id:x.id,tries:0,exercise,...(isLexicalMode(exercise)?{question:questionFor(exercise,x.id)}:{})})).filter(x=>!isLexicalMode(x.exercise)||x.question));
  q=[];const pending=[...initial,...remaining],started=new Set(),firstMode=new Map(initial.map(x=>[x.id,x.exercise]));
  while(pending.length){
@@ -544,7 +560,7 @@ function buildLearningQueue(ids,mode,history,writing,hasWord,random=Math.random,
  }
  return q;
 }
-function startSession(ids,mode){if(!window.integraticumAuthReady)return showNotice(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."),'warning');if(!isSupportedLearningMode(mode))return showNotice(uiText("Этот режим пока недоступен.","Dieser Übungsmodus ist noch nicht verfügbar."),'warning');const reviewedPool=allWords().filter(reviewedLexeme);
+function startSession(ids,mode){if(!window.integraticumAuthReady)return showNotice(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."),'warning');if(!isSupportedLearningMode(mode))return showNotice(uiText("Этот режим пока недоступен.","Dieser Übungsmodus ist noch nicht verfügbar."),'warning');const reviewedPool=reviewedLearningPool();
 const q=groupMatchingQueue(buildLearningQueue(ids,mode,data.history,data.writing,id=>!!word(id),Math.random,(exercise,id)=>['listening','dictation'].includes(exercise)&&!wordAudioAvailable()?null:lexicalQuestion(exercise,word(id),reviewedPool,data.lang)),mode,reviewedPool,data.lang);if(!q.length)return showNotice(uiText("В наборе пока нет слов для занятия.","Dieses Lernset enthält noch keine Wörter."),'warning');session={queue:q,index:0,mode,correct:0,results:[],learningId:crypto.randomUUID()};persistLearning();answer='';revealed=false;feedback=null;go('session')}
 function reviewRecord(previous,h){const r=previous||{seen:0,streak:0};const streak=h.ok?r.streak+1:0;const hours=h.ok?[24,72,168,336,720,1440][Math.min(streak-1,5)]:h.partial?12:4;return {seen:r.seen+1,streak,due:h.at+hours*3600000,lastMode:h.mode};}
 function adaptiveMode(history,id,writing,tries=0){const recent=history.filter(h=>h.id===id).slice(-8),last=recent[recent.length-1];if(!last)return 'cards';if(!last.ok){if(['article_wrong','article_missing','spelling'].includes(last.errorType))return writing==='no'?'recall':'typing';if(last.errorType==='meaning'||last.errorType==='listening')return 'choice';return tries?'cards':'recall';}const modes=writing==='no'?['choice','recall','cards']:['recall','typing','choice'];return modes.find(m=>m!==last.mode)||'recall';}
@@ -711,7 +727,7 @@ function weaknessTraining(skill,ids,lookup,pool,lang,writing,audio,questionFor=l
  return {mode,ids:eligible};
 }
 function availableWeakness(skill,ids=skill.words.map(x=>x.id)){
- return weaknessTraining(skill,ids,word,allWords().filter(reviewedLexeme),data.lang,data.writing,wordAudioAvailable());
+ return weaknessTraining(skill,ids,word,reviewedLearningPool(),data.lang,data.writing,wordAudioAvailable());
 }
 function practiceWeakness(key,limit=10){
  const skill=weaknessModel(data.history).find(x=>x.key===key);if(!skill)return;
@@ -996,14 +1012,17 @@ function grammarSupportHtml(w) {
   function jsarg(s) { return "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, '\\x27').replace(/</g, '\\x3c') + "'"; }
   const fold = text => norm(text).replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue')
     .replace(/ß/g,'ss').normalize('NFD').replace(/\u0301/g,'').normalize('NFC').replace(/ё/g,'е');
-  window.dictionaryCards = () => allWords().filter(w => !w.dictionary_duplicate);
+  let dictionaryIndex=null,visibleOfficial=[];const searchTextCache=new WeakMap();
+  function officialDictionaryCards(){const index=window.integraticumWordIndex;if(!index)return CATALOG.filter(w=>!w.dictionary_duplicate);if(dictionaryIndex!==index){dictionaryIndex=index;visibleOfficial=CATALOG.filter(w=>!w.dictionary_duplicate);}return visibleOfficial;}
+  window.dictionaryCards = () => [...officialDictionaryCards(),...data.custom.filter(w=>!w.dictionary_duplicate)];
+  function searchText(w){const build=()=>fold(`${w.de} ${w.lemma||''} ${w.ru} ${w.uk} ${w.equivalent||''} ${w.usageSearch||''}`);if(window.integraticumWordIndex?.get(w.id)!==w)return build();let value=searchTextCache.get(w);if(value===undefined){value=build();searchTextCache.set(w,value);}return value;}
   window.dictionaryResults = () => {
     const query = fold(filter.q);
     return dictionaryCards().filter(w =>
       (filter.level==='all'||(filter.level==='unknown'?!w.level_verified:w.level_verified===true&&w.level===filter.level)) &&
       (filter.topic==='all'||w.topic===filter.topic||w.topics?.includes(filter.topic)) &&
       (filter.part==='all'||w.part===filter.part) && (!filter.ch||w.ch) &&
-      (!query||fold(`${w.de} ${w.lemma||''} ${w.ru} ${w.uk} ${w.equivalent||''} ${w.usageSearch||''}`).includes(query))
+      (!query||searchText(w).includes(query))
     );
   };
   // Keep the prototype's filtering and controls, but never render tens of thousands of DOM nodes.
@@ -1412,11 +1431,12 @@ const thematicAlias=new Map(thematicGroups.flatMap(([key,ru,de,aliases])=>[ru,..
 function thematicKeys(w){return [...new Set([w.topic,...(Array.isArray(w.topics)?w.topics:[])].map(t=>thematicAlias.get(t)).filter(Boolean))];}
 let reviewedThematicSets = [];
 let thematicLoadFailed = false;
+let thematicValidationCache=null;
 function thematicSets() {
-  return reviewedThematicSets.filter(set => set.wordIds.every(id => {
-    const card = window.integraticumWordIndex?.get(id);
-    return reviewedLexeme(card) && card.level === set.level && lexicalTranslation(card, 'ru');
-  }));
+  const index=window.integraticumWordIndex,source=reviewedThematicSets;
+  if(thematicValidationCache?.index===index&&thematicValidationCache.source===source)return thematicValidationCache.result;
+  const result=source.filter(set=>set.wordIds.every(id=>{const card=index?.get(id);return reviewedLexeme(card)&&card.level===set.level&&lexicalTranslation(card,'ru');}));
+  thematicValidationCache={index,source,result};return result;
 }
 function thematicTitle(set) {
   return uiText(set.ru, set.de);
@@ -1583,7 +1603,7 @@ function learningPool(){
  if(learningSource!=='library')return [];
  return dictionaryCards().filter(w=>learningLevelMatches(w,learningFilter.level)&&learningTopicKey(w,learningFilter.topic)&&(learningFilter.part==='all'||w.part===learningFilter.part)&&translation(w)!=='—');
 }
-function learningCandidates(){let pool=learningPool();if(isLexicalMode(learningMode)){const reviewedPool=allWords().filter(reviewedLexeme);pool=pool.filter(w=>(!['listening','dictation'].includes(learningMode)||wordAudioAvailable())&&lexicalQuestion(learningMode,w,reviewedPool,data.lang,()=>0));}return learningOrder==='new'?pool.filter(w=>!rec(w.id)):learningOrder==='due'?pool.filter(due).sort((a,b)=>rec(a.id).due-rec(b.id).due):pool;}
+function learningCandidates(){let pool=learningPool();if(learningOrder==='new')pool=pool.filter(w=>!rec(w.id));else if(learningOrder==='due')pool=pool.filter(due);if(isLexicalMode(learningMode)){if(['listening','dictation'].includes(learningMode)&&!wordAudioAvailable())return [];const reviewedPool=reviewedLearningPool();pool=pool.filter(w=>lexicalQuestion(learningMode,w,reviewedPool,data.lang,()=>0));}return learningOrder==='due'?pool.sort((a,b)=>rec(a.id).due-rec(b.id).due):pool;}
 function v6StartLearning(){const pool=learningCandidates();if(!pool.length)return showNotice(uiText("Нет слов по выбранным условиям. Измените фильтры.","Keine passenden Wörter. Passe die Filter an."),'warning');const chosen=pool.slice(0,learningCount);if(learningSource==='course'){for(const w of chosen)if(!data.custom.some(x=>x.id===w.id))data.custom.push(w);}const ids=uniqueIds(chosen.map(w=>w.id));if(learningSource==='library'&&document.getElementById('saveLearningSet')?.checked){const name=document.getElementById('learningName')?.value.trim()||'Подборка '+new Date().toLocaleDateString('ru-RU');data.sets.push({id:crypto.randomUUID(),name,wordIds:ids,description:'Подборка из библиотеки',level:learningFilter.level,topic:learningFilter.topic});save();}learningSetup=false;startSession(ids,learningMode);}
 function learningSelect(label,values,current,handler){return '<div class="field"><label>'+e(label)+'</label><select onchange="'+handler+'">'+values.map(([v,t])=>'<option value="'+e(v)+'" '+(v===current?'selected':'')+'>'+e(t)+'</option>').join('')+'</select></div>';}
 function chooseLearning(source,id=''){

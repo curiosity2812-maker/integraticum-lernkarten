@@ -81,6 +81,8 @@ await p.locator('#quickAddDialog button[onclick="closeQuickAdd()"]').click();
 await p.locator('#quickAddDialog').waitFor({state:'detached'});
 await p.evaluate(()=>{data.sets=data.sets.filter(s=>s.id!=='quick-add-test');save();resetFilter()});
 console.log(name+': dictionary quick add, duplicate guard and preserved filters passed');
+const perfParity=await p.evaluate(()=>{const saved={...filter};try{const original=q=>norm(q).replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/\u0301/g,'').normalize('NFC').replace(/ё/g,'е');for(const q of ['Haus','schön','schon','Straße','дом','']){filter={q,level:'all',topic:'all',part:'all',ch:false};const expected=allWords().filter(w=>!w.dictionary_duplicate&&(!q||original(w.de+' '+(w.lemma||'')+' '+w.ru+' '+w.uk+' '+(w.equivalent||'')+' '+(w.usageSearch||'')).includes(original(q)))).map(w=>w.id);if(JSON.stringify(expected)!==JSON.stringify(dictionaryResults().map(w=>w.id)))return false;}return true;}finally{filter=saved;}});assert.ok(perfParity,'cached dictionary results must preserve exact order and search matches');console.log(name+': optimized search parity passed');
+
 await p.waitForFunction(()=>thematicSets().length===291,{},{timeout:60000});
 await p.evaluate(()=>thematicNavigate('B1','grammar'));
 await p.locator('#view [data-folder="grammar/prep"]').click();

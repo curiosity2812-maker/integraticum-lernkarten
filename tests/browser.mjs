@@ -1,5 +1,6 @@
 import {chromium,firefox,webkit} from 'playwright';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,mkdir} from 'node:fs/promises';
@@ -7,6 +8,19 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const html=readFileSync('index.html','utf8').replace("projectId:'integraticum'","projectId:'demo-integraticum'").replace("import {getAuth,","import {connectAuthEmulator,getAuth,").replace("import {getFirestore,","import {connectFirestoreEmulator,getFirestore,").replace("auth.languageCode=uiLanguage;","connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080);auth.languageCode=uiLanguage;");
 assert.ok(html.includes("connectAuthEmulator(auth,'http://127.0.0.1:9099'")&&html.includes("connectFirestoreEmulator(db,'127.0.0.1',8080)")&&html.includes("projectId:'demo-integraticum'"),'Firebase emulator injection must succeed before opening the browser');
+const sourceBytes=readFileSync('data/integraticum_dictionary_cards_unverified.json');
+const compactManifestBytes=readFileSync('data/legacy_compact/manifest.json');
+const compactManifest=JSON.parse(compactManifestBytes);
+const compactParts=compactManifest.files.map(f=>readFileSync('data/legacy_compact/'+f));
+const sourceBlob=createHash('sha1').update('blob '+sourceBytes.length+'\0').update(sourceBytes).digest('hex');
+assert.equal(compactManifest.sourceBlob,sourceBlob,'Compact dictionary must be regenerated when its original changes');
+const originalLegacy=JSON.parse(sourceBytes);
+const decodedLegacy=compactParts.flatMap(part=>JSON.parse(part).map(row=>Object.fromEntries(row.map((v,k)=>[compactManifest.keys[k],v]))));
+assert.deepEqual(decodedLegacy,originalLegacy,'Lossless compact dictionary parity, all rows and fields');
+assert.equal(decodedLegacy.length,compactManifest.rows);
+const compactBytes=compactManifestBytes.length+compactParts.reduce((n,p)=>n+p.length,0);
+assert.ok(compactBytes<sourceBytes.length);
+console.log('Lossless dictionary packaging: '+JSON.stringify({rows:originalLegacy.length,originalBytes:sourceBytes.length,compactBytes}));
 const server=createServer((req,res)=>{req.url=new URL(req.url,'http://127.0.0.1').pathname;if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);}else if(req.url==='/integraticum.css'||req.url==='/integraticum-emblem.svg'){res.setHeader('Content-Type',req.url.endsWith('.css')?'text/css':'image/svg+xml');res.end(readFileSync(req.url.slice(1)));}else if(/^\/data\/brand\/[a-z0-9.-]+$/.test(req.url)){const ext=req.url.split('.').at(-1);res.setHeader('Content-Type',({png:'image/png',svg:'image/svg+xml',ico:'image/x-icon',webmanifest:'application/manifest+json'})[ext]||'application/octet-stream');try{res.end(readFileSync(req.url.slice(1)));}catch{res.statusCode=404;res.end();}}else if(req.url.endsWith('.json')){res.setHeader('Content-Type','application/json');try{res.end(readFileSync(req.url.slice(1)));}catch{res.statusCode=404;res.end('[]');}}else{res.statusCode=404;res.end();}});
 await new Promise(r=>server.listen(8765,'127.0.0.1',r));
 try{for(const [name,engine] of Object.entries({chromium,firefox,webkit})){
@@ -129,7 +143,7 @@ const performanceAudit=await p.evaluate(()=>{
   data.custom[data.custom.length-1].ru='изменённый перевод';
   filter={level:'all',topic:'all',part:'all',q:'изменённый перевод',ch:false};
   if(!dictionaryResults().some(w=>w.id==='perf-custom-check'))throw Error('Personal word edit was not indexed live');
-  const expected=masteryModel(CATALOG,thematicSets(),data.records),actual=masteryData();
+  const actual=masteryData(),expected=masteryModel(CATALOG,thematicSets(),data.records,actual[0].now);
   if(JSON.stringify(expected)!==JSON.stringify(actual))throw Error('Mastery cache model mismatch');
   const t=performance.now();for(let n=0;n<5;n++)masteryData();
   return {cards:CATALOG.length,filterCases:samples.length,referenceMs,indexedMs,masteryFiveRunsMs:performance.now()-t};
@@ -140,11 +154,14 @@ await p.waitForFunction(()=>window.integraticumFullCatalog==='ready',{},{timeout
 const startupAudit=await p.evaluate(()=>{
  const metrics=window.integraticumCatalogLoadMetrics;
  const legacy=metrics.requests.find(r=>r.source==='data/integraticum_dictionary_cards_unverified.json');
- return {legacyRows:legacy?.rows,legacyLoadMs:legacy?.elapsedMs,legacyAdaptMs:metrics.legacyAdaptMs,yields:metrics.legacyYieldCount,requests:metrics.requests.length,rebuilds:metrics.rebuilds,visibleCount:window.integraticumDictionaryCount,uniqueIds:new Set(CATALOG.map(w=>w.id)).size===CATALOG.length};
+ return {legacyRows:legacy?.rows,legacyFormat:legacy?.format,legacyLoadMs:legacy?.elapsedMs,legacyAdaptMs:metrics.legacyAdaptMs,yields:metrics.legacyYieldCount,requests:metrics.requests.length,rebuilds:metrics.rebuilds,totalCards:CATALOG.length,visibleCount:window.integraticumDictionaryCount,visibleFromCatalog:CATALOG.filter(w=>!w.dictionary_duplicate).length,uniqueIds:new Set(CATALOG.map(w=>w.id)).size===CATALOG.length};
 });
-assert.ok(startupAudit.legacyRows>30000&&startupAudit.visibleCount===34418&&startupAudit.uniqueIds);
-assert.ok(Number.isFinite(startupAudit.legacyAdaptMs));
 console.log(name+': startup catalog audit '+JSON.stringify(startupAudit));
+assert.equal(startupAudit.legacyRows,originalLegacy.length);
+assert.equal(startupAudit.legacyFormat,'compact');
+assert.equal(startupAudit.totalCards,35566);
+assert.equal(startupAudit.visibleCount,startupAudit.visibleFromCatalog);
+assert.ok(startupAudit.uniqueIds&&Number.isFinite(startupAudit.legacyAdaptMs));
 await p.evaluate(()=>{setComfort('newGoal',10);setComfort('reviewGoal',20);setComfort('planLevel','A2');openDailyPlan();});
 await p.getByRole('heading',{name:'Персональный план на сегодня',exact:true}).waitFor();
 assert.equal(await p.locator('[data-daily-step]').count(),4);

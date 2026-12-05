@@ -1212,6 +1212,33 @@ function grammarSupportHtml(w) {
     return rows;
   }
 
+  async function fetchLegacyCards(){
+    try{
+      const base='data/legacy_compact/',response=await fetch(base+'manifest.json',{cache:'no-cache',priority:'low'});
+      if(!response.ok)throw Error('Compact dictionary manifest unavailable');
+      const m=await response.json();
+      const keys=['id','word','part_of_speech','gender','translation_candidates_ru','translation_verified','example_de','example_ru','example_sense_verified','example_source','example_audio','pronunciation','example_count','publication_status','cefr_level','cefr_source'];
+      if(m.version!==1||JSON.stringify(m.keys)!==JSON.stringify(keys)||!Number.isInteger(m.rows)||m.rows<1||!Array.isArray(m.files)||!m.files.length||new Set(m.files).size!==m.files.length||m.files.some(f=>!/^cards_[0-9]{2}\.json$/.test(f)))throw Error('Invalid compact dictionary manifest');
+      const started=performance.now(),rows=[];
+      for(let i=0;i<m.files.length;i+=3){
+        const parts=await Promise.all(m.files.slice(i,i+3).map(f=>fetchCards(base+f)));
+        for(const part of parts){
+          for(const row of part){
+            if(!Array.isArray(row)||![14,16].includes(row.length))throw Error('Invalid compact dictionary row');
+            rows.push(Object.fromEntries(row.map((v,k)=>[keys[k],v])));
+          }
+        }
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+      if(rows.length!==m.rows||new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Incomplete compact dictionary');
+      catalogLoadMetrics.requests.push({source:LEGACY_SOURCE,rows:rows.length,elapsedMs:performance.now()-started,format:'compact'});
+      return rows;
+    }catch(error){
+      console.warn('Compact dictionary fallback:',error);
+      return fetchCards(LEGACY_SOURCE);
+    }
+  }
+
   async function adaptLegacy(rows) {
     const start=performance.now(),adapted=[];
     let sliceStart=start;
@@ -1321,7 +1348,7 @@ function grammarSupportHtml(w) {
 
   async function loadDictionary(source, kind, accept) {
     try {
-      await accept(await fetchCards(source));
+      await accept(await (source===LEGACY_SOURCE?fetchLegacyCards():fetchCards(source)));
       status[kind] = 'ready';
     } catch (error) {
       status[kind] = 'failed';

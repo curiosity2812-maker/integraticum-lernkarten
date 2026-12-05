@@ -16,6 +16,10 @@ await assertFails(getDocs(query(collection(db('other'),'joinRequests'),where('gr
 await assertSucceeds(updateDoc(ref('owner',app),{status:'rejected'}));
 await assertSucceeds(updateDoc(ref('student',app),{status:'pending'}));
 await assertFails(setDoc(ref('student',mem),{groupId:'g',uid:'student',joinedAt:serverTimestamp()}));
+// A pending request must not grant access until the same commit approves it.
+await assertFails(setDoc(ref('co',mem),{groupId:'g',uid:'student',joinedAt:serverTimestamp()}));
+await assertFails(getDoc(ref('student','courseSets/private')));
+await assertFails(updateDoc(ref('co',app),{status:'approved'}));
 const d=db('co'),b=writeBatch(d);b.set(doc(d,mem),{groupId:'g',uid:'student',joinedAt:serverTimestamp()});b.update(doc(d,app),{status:'approved'});await assertSucceeds(b.commit());
 await assertSucceeds(getDoc(ref('student','courseSets/private')));
 await assertFails(deleteDoc(ref('other',mem)));

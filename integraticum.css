@@ -519,3 +519,20 @@ html[data-text-size="large"] .nav button,html[data-text-size="larger"] .nav butt
 html[data-text-size="larger"] #view .word{font-size:clamp(1.65rem,4.5vw,2.1rem)}
 html[data-text-size="large"] #view .thematic-secondary-actions,html[data-text-size="larger"] #view .thematic-secondary-actions{grid-template-columns:minmax(0,1fr)}
 @media(max-width:600px){.comfort-item{flex-wrap:wrap}.comfort-item>div:first-child{flex:1 1 120px} .comfort-actions{justify-content:flex-end}.favorite-heading h3{font-size:1rem}}
+
+/* Quick-add from dictionary results. */
+.dictionary-row-actions{display:flex;align-items:center;gap:var(--space-2);flex:0 0 auto}
+button.quick-add-button{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.5rem;line-height:1;background:var(--sage);color:var(--forest);border:1px solid #c9d6c2;font-weight:600}
+button.quick-add-button:hover{background:var(--action);color:white}
+.quick-add-dialog{box-sizing:border-box;width:min(460px,calc(100% - 32px));max-width:100%;max-height:min(80vh,80dvh);overflow:auto;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--cream);color:var(--ink);box-shadow:0 12px 50px #142c2340}
+.quick-add-dialog::backdrop{background:#132b2259}
+.quick-add-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.quick-add-heading h2{margin:0}
+.quick-add-word{font-size:1.25rem;color:var(--forest);font-weight:700;margin-bottom:0}
+.quick-set-list{display:grid;gap:var(--space-2);margin:var(--space-4) 0;max-height:38vh;overflow:auto}
+.quick-set-choice{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;width:100%;white-space:normal}
+.quick-set-choice small{font-size:.8125rem;font-weight:400}
+.quick-create{display:grid;gap:var(--space-2);border-top:1px solid var(--line);padding-top:var(--space-3)}
+.quick-create label{font-size:.875rem;font-weight:600}
+.quick-add-notice{position:fixed;z-index:1000;bottom:max(95px,calc(env(safe-area-inset-bottom) + 80px));left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);padding:12px 18px;background:var(--forest);color:white;border-radius:12px;box-shadow:0 4px 16px #0002;text-align:center}
+@media(max-width:380px){.dictionary-row-actions{gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:108px}.dictionary-row-actions .secondary{padding-inline:10px}}

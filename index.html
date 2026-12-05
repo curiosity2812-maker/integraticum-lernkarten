@@ -438,12 +438,44 @@ function lexicalNouns(pool,singular){const p=preparedLexicalPools.get(pool);retu
 function lexicalPart(pool,part){const p=preparedLexicalPools.get(pool);return p?(p.parts.get(part)||[]):pool.filter(x=>x.part===part);}
 function reviewedLearningPool(){return prepareLexicalPool(allWords().filter(reviewedLexeme));}
 
+// Contrast forms of the same verb, rather than mixing three visibly different tenses.
+function sameTenseVerbOptions(w,forms,i,random){
+ const correct=forms[i],options=new Set([correct]);
+ const add=x=>{if(x&&norm(x)!==norm(correct))options.add(x);};
+ const simple=/^(\p{L}+)$/u.test(w.de);
+ if(!simple)return null;
+ if(i===0){
+  const stem=w.de.replace(/(?:en|n)$/u,'');
+  for(const ending of ['e','st','en','t'])add(stem+ending);
+  if(/t$/u.test(correct)){const finiteStem=correct.slice(0,-1);add(finiteStem+'st');add(finiteStem+'en');}
+ }else if(i===1&&/^\p{L}+$/u.test(correct)){
+  // First/third person singular share a form; the alternatives are other persons.
+  const weak=/(?:te)$/u.test(correct);
+  for(const ending of weak?['st','n','t']:['st','en','t'])add(correct+ending);
+  if(!weak)add(correct+'te');
+ }else if(i===2){
+  const m=/^(hat|ist) (\p{L}+)$/u.exec(correct);
+  if(!m)return null;
+  const aux=m[1],p=m[2],stem=w.de.replace(/(?:en|n)$/u,'');
+  // Incorrect agreement of the auxiliary, keeping the reviewed participle intact.
+  const others=aux==='hat'?['habe','hast','haben','habt']:['bin','bist','sind','seid'];
+  for(const x of others)add(x+' '+p);
+  // Typical regularisation mistakes (do not introduce another valid auxiliary).
+  if(!/ieren$/u.test(w.de)){
+   const regular='ge'+stem+'t';
+   if(regular!==p)add(aux+' '+regular);
+  }
+  add(aux+' '+w.de);
+ }else return null;
+ const rest=shuffleLearning([...options].filter(x=>x!==correct),random);
+ return rest.length>=3?[correct,...rest.slice(0,3)]:null;
+}
 function verbLexicalQuestion(mode,w,pool,lang,random){
- const meaning=lexicalTranslation(w,lang);if(!meaning)return null;
+ const meaning=exerciseGloss(w,lang);if(!meaning)return null;
  let prompt=w.de,correct='',options=[],detail='',errorType=mode;
  if(mode==='verb_forms'){
   const forms=verbLearningForms(w);if(!forms)return null;
-  const i=Math.floor(random()*3);correct=forms[i];options=forms;detail=['Präsens','Präteritum','Perfekt'][i];
+  const i=Math.floor(random()*3);correct=forms[i];options=sameTenseVerbOptions(w,forms,i,random);if(!options)return null;detail=['Präsens','Präteritum','Perfekt'][i];
   if(lexicalSame(pool,w.de).some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&lexicalSenseConflict(w,x,lang)&&verbLearningForms(x)?.[i]!==correct))return null;
  }else if(mode==='conjugation'){
   const forms=regularConjugation(w);if(!forms)return null;
@@ -471,6 +503,7 @@ function audioLexicalQuestion(mode,w,pool,lang,random){
  const other=qualityDistractors(w,pool,lang,random,3,audioLexeme);
  return other.length===3?{...base,meaning:gloss,correct:gloss,options:shuffleLearning([gloss,...other.map(x=>exerciseGloss(x,lang))],random),accepted:[gloss]}:null;
 }
+function matchingRelated(w,x){if(w.part!==x.part)return false;const a=qualityTopics(w),b=qualityTopics(x);return [...a].some(t=>b.has(t))||qualityGroups(w).some(g=>qualityGroups(x).includes(g))||qualitySimilarity(qualityGrams(w.de),qualityGrams(x.de))>=.44;}
 function matchingCompatible(w,x,lang){
  return !qualityConflict(w,x,lang);
 }
@@ -482,12 +515,12 @@ function groupMatchingQueue(queue,mode,pool,lang,random=Math.random){
   const first=pending.shift(),targets=[first],words=[first.x.question.pair];
   for(let j=0;j<pending.length&&words.length<4;){
    const p=pending[j].x.question.pair;
-   if(words.every(w=>matchingCompatible(w,p,lang))){words.push(p);targets.push(pending.splice(j,1)[0]);}else j++;
+   if(words.every(w=>matchingCompatible(w,p,lang))&&words.some(w=>matchingRelated(w,p))){words.push(p);targets.push(pending.splice(j,1)[0]);}else j++;
   }
   if(words.length===1){
    const source=pool.find(w=>w.id===words[0].id)||words[0];
    const extra=qualityDistractors(source,pool,lang,random,1)[0];
-   if(extra)words.push({id:extra.id,de:extra.de,[lang]:exerciseGloss(extra,lang)});
+   if(extra)words.push({id:extra.id,de:extra.de,part:extra.part,topic:extra.topic,topics:extra.topics,[lang]:exerciseGloss(extra,lang)});
   }
   for(const t of targets)remaining.delete(t.i);
   if(words.length<2)continue;
@@ -530,15 +563,16 @@ function relationLexicalQuestion(mode,w,pool,lang,random){
  const formKey=x=>norm(String(x.de||'').replace(/^(der|die|das) /,''));
  const seen=new Set([norm(w.de),norm(target.de)]);
  const options=[target.de];
- for(const id of shuffleLearning(lexicalRelationBanks[target.part]||[],random)){
-  const x=byId.get(id);
-  if(!x||blocked.has(id)||seen.has(norm(x.de))||x.part!==target.part||lexicalSenseConflict(target,x,lang)||lexicalSenseConflict(w,x,lang))continue;
+ const ranked=qualityRank(target,pool,lang,random);
+ for(const x of ranked){
+  const id=x.id;
+  if(!x||blocked.has(id)||seen.has(norm(x.de))||x.part!==target.part||qualityConflict(target,x,lang)||qualityConflict(w,x,lang))continue;
   // Do not show another member of the same obvious word family as an incorrect formation.
   if(mode==='word_formation'&&[formKey(w),formKey(target)].some(k=>{const t=formKey(x);return k.length>=4&&t.startsWith(k.slice(0,Math.min(5,k.length)));}))continue;
   seen.add(norm(x.de));options.push(x.de);if(options.length===4)break;
  }
- if(options.length<3)return null;
- return {version:1,mode,wordId:w.id,lang,prompt:w.de,meaning:lexicalTranslation(w,lang),options:shuffleLearning(options,random),correct:target.de,accepted:[target.de],errorType:mode,relation:{targetId:target.id,targetMeaning:lexicalTranslation(target,lang),ru:selected.ru,de:selected.de}};
+ if(options.length!==4)return null;
+ return {version:1,mode,wordId:w.id,lang,prompt:w.de,meaning:exerciseGloss(w,lang)||lexicalTranslation(w,lang),options:shuffleLearning(options,random),correct:target.de,accepted:[target.de],errorType:mode,relation:{targetId:target.id,targetMeaning:lexicalTranslation(target,lang),ru:selected.ru,de:selected.de}};
 }
 
 function pluralLearningDistractors(singular,correct,excluded,random=Math.random){
@@ -571,7 +605,8 @@ function contextualQuestion(mode,w,lang,random=Math.random){
  const isCase=mode==='context_case';
  const correct=isCase?r.kasus:r.correct;
  const options=isCase?['Akkusativ','Dativ','Genitiv']:r.options;
- return {version:1,mode,wordId:w.id,lang,prompt:isCase?r.prompt.replace('___',r.correct):r.prompt,meaning:lexicalTranslation(w,lang),detail:isCase?r.correct+' + ?':r.kind==='form'?w.de:undefined,options:shuffleLearning(options,random),correct,accepted:[correct],contextRule:r.rule,contextSentence:r.prompt.replace('___',r.correct),errorType:mode};
+ if(!Array.isArray(options)||!options.includes(correct)||new Set(options.map(norm)).size!==options.length||!r.prompt.includes('___'))return null;
+ return {version:1,mode,wordId:w.id,lang,prompt:isCase?r.prompt.replace('___',r.correct):r.prompt,meaning:exerciseGloss(w,lang)||lexicalTranslation(w,lang),detail:isCase?r.correct+' + ?':r.kind==='form'?w.de:undefined,options:shuffleLearning(options,random),correct,accepted:[correct],contextRule:r.rule,contextSentence:r.prompt.replace('___',r.correct),errorType:mode};
 }
 function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
  if(!reviewedLexeme(w)||!w.id)return null;
@@ -693,7 +728,7 @@ function lexicalControls(item,w){
  (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br><b>'+e(w.de)+'</b> — '+e(q.meaning)+(q.contextRule?'<br>'+e(q.contextSentence)+'<br><b>'+e(q.contextRule)+'</b>':'')+(q.relation?'<br><b>'+e(q.correct)+'</b> — '+e(q.relation.targetMeaning)+'<br>'+e(uiText(q.relation.ru,q.relation.de)):'')+(q.accepted?.length>1?'<br>'+uiText('Допустимые формы: ','Gültige Formen: ')+e(q.accepted.join(' / ')):'')+'</div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkLexical()','wide'));
 }
 function contextWriteControls(q,w){
- return '<p class="muted">'+uiText('Впиши подходящее слово','Fülle die Lücke aus')+'</p><div class="word center">'+e(q.prompt)+'</div><p class="center muted">'+e(w.de)+'</p><input id="typed" type="text" autocomplete="off" autocapitalize="off" value="'+e(answer)+'" oninput="answer=this.value" '+(feedback?'disabled':'')+'>'+
+ return '<p class="muted">'+uiText('Впиши подходящую форму слова','Ergänze die passende Wortform')+'</p><div class="word center">'+e(q.prompt)+'</div><p class="center muted">'+e(q.detail||q.meaning)+'</p><input id="typed" type="text" autocomplete="off" autocapitalize="off" value="'+e(answer)+'" oninput="answer=this.value" '+(feedback?'disabled':'')+'>'+
  (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br>'+e(q.contextSentence)+'<br><b>'+e(q.contextRule)+'</b></div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkContextWrite()','wide'));
 }
 function checkContextWrite(){

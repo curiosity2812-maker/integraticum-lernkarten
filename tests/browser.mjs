@@ -288,7 +288,7 @@ await p.reload();await p.waitForFunction(expected=>window.integraticumUser&&wind
 assert.equal(await p.evaluate(()=>unreadCalendar()),0);
 await p.getByRole('button',{name:'Открыть календарь',exact:true}).click();
 await p.getByRole('heading',{name:'Добавить событие',exact:true}).waitFor({timeout:60000});
-const currentHoliday=p.locator('#view p').filter({hasText:'Browser holiday '+name});
+const currentHoliday=p.locator('#view .calendar-event').filter({hasText:'Browser holiday '+name});
 await currentHoliday.getByRole('button',{name:'Изменить',exact:true}).click();
 await p.getByRole('heading',{name:'Редактировать событие'}).waitFor();
 assert.equal(await p.locator('#calNote').inputValue(),'Browser holiday '+name);
@@ -301,7 +301,7 @@ await p.waitForFunction(()=>unreadCalendar()>0);
 await p.evaluate(()=>go('notifications'));
 await p.getByText('Updated holiday '+name,{exact:false}).first().waitFor();
 await p.getByRole('button',{name:'Открыть календарь',exact:true}).click();
-await p.locator('#view p').filter({hasText:'Updated holiday '+name}).getByRole('button',{name:'Удалить',exact:true}).click();
+await p.locator('#view .calendar-event').filter({hasText:'Updated holiday '+name}).getByRole('button',{name:'Удалить',exact:true}).click();
 await q.waitForFunction(note=>!window.integraticumCourse.calendarEvents().some(e=>e.note===note),'Updated holiday '+name,{timeout:60000});
 console.log(name+': calendar month navigation, UI create edit delete and second profile synchronization passed');
 assert.equal(await p.evaluate(()=>unreadCalendar()),0);

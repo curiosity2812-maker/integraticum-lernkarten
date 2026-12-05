@@ -293,10 +293,8 @@ await p.reload();await p.waitForFunction(()=>window.integraticumCourse?.accountP
 for(const [button,id] of [['Добавить курс','courseCreate'],['Приглашения','courseInvitations'],['Заявки учеников','courseRequests'],['Опубликовать набор','coursePublish'],['Преподаватели группы','courseTeachers']]){await p.evaluate(()=>go('account'));await p.getByRole('button',{name:button,exact:true}).click();await p.locator('#'+id).waitFor({state:'visible'});}
 console.log(name+': teacher account navigation and five management sections passed');
 await p.evaluate(()=>go('library'));
-await p.getByText(/A1 · 832 карточек с проверенным русским переводом/).waitFor({timeout:60000});
-await p.getByText(/Записей в библиотеке:/).waitFor({timeout:60000});
-
-await p.getByText(/A2 · 630 проверенных карточек/).waitFor({timeout:60000});
+await p.waitForFunction(()=>window.integraticumFullCatalog==='ready',{},{timeout:60000});
+assert.equal(await p.locator('.dictionary-state').count(),0,'No redundant dictionary totals banner');
 await p.waitForFunction(()=>window.integraticumWordIndex && [...window.integraticumWordIndex.values()].filter(w=>w.b1Reviewed).length===3659,{},{timeout:60000});
 const cefrCounts=await p.evaluate(()=>{
  const catalog=[...window.integraticumWordIndex.values()].filter(w=>w.b1Reviewed);
@@ -461,7 +459,7 @@ for(const part of categories){await p.locator('#filterPart').selectOption(part);
 await p.locator('#filterPart').selectOption('all');assert.equal(await p.locator('#partHint').count(),0);
 await p.locator('#filterPart').selectOption('intj');await p.locator('#filterLevel').selectOption('unknown');await p.locator('#filterTopic').selectOption(topic);await p.locator('#search').fill('ach');
 await p.evaluate(()=>{filter.ch=true;refreshResults();});
-await p.reload();await p.locator('#filterPart').waitFor();assert.equal(await p.locator('#filterPart').inputValue(),'intj');assert.equal(await p.locator('#filterLevel').inputValue(),'unknown');assert.equal(await p.locator('#search').inputValue(),'ach');await p.getByText(/Записей в библиотеке:/).waitFor({timeout:60000});assert.equal(await p.locator('#filterTopic').inputValue(),topic);assert.equal(await p.evaluate(()=>filter.ch),true);await p.locator('#partHint').waitFor({state:'visible'});
+await p.reload();await p.locator('#filterPart').waitFor();assert.equal(await p.locator('#filterPart').inputValue(),'intj');assert.equal(await p.locator('#filterLevel').inputValue(),'unknown');assert.equal(await p.locator('#search').inputValue(),'ach');await p.waitForFunction(()=>window.integraticumFullCatalog==='ready',{},{timeout:60000});assert.equal(await p.locator('#filterTopic').inputValue(),topic);assert.equal(await p.evaluate(()=>filter.ch),true);await p.locator('#partHint').waitFor({state:'visible'});
 for(const section of ['account','progress','sets','courses','calendar','settings','plan']){await p.evaluate(v=>go(v),section);await p.reload();await p.waitForFunction(v=>page===v,section);}
 await p.waitForFunction(()=>window.integraticumAuthReady&&window.integraticumUser&&word('c0'));
 const reloadCheckpoint=await p.evaluate(()=>{startSession(['c0','cloud-test','cloud-test-2'],'recall');finishRecall(true);finishRecall(true);return {id:session.learningId,index:session.index};});

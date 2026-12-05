@@ -224,7 +224,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['id','ok','mode','partial','errorType','at'])
         && request.resource.data.id is string && request.resource.data.id.size() <= 300
         && request.resource.data.ok is bool
-        && request.resource.data.mode in ['choice','typing','cards','recall','article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation']
+        && request.resource.data.mode in ['choice','typing','cards','recall','article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation','context_choice','context_prep','context_case','context_form','context_write']
         && request.resource.data.at is number
         && request.resource.data.errorType is string && request.resource.data.errorType.size() <= 80
         && request.resource.data.get('partial',false) is bool;

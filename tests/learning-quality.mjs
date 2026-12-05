@@ -72,6 +72,20 @@ assert(refreshPendingVerbQuestions(old,()=>beginner,[beginner],'ru',()=>.5),'leg
 assert(old.index===1&&old.results.length===1&&old.queue[0].exercise==='cards','completed progress modified');
 assert(old.queue[1].question.detail==='er / sie / es · Perfekt','old tense persisted');
 
+
+const legacyValid=verbLexicalQuestion('verb_forms',beginner,[beginner],'ru',()=>0);
+delete legacyValid.verbRevision;
+const current=verbLexicalQuestion('verb_forms',beginner,[beginner],'ru',()=>0);
+const invalid={...beginner,id:'unverified',level_verified:false};
+const pending={mode:'verb_forms',index:1,correct:1,results:[{ok:true}],queue:[{id:beginner.id,question:legacyValid},{id:beginner.id,question:legacyValid},{id:beginner.id,question:current},{id:invalid.id,question:legacyValid}]};
+const lookup=id=>id===invalid.id?invalid:beginner;
+assert(refreshPendingVerbQuestions(pending,lookup,[beginner],'ru',()=>.5),'valid-looking legacy question not replaced');
+assert(pending.queue.length===4&&pending.index===1&&pending.correct===1&&pending.results.length===1,'queue or progress lost');
+assert(pending.queue[0].question===legacyValid&&pending.queue[1].question.verbRevision===verbQuestionRevision,'legacy migration scope');
+assert(pending.queue[2].question===current,'current question unnecessarily replaced');
+assert(pending.queue[3].exercise==='recall'&&!pending.queue[3].question,'fallback not retained');
+assert(!refreshPendingVerbQuestions(pending,lookup,[beginner],'ru',()=>.5),'migration not idempotent');
+
 return {checks,coverage,examples};
 `);
 console.log('LEARNING_QUALITY '+JSON.stringify(run(lists,sets)));

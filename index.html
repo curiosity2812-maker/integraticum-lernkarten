@@ -17,6 +17,26 @@
 .cal-event-groups{display:inline-flex;gap:5px;flex-wrap:wrap;vertical-align:middle}.cal-event-groups .cal-group-mark{padding:3px 8px}
 .cal-legend-hint{font-size:.77rem;margin-top:10px;line-height:1.45}
 @media(max-width:480px){.calendar-grid .cal-day.group-calendar-day{padding:4px 1px;min-height:52px;gap:2px}.calendar-grid .cal-group-mark{font-size:.66rem;padding:2px 0}.cal-group-legend{grid-template-columns:1fr}}
+</style><style id="thematic-layout-style">
+.thematic-heading{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin:18px 0 20px}
+.thematic-heading h2{margin:0;font-size:clamp(1.25rem,2.8vw,1.65rem)}
+.thematic-heading .thematic-back{min-height:44px;padding:8px 14px;border-radius:10px;font-size:.875rem}
+.topic-grid.thematic-topic-grid{gap:14px;margin:16px 0 24px}
+.thematic-topic-grid .topic-card{padding:16px;gap:7px;border-radius:16px}
+.thematic-set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 24px;align-items:stretch}
+.thematic-set-grid .thematic-set-card{min-width:0;margin:0;padding:20px;display:flex;flex-direction:column;gap:15px;border-radius:18px}
+.thematic-card-header h3{margin:0 0 10px;font-size:1.0625rem;line-height:1.35;overflow-wrap:anywhere}
+.thematic-meta{display:flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:.8125rem}
+.thematic-meta .tag{font-size:.72rem}
+.thematic-progress{margin-top:auto;display:grid;gap:6px}
+.thematic-progress-label{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.thematic-progress progress{display:block;width:100%;height:6px;border:0;border-radius:99px;overflow:hidden;appearance:none;-webkit-appearance:none;background:var(--sage);color:var(--action)}
+.thematic-progress progress::-webkit-progress-bar{background:var(--sage);border-radius:99px}.thematic-progress progress::-webkit-progress-value{background:var(--action);border-radius:99px}.thematic-progress progress::-moz-progress-bar{background:var(--action);border-radius:99px}
+.thematic-card-actions{display:grid;gap:8px}.thematic-secondary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.thematic-card-actions button{min-width:0;min-height:44px;padding:9px 10px;border-radius:10px;font-size:.875rem;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.thematic-secondary-actions button{font-size:.8125rem;font-weight:600}
+.thematic-secondary-actions button:disabled{opacity:1;color:var(--muted);background:var(--sage);border-color:var(--sage)}
+@media(max-width:700px){.thematic-set-grid{grid-template-columns:1fr;gap:12px}.thematic-set-grid .thematic-set-card{padding:16px;gap:12px}.thematic-heading{gap:12px;margin:16px 0}.topic-grid.thematic-topic-grid{gap:10px}}
 </style></head><body><svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="icon-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a2 2 0 0 0 4 0"/></symbol><symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol><symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 6v15M12 6a10 10 0 0 0-9-2v15a10 10 0 0 1 9 2 10 10 0 0 1 9-2V4a10 10 0 0 0-9 2Z"/></symbol><symbol id="icon-layers" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 18l9 5 9-5"/></symbol><symbol id="icon-group" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2ZM16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/></symbol><symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol><symbol id="icon-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v5m10-5v5M3 11h18"/></symbol><symbol id="icon-account" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 1 1 16 0Z"/></symbol><symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol><symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="icon-repeat" viewBox="0 0 24 24"><path d="M4 11V8a3 3 0 0 1 3-3h12m-4-4 4 4-4 4m5 4v3a3 3 0 0 1-3 3H5m4-4-4 4 4 4"/></symbol><symbol id="icon-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol><symbol id="icon-progress" viewBox="0 0 24 24"><path d="M4 20v-5h3v5m4 0V9h3v11m4 0V4h3v16M3 20h19"/></symbol></svg><main class="app"><header class="topbar">
   <button class="icon-button" id="menuButton" type="button" onclick="toggleMenu()" aria-label="Меню" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#icon-menu"></use></svg></button>
   <div class="brand-block"><img class="brand-symbol" src="./integraticum-emblem.svg" width="44" height="44" alt=""><div><div class="brand">INTEGRATICUM</div><div class="sub">DEIN LERNRAUM</div></div></div>
@@ -1124,7 +1144,7 @@ function thematicLibraryView(){
   if(!sets.length)return title+levels+'<p>'+ (thematicLoadFailed?uiText('Обновите страницу для загрузки наборов.','Lade die Seite neu.'):uiText('Загружаем наборы…','Lernsets werden geladen…'))+'</p>';
   if(!thematicFolder){
     const folders=[...new Set(sets.map(folderOf))];
-    return title+levels+'<div class="topic-grid">'+folders.map(key=>{
+    return title+levels+'<div class="topic-grid thematic-topic-grid">'+folders.map(key=>{
       const children=sets.filter(set=>folderOf(set)===key);
       const words=new Set(children.flatMap(set=>set.wordIds)).size;
       const [ru,de]=thematicFolderName(key,thematicLevel);
@@ -1138,7 +1158,7 @@ function thematicLibraryView(){
     const labels={conj:['Союзы','Konjunktionen'],prep:['Предлоги и управление','Präpositionen und Rektion'],pron:['Местоимения','Pronomen'],particle:['Частицы','Partikeln'],adv:['Наречия','Adverbien'],construction:['Грамматические конструкции','Grammatische Konstruktionen']};
     const grammar=sets.filter(set=>folderOf(set)==='grammar');
     if(thematicFolder==='grammar'){
-      return title+levels+btn(backLabel,"thematicFolder='';render()")+'<h2>'+e(uiText(...folderNames.grammar))+'</h2><div class="topic-grid">'+Object.entries(labels).map(([key,[ru,de]])=>{
+      return title+levels+'<div class="thematic-heading"><button class="secondary thematic-back" onclick="thematicFolder=\'\';render()">'+backLabel+'</button><h2>'+e(uiText(...folderNames.grammar))+'</h2></div><div class="topic-grid thematic-topic-grid">'+Object.entries(labels).map(([key,[ru,de]])=>{
         const group=grammar.filter(set=>set.subgroup===key);
         return group.length?'<button class="topic-card" data-folder="grammar/'+key+'" onclick="thematicFolder=this.dataset.folder;render()">'+uiIcon('folder')+'<strong lang="de">'+e(de)+'</strong><span lang="ru">'+e(ru)+'</span><small>'+uiText('Наборы','Lernsets')+' · '+group.length+'<br>'+uiText('Слова','Wörter')+' · '+new Set(group.flatMap(set=>set.wordIds)).size+'</small></button>':'';
       }).join('')+'</div>';
@@ -1152,7 +1172,7 @@ function thematicLibraryView(){
     const grammar=sets.filter(set=>folderOf(set)==='general');
     const category=set=>set.id.startsWith('a2-pos-')?set.id.split('-')[2]:'other';
     if(thematicFolder==='general'){
-      return title+levels+btn(backLabel,"thematicFolder='';render()")+'<h2>'+e(uiText(...folderNames.general))+'</h2><div class="topic-grid">'+Object.entries(labels).map(([key,[ru,de]])=>{
+      return title+levels+'<div class="thematic-heading"><button class="secondary thematic-back" onclick="thematicFolder=\'\';render()">'+backLabel+'</button><h2>'+e(uiText(...folderNames.general))+'</h2></div><div class="topic-grid thematic-topic-grid">'+Object.entries(labels).map(([key,[ru,de]])=>{
         const count=grammar.filter(set=>category(set)===key).length;
         return count?'<button class="topic-card" data-folder="general/'+key+'" onclick="thematicFolder=this.dataset.folder;render()">'+uiIcon('folder')+'<strong lang="de">'+e(de)+'</strong><span lang="ru">'+e(ru)+'</span><small>'+uiText('Наборы','Lernsets')+' · '+count+'</small></button>':'';
       }).join('')+'</div>';
@@ -1161,11 +1181,11 @@ function thematicLibraryView(){
     children=grammar.filter(set=>category(set)===key);
     heading=labels[key];parent='general';backLabel=uiText('← К грамматике','← Zur Grammatik');
   }
-  return title+levels+btn(backLabel,"thematicFolder='"+parent+"';render()")+'<h2>'+e(uiText(...heading))+'</h2><div class="v6-grid">'+children.map(set=>{
+  return title+levels+'<div class="thematic-heading"><button class="secondary thematic-back" onclick="thematicFolder=\''+parent+'\';render()">'+backLabel+'</button><h2>'+e(uiText(...heading))+'</h2></div><div class="thematic-set-grid">'+children.map(set=>{
     const copied=data.sets.some(s=>s.thematicOrigin===set.id);
     const progress=learningSetStatus(set);
     const attr=' data-id="'+e(set.id)+'"';
-    return '<section class="card"><h3>'+e(thematicTitle(set))+'</h3><p>'+set.level+' · '+progress.total+' '+uiText('слов','Wörter')+'</p><progress max="'+progress.total+'" value="'+progress.mastered+'"></progress><button class="wide secondary"'+attr+' onclick="openThematicSet(this.dataset.id)">'+uiText('Посмотреть список слов','Wortliste ansehen')+'</button><button class="wide secondary"'+attr+(copied?' disabled':'')+' onclick="addThematicCopy(this.dataset.id)">'+(copied?uiText('Добавлено в мои наборы','In meinen Lernsets'):uiText('Добавить в мои наборы','Zu meinen Lernsets hinzufügen'))+'</button><button class="wide"'+attr+' onclick="addThematicLearning(this.dataset.id)">'+(data.selectedSets.includes('thematic:'+set.id)?uiText('Открыть заучивание','Zum Training'):uiText('Добавить в заучивание','Zum Training hinzufügen'))+'</button></section>';
+    return '<section class="card thematic-set-card"><div class="thematic-card-header"><h3>'+e(thematicTitle(set))+'</h3><p class="thematic-meta"><span class="tag">'+set.level+'</span><span>'+progress.total+' '+uiText('слов','Wörter')+'</span></p></div><div class="thematic-progress"><div class="thematic-progress-label"><span>'+uiText('Усвоено','Gefestigt')+'</span><span>'+progress.mastered+' / '+progress.total+'</span></div><progress max="'+Math.max(1,progress.total)+'" value="'+progress.mastered+'" aria-label="'+uiText('Усвоено слов','Gefestigte Wörter')+'"></progress></div><div class="thematic-card-actions"><button class="wide"'+attr+' onclick="addThematicLearning(this.dataset.id)">'+(data.selectedSets.includes('thematic:'+set.id)?uiText('Открыть заучивание','Zum Training'):uiText('Добавить в заучивание','Zum Training hinzufügen'))+'</button><div class="thematic-secondary-actions"><button class="secondary"'+attr+' onclick="openThematicSet(this.dataset.id)">'+uiText('Список слов','Wortliste')+'</button><button class="secondary"'+attr+(copied?' disabled':'')+' onclick="addThematicCopy(this.dataset.id)">'+(copied?uiText('В моих наборах','In meinen Lernsets'):uiText('В мои наборы','Zu meinen Lernsets'))+'</button></div></div></section>';
   }).join('')+'</div>';
 }
 function openThematicSet(id){thematicSelected=id;go('thematicSet');}

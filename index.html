@@ -794,7 +794,13 @@ const connectorExplanations=Object.freeze({
 function learningAnswerExplanation(q,w,selected){
  if(!q)return '';
  const ruDe=(a,b)=>uiText(a,b);
- if(q.explanation?.ru&&q.explanation?.de&&q.mode!=='context_case')return ruDe(q.explanation.ru,q.explanation.de);
+ const currentRow=contextModes.includes(q.mode)&&q.contextSentence?contextTrainingRows.find(r=>r.id===q.wordId&&r.prompt.replace('___',r.correct)===q.contextSentence&&(q.mode==='context_case'?r.kasus===q.correct:r.correct===q.correct)):null;
+ const customExplanation=currentRow?.explanation||q.explanation;
+ if(customExplanation?.ru&&customExplanation?.de){
+  const explanation=ruDe(customExplanation.ru,customExplanation.de);
+  if(q.mode==='context_case'&&!explanation.includes(q.correct))return explanation+' '+ruDe('В этом примере используется '+q.correct+'.','In diesem Beispiel steht der '+q.correct+'.');
+  return explanation;
+ }
  if(q.mode==='context_case'){
   const kase=q.correct,prep=String(q.detail||'').replace(/\s*\+\s*\?$/,'');
   return ruDe('В этом предложении сочетание с «'+prep+'» требует '+kase+'. Смотри на всю конструкцию, а не только на предлог. Правило для данного примера: '+q.contextRule+'.','In diesem Satz verlangt die Verbindung mit „'+prep+'“ den '+kase+'. Entscheidend ist die gesamte Konstruktion, nicht nur die Präposition. Regel für dieses Beispiel: '+q.contextRule+'.');

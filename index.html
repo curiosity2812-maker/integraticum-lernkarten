@@ -1434,7 +1434,7 @@ let thematicLoadFailed = false;
 let thematicValidationCache=null;
 function thematicSets() {
   const index=window.integraticumWordIndex,source=reviewedThematicSets;
-  if(thematicValidationCache?.index===index&&thematicValidationCache.source===source)return thematicValidationCache.result;
+  if(thematicValidationCache&&thematicValidationCache.index===index&&thematicValidationCache.source===source)return thematicValidationCache.result;
   const result=source.filter(set=>set.wordIds.every(id=>{const card=index?.get(id);return reviewedLexeme(card)&&card.level===set.level&&lexicalTranslation(card,'ru');}));
   thematicValidationCache={index,source,result};return result;
 }

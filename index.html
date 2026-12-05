@@ -134,7 +134,7 @@ function quickNavigation(){
  return '<nav class="quick-navigation" aria-label="'+uiText('Быстрые переходы','Schnellzugriff')+'">'+links.map(([key,icon,ru,de])=>'<button class="secondary" onclick="go(\''+key+'\')">'+uiIcon(icon)+'<span>'+uiText(ru,de)+'</span></button>').join('')+'</nav>';
 }
 
-function go(p){closeQuickAdd();window.integraticumCourse?.managementNavigate?.(p);if(p!=='courses')courseSectionFilter=null;closeMenu();page=p;render();window.scrollTo(0,0)}function render(){rememberPage();let views={home:v6Home,guide:guideView,library:v6Library,thematic:thematicLibraryView,thematicSet:thematicSetView,sets:setsView,review:reviewView,progress:progressView,mastery:masteryView,settings:settingsView,favorites:favoritesView,account:accountView,courses:courseView,notifications:notificationsView,word:wordView,set:setView,editor:editorView,bulk:bulkView,plan:v6Plan,calendar:calendarView,admin:managementView,adminUsers:managementView,adminGroups:managementView,adminSets:managementView,adminActivity:managementView,groupActivity:managementView,session:sessionView};const root=document.getElementById('view'),changed=root.dataset.view!==page;root.dataset.view=page;root.classList.remove('page-enter');if(changed)void root.offsetWidth;const guideMarkup=guideReturnBar();
+function go(p){if(page==='bulk'&&p!=='bulk'){importPreview=[];bulkTarget=null;}if(page==='editor'&&p!=='editor')editor=null;closeQuickAdd();window.integraticumCourse?.managementNavigate?.(p);if(p!=='courses')courseSectionFilter=null;closeMenu();page=p;render();window.scrollTo(0,0)}function render(){rememberPage();let views={home:v6Home,guide:guideView,library:v6Library,thematic:thematicLibraryView,thematicSet:thematicSetView,sets:setsView,review:reviewView,progress:progressView,mastery:masteryView,settings:settingsView,favorites:favoritesView,account:accountView,courses:courseView,notifications:notificationsView,word:wordView,set:setView,editor:editorView,bulk:bulkView,plan:v6Plan,calendar:calendarView,admin:managementView,adminUsers:managementView,adminGroups:managementView,adminSets:managementView,adminActivity:managementView,groupActivity:managementView,session:sessionView};const root=document.getElementById('view'),changed=root.dataset.view!==page;root.dataset.view=page;root.classList.remove('page-enter');if(changed)void root.offsetWidth;const guideMarkup=guideReturnBar();
 if(page==='notifications'&&!changed&&root.__notificationGuide===guideMarkup&&root.querySelector('#notificationContent')){
   refreshNotificationsView(root);
 }else{
@@ -576,7 +576,7 @@ const q=groupMatchingQueue(buildLearningQueue(ids,mode,data.history,data.writing
 function reviewRecord(previous,h){const r=previous||{seen:0,streak:0};const streak=h.ok?r.streak+1:0;const hours=h.ok?[24,72,168,336,720,1440][Math.min(streak-1,5)]:h.partial?12:4;return {seen:r.seen+1,streak,due:h.at+hours*3600000,lastMode:h.mode};}
 function adaptiveMode(history,id,writing,tries=0){const recent=history.filter(h=>h.id===id).slice(-8),last=recent[recent.length-1];if(!last)return 'cards';if(!last.ok){if(['article_wrong','article_missing','spelling'].includes(last.errorType))return writing==='no'?'recall':'typing';if(last.errorType==='meaning'||last.errorType==='listening')return 'choice';return tries?'cards':'recall';}const modes=writing==='no'?['choice','recall','cards']:['recall','typing','choice'];return modes.find(m=>m!==last.mode)||'recall';}
 function exerciseMode(item){if(session.mode!=='smart')return session.mode;if(!item.exercise)item.exercise=adaptiveMode(data.history,item.id,data.writing,item.tries);return item.exercise;}
-function choices(w){let pool=allWords().filter(x=>x.id!==w.id&&(!w.a1Reviewed||x.a1Reviewed)&&translation(x)!=='—'&&translation(x)!==translation(w));let same=pool.filter(x=>x.part===w.part).slice(0,3);if(same.length<3)same.push(...pool.filter(x=>!same.includes(x)).slice(0,3-same.length));let arr=[w,...same];let seed=session.index*3+w.id.length;return arr.sort((a,b)=>hash(a.id+seed)-hash(b.id+seed))}function hash(s){return [...s].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),7)}
+function choices(w){const same=[],fallback=[],meaning=translation(w);for(const x of allWords()){if(x.id===w.id||(w.a1Reviewed&&!x.a1Reviewed))continue;const translated=translation(x);if(translated==='—'||translated===meaning)continue;if(x.part===w.part){same.push(x);if(same.length===3)break;}else if(fallback.length<3)fallback.push(x);}if(same.length<3)same.push(...fallback.slice(0,3-same.length));let arr=[w,...same];let seed=session.index*3+w.id.length;return arr.sort((a,b)=>hash(a.id+seed)-hash(b.id+seed))}function hash(s){return [...s].reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),7)}
 function matchingControls(item){
  const q=item.question;
  if(!q?.pairs?.length)return '<p>'+uiText('Задание недоступно.','Aufgabe nicht verfügbar.')+'</p>'+btn(uiText('На главную','Zum Lernplan'),'endSession()','wide');
@@ -639,7 +639,7 @@ function finishMatchingQuestion(item){
   data.records[p.id]=reviewRecord(rec(p.id),entry);data.history.push(entry);window.integraticumCloud?.record(entry);
   session.results.push({id:p.id,ok:p.ok});if(p.ok)session.correct++;else failed.push(p.id);
  }
- data.history=data.history.slice(-2000);
+ if(data.history.length>2000)data.history=data.history.slice(-2000);
  if(failed.length&&item.tries<1)session.queue.push({...item,tries:item.tries+1,question:{...q,targetIds:failed,options:shuffleLearning(q.options),pairs:shuffleLearning(q.pairs)}});
  session.index++;answer='';revealed=false;feedback=null;persistLearning();render();
 }
@@ -647,8 +647,8 @@ function skipQuestion(){
   if(!session||feedback||session.index>=session.queue.length)return;
   session.index++;answer='';revealed=false;feedback=null;persistLearning();render();
 }
-function nextQuestion(){if(!feedback)return;if(exerciseMode(session.queue[session.index])==='matching')return finishMatchingQuestion(session.queue[session.index]);let item=session.queue[session.index],w=word(item.id),mode=exerciseMode(item),ok=feedback.ok,r=rec(w.id)||{seen:0,streak:0};const entry={id:w.id,ok,mode,partial:!!feedback.partial,errorType:feedback.errorType||(ok?'correct':'recall'),at:Date.now(),eventId:crypto.randomUUID()};data.records[w.id]=reviewRecord(r,entry);data.history.push(entry);window.integraticumCloud?.record(entry);data.history=data.history.slice(-2000);session.results.push({id:w.id,ok});if(ok)session.correct++;if(!ok&&item.tries<1)session.queue.push({id:w.id,tries:item.tries+1,exercise:mode,...(item.question?{question:{...item.question,options:shuffleLearning(item.question.options)}}:{})});session.index++;answer='';revealed=false;feedback=null;persistLearning();render()}
-function pauseSession(){if(confirm(uiText("Приостановить занятие? Можно продолжить позже.","Training pausieren? Du kannst später weiterlernen."))){persistLearning();session=null;learningSetup=false;go('plan')}}function endSession(){persistLearning();session=null;learningSetup=false;go('plan')}
+function nextQuestion(){if(!feedback)return;if(exerciseMode(session.queue[session.index])==='matching')return finishMatchingQuestion(session.queue[session.index]);let item=session.queue[session.index],w=word(item.id),mode=exerciseMode(item),ok=feedback.ok,r=rec(w.id)||{seen:0,streak:0};const entry={id:w.id,ok,mode,partial:!!feedback.partial,errorType:feedback.errorType||(ok?'correct':'recall'),at:Date.now(),eventId:crypto.randomUUID()};data.records[w.id]=reviewRecord(r,entry);data.history.push(entry);window.integraticumCloud?.record(entry);if(data.history.length>2000)data.history=data.history.slice(-2000);session.results.push({id:w.id,ok});if(ok)session.correct++;if(!ok&&item.tries<1)session.queue.push({id:w.id,tries:item.tries+1,exercise:mode,...(item.question?{question:{...item.question,options:shuffleLearning(item.question.options)}}:{})});session.index++;answer='';revealed=false;feedback=null;persistLearning();render()}
+function releaseSessionView(){session=null;answer='';feedback=null;revealed=false;window.speechSynthesis?.cancel?.();}function pauseSession(){if(confirm(uiText("Приостановить занятие? Можно продолжить позже.","Training pausieren? Du kannst später weiterlernen."))){persistLearning();releaseSessionView();learningSetup=false;go('plan')}}function endSession(){persistLearning();releaseSessionView();learningSetup=false;go('plan')}
 function reviewView(){
   let dueList=allWords().filter(due).sort((a,b)=>rec(a.id).due-rec(b.id).due);
   let fresh=allWords().filter(w=>!rec(w.id)).slice(0,15);
@@ -993,7 +993,7 @@ function focusToggleHtml(){const p=comfortPrefs();return '<div class="focus-tool
 
 function settingsView(){return `<h1>${uiText('Настройки','Einstellungen')}</h1><section class="card"><div class="field"><label for="uiLanguage">${uiText('Язык сайта','Sprache der Website')}</label><select id="uiLanguage" onchange="setUiLanguage(this.value)"><option value="ru" ${uiLanguage==='ru'?'selected':''}>Русский</option><option value="de" ${uiLanguage==='de'?'selected':''}>Deutsch</option></select></div><div class="field"><label for="lang">${uiText('Язык перевода карточек','Übersetzungssprache der Lernkarten')}</label><select id="lang" onchange="data.lang=this.value;save();render()"><option value="ru" ${data.lang==='ru'?'selected':''}>Русский</option><option value="uk" ${data.lang==='uk'?'selected':''}>Українська</option></select></div></section>${comfortSettings()}<section class="card"><h2>${uiText('Помощь и знакомство','Hilfe und Einführung')}</h2><p class="muted">${uiText('Посмотри, как устроены основные разделы сайта.','Lerne die wichtigsten Bereiche des Lernraums kennen.')}</p><button class="secondary wide" onclick="guideOpen(true)">${uiText('Повторить знакомство с сайтом','Einführung wiederholen')}</button></section><section class="card"><h3>${uiText('Резервное копирование','Datensicherung')}</h3><p class="foot">${uiText('Локальные данные могут исчезнуть при очистке памяти браузера.','Lokale Daten können beim Löschen der Browserdaten verloren gehen.')}</p><div class="actions">${btn(uiText('Скачать JSON','JSON herunterladen'),"exportData()",'')}${btn(uiText('Импорт JSON','JSON importieren'),"document.getElementById('importFile').click()")}</div><input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importData(this.files[0])"></section><section class="card"><h3>${uiText('Сведения','Informationen')}</h3><p class="foot">Integraticum · Dein Lernraum</p></section>`}
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='integraticum-backup-v02.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}async function importData(file){if(!file)return;try{let x=JSON.parse(await file.text());if(x.version!==2||!Array.isArray(x.sets)||!Array.isArray(x.custom)||!x.records||!Array.isArray(x.history))throw Error('format');if(confirm(uiText('Заменить все локальные данные содержимым файла?','Alle lokalen Daten durch den Dateiinhalt ersetzen?'))){data={...structuredClone(defaults),...x};save();go('home')}}catch{showNotice(uiText('Файл не подходит для версии 0.2. Импорт не выполнен.','Die Datei ist nicht mit Version 0.2 kompatibel. Import abgebrochen.'),'error')}}
-window.integraticumBridge={get data(){return data},word,startSet,save,switchAccount(uid){if(accountDataUid===uid)return;closeQuickAdd();guideActive=false;guideStep=0;guideAccount=null;if(page==='guide')page='home';accountDataUid=uid;const key=uid?KEY+':'+uid:KEY;const existing=load(key);for(const k of Object.keys(data))delete data[k];Object.assign(data,structuredClone(defaults),existing);learningSetup=false;learningSet='';learningSource='library';learningOrder='new';learningFilter={level:'all',topic:'all',part:'all'};session=null;selectedSet=null;selectedWord=null;editor=null;thematicSearchQuery='';thematicSelected='';thematicWordOrigin=null;masteryLevel='';masteryTopic='';feedback=null;answer='';revealed=false;if(['session','set','editor','bulk','thematicSet','word'].includes(page))page='account';window.render?.()}};window.render=render;
+window.integraticumBridge={get data(){return data},word,startSet,save,switchAccount(uid){if(accountDataUid===uid)return;closeQuickAdd();guideActive=false;guideStep=0;guideAccount=null;if(page==='guide')page='home';accountDataUid=uid;const key=uid?KEY+':'+uid:KEY;const existing=load(key);for(const k of Object.keys(data))delete data[k];Object.assign(data,structuredClone(defaults),existing);learningSetup=false;learningSet='';learningSource='library';learningOrder='new';learningFilter={level:'all',topic:'all',part:'all'};releaseSessionView();selectedSet=null;selectedWord=null;editor=null;importPreview=[];bulkTarget=null;thematicSearchQuery='';thematicSelected='';thematicWordOrigin=null;masteryLevel='';masteryTopic='';feedback=null;answer='';revealed=false;if(['session','set','editor','bulk','thematicSet','word'].includes(page))page='account';window.render?.()}};window.render=render;
 
 
 /* Grammar support for reviewed cards. Match part and sense, never spelling alone. */
@@ -1899,16 +1899,22 @@ try{
   if(!user){progressStatus('Войдите для облачного сохранения.');return;}
   progressStatus('Загрузка облачного прогресса…');
   const ref=collection(db,'personalProgress',user.uid,'answers');
+  let receivedProgress=false;
   progressUnsubscribe=onSnapshot(ref,{includeMetadataChanges:true},snapshot=>{
    if(auth.currentUser?.uid!==user.uid||accountDataUid!==user.uid)return;
-   const merged=new Map();
-   for(const h of data.history)merged.set(h.eventId||JSON.stringify([h.id,h.at,h.mode,h.ok]),h);
-   for(const d of snapshot.docs){const h={...d.data(),eventId:d.id};merged.set(d.id,h);}
-   data.history=[...merged.values()].sort((a,b)=>a.at-b.at).slice(-2000);
-   const records={...data.records};
-   const byWord=new Map();for(const h of data.history){if(!byWord.has(h.id))byWord.set(h.id,[]);byWord.get(h.id).push(h);}
-   for(const [id,items] of byWord){const old=records[id];if(!old||items.length>=old.seen)records[id]=items.reduce(reviewRecord,null);}
-   data.records=records;save();progressStatus(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites?'Локальная копия прогресса':'Облачный прогресс загружен');
+   const changed=!receivedProgress||snapshot.docChanges().length>0;
+   if(changed){
+    receivedProgress=true;
+    const merged=new Map();
+    for(const h of data.history)merged.set(h.eventId||JSON.stringify([h.id,h.at,h.mode,h.ok]),h);
+    for(const d of snapshot.docs){const h={...d.data(),eventId:d.id};merged.set(d.id,h);}
+    data.history=[...merged.values()].sort((a,b)=>a.at-b.at).slice(-2000);
+    const records={...data.records},byWord=new Map();
+    for(const h of data.history)byWord.set(h.id,reviewRecord(byWord.get(h.id),h));
+    for(const [id,record] of byWord){const old=records[id];if(!old||record.seen>=old.seen)records[id]=record;}
+    data.records=records;save();
+   }
+   progressStatus(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites?'Локальная копия прогресса':'Облачный прогресс загружен');
    if(!snapshot.metadata.fromCache&&!snapshot.metadata.hasPendingWrites) captureActivity(user.uid,snapshot.docs);
    if(!snapshot.metadata.fromCache){const ids=new Set(snapshot.docs.map(d=>d.id));for(const h of data.history)if(h.eventId&&!ids.has(h.eventId))window.integraticumCloud.record(h);}
   },()=>progressStatus('Облачная синхронизация недоступна. Ответы сохранены локально.'));

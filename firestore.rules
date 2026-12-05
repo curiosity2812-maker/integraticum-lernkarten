@@ -213,8 +213,44 @@ service cloud.firestore {
       allow get, list: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['kind','key','payload','deleted'])
-        && request.resource.data.kind in ['sets','custom','learningSessions','settings']
-        && request.resource.data.key is string && request.resource.data.key.size() <= 300
+        && request.resource.data.kind in ['sets','custom','learningSessions','settings','comfortFavorite']
+        && request.resource.data.key is string
+        && (request.resource.data.kind == 'comfortFavorite'
+          ? request.resource.data.key.size() <= 320
+            && request.resource.data.key.matches('^(thematic|personal|word):.{1,300}
+        && request.resource.data.payload is string && request.resource.data.payload.size() <= 700000
+        && request.resource.data.deleted is bool;
+    }
+    match /personalProgress/{uid}/answers/{answerId} {
+      allow get, list: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['id','ok','mode','partial','errorType','at'])
+        && request.resource.data.id is string && request.resource.data.id.size() <= 300
+        && request.resource.data.ok is bool
+        && request.resource.data.mode in ['choice','typing','cards','recall','article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation','context_choice','context_prep','context_case','context_form','context_write']
+        && request.resource.data.at is number
+        && request.resource.data.errorType is string && request.resource.data.errorType.size() <= 80
+        && request.resource.data.get('partial',false) is bool;
+    }
+    match /calendarEvents/{eventId} {
+      allow get, list: if signedIn();
+      allow create, update: if role() == 'super_admin'
+        && request.resource.data.keys().hasOnly(['type','start','end','group','note'])
+        && request.resource.data.type in ['cancel','holiday','move','extra','other']
+        && request.resource.data.group in ['all','1','2']
+        && request.resource.data.start is string && request.resource.data.start.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.end is string && request.resource.data.end.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.start <= request.resource.data.end
+        && request.resource.data.note is string && request.resource.data.note.size() <= 1000;
+      allow delete: if role() == 'super_admin';
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
+)
+            && (request.resource.data.deleted == true ? request.resource.data.payload == '' : request.resource.data.payload == 'true')
+          : request.resource.data.key.size() <= 300)
         && request.resource.data.payload is string && request.resource.data.payload.size() <= 700000
         && request.resource.data.deleted is bool;
     }

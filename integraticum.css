@@ -432,3 +432,50 @@ button.control-icon { width: var(--control-height); display: inline-grid; place-
   .nav button .icon { width: 19px; height: 19px; }
   .app { padding-bottom: calc(85px + env(safe-area-inset-bottom)); }
 }
+
+/* Home dashboard — calm hierarchy, clear actions and real learning state. */
+.home-welcome { margin-bottom: var(--space-6); }
+.home-welcome h1 { margin-bottom: var(--space-2); }
+.home-welcome p { margin: 0; }
+.home-welcome .home-date { color: var(--muted); font-size: .875rem; margin-bottom: var(--space-2); }
+.home-learning-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:var(--layout-gap); align-items:stretch; margin-bottom:var(--space-5); }
+.home-focus,.home-review { min-width:0; display:flex; flex-direction:column; align-items:flex-start; border-radius:var(--radius); padding:clamp(20px,3vw,30px); }
+.home-focus { background:linear-gradient(125deg,#245a43,#103e2c); color:#fffdf8; }
+.home-focus h2 { color:inherit; margin:var(--space-3) 0 var(--space-2); font-size:clamp(1.45rem,2.8vw,2rem); max-width:22ch; }
+.home-eyebrow { font-size:.8rem; font-weight:650; color:#dcebdd; }
+.home-focus p { color:#eff5ea; margin:0 0 var(--space-4); }
+.home-focus > button:not(.home-focus-link) { margin-top:auto; display:flex; align-items:center; justify-content:center; gap:8px; background:var(--cream); color:var(--forest); }
+.home-focus button .icon,.home-section-heading button .icon { width:16px;height:16px; }
+.home-focus .home-focus-link { background:transparent;color:#f1f5ed;padding-inline:0;text-align:left; }
+.home-session-progress { width:100%; max-width:480px; margin:var(--space-3) 0 var(--space-5); }
+.home-session-progress p { margin-bottom:var(--space-2);font-size:.875rem; }
+#view .home-session-progress progress,#view .home-session-progress progress::-webkit-progress-bar { background:#ffffff35; }
+#view .home-session-progress progress::-webkit-progress-value { background:#f5ead1; }
+#view .home-session-progress progress::-moz-progress-bar { background:#f5ead1; }
+.home-review { background:var(--sage); color:var(--forest); border:1px solid #d9e0cd; }
+.home-review-icon { display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#fffdf8; margin-bottom:var(--space-3); }
+.home-review h2 { font-size:1.1rem; margin-bottom:var(--space-2); }
+.home-review-count { font-size:clamp(2.25rem,4vw,3rem);font-weight:750;line-height:1.15; font-variant-numeric:tabular-nums; }
+.home-review p { margin:var(--space-2) 0 var(--space-4); }
+.home-review button { margin-top:auto; width:100%; }
+.home-section-heading { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2); margin-bottom:var(--space-3); }
+.home-section-heading h2 { display:flex;align-items:center;gap:8px;margin:0; }
+.home-section-heading button { display:flex;align-items:center;gap:4px;padding-inline:8px; }
+.home-metrics { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3); }
+.home-metric { display:flex;align-items:flex-start;gap:var(--space-2);padding:var(--space-3);border-radius:12px;background:#f5f4ec;min-width:0; }
+.home-metric .icon { width:22px;height:22px;color:var(--action); }
+.home-metric div { min-width:0; }
+.home-metric b { display:block;font-size:clamp(1.2rem,2.8vw,1.7rem);font-variant-numeric:tabular-nums;line-height:1.2;overflow-wrap:anywhere; }
+.home-metric small { display:block;font-size:.8125rem;color:var(--muted);overflow-wrap:anywhere; }
+.home-metric-note { font-size:.75rem;margin:var(--space-3) 0 0; }
+.home-navigation-title { margin:var(--space-6) 0 var(--space-3); }
+.home-shortcuts { margin-top:0; }
+.home-shortcuts .v6-tile { min-height:84px; }
+.home-calendar-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);margin-bottom:var(--space-4); }
+.home-calendar-row { display:flex;align-items:flex-start;gap:var(--space-3);padding:var(--space-3);border:1px solid var(--line);border-radius:12px; }
+.home-calendar-row .cal-group-mark { flex:none;padding:4px 8px; }
+.home-calendar-row div { min-width:0; }
+.home-calendar-row small { display:block;color:var(--muted);font-size:.8rem; }
+@media(min-width:1150px){#view .home-shortcuts { grid-template-columns:repeat(3,minmax(0,1fr)); }}
+@media(max-width:700px){.home-learning-grid,.home-calendar-list { grid-template-columns:minmax(0,1fr); }.home-focus,.home-review { padding:var(--space-5); }.home-focus > button:not(.home-focus-link) { width:100%; }.home-metric { flex-direction:column;gap:4px;padding:8px; }.home-calendar-row { align-items:center; }}
+@media(max-width:350px){.home-metrics { grid-template-columns:1fr; }.home-metric { flex-direction:row;gap:8px;align-items:center; }}

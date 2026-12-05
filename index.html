@@ -1065,7 +1065,7 @@ function v6Banner(title, description, action, button) {
     <div class="banner-cards" aria-hidden="true"><span lang="de">die Stadt</span></div></section>`;
 }
 
-function homeLearningSummary(workspace,now=new Date()){
+function homeLearningSummary(workspace){
  const records=Object.values(workspace.records||{}),history=Array.isArray(workspace.history)?workspace.history:[];
  const pending=(workspace.learningSessions||[]).map((x,i)=>({x,i})).filter(({x})=>Array.isArray(x?.queue)&&Number.isInteger(x.index)&&x.index>=0&&x.index<x.queue.length).pop()||null;
  const correct=history.filter(x=>x.ok).length;
@@ -1093,7 +1093,7 @@ function homeCalendarCard(){
  if(!allowed)return '<section class="card home-calendar"><div class="home-section-heading"><h2>'+uiIcon('calendar')+uiText('Календарь занятий','Unterrichtskalender')+'</h2></div><p class="muted">'+uiText('Расписание доступно участникам учебных групп.','Der Stundenplan ist für Mitglieder der Lerngruppen verfügbar.')+'</p>'+action+'</section>';
  if(!api.calendarReady?.())return '<section class="card home-calendar"><div class="home-section-heading"><h2>'+uiIcon('calendar')+heading+'</h2></div><p class="muted">'+uiText('Расписание пока не подтверждено.','Der Stundenplan ist noch nicht bestätigt.')+'</p>'+action+'</section>';
  const dates=homeNextLessons(api.calendarEvents()||[]);
- return '<section class="card home-calendar"><div class="home-section-heading"><h2>'+uiIcon('calendar')+heading+'</h2></div><div class="home-calendar-list">'+dates.map(x=>'<div class="home-calendar-row">'+calendarGroupMark(x.group,'lesson',true)+'<div>'+(x.date?'<b>'+e(x.date.toLocaleDateString(uiLanguage==='de'?'de-CH':'ru-RU',{weekday:'short',day:'numeric',month:'long'}))+'</b><small>'+ (x.type==='lesson'?'18:00–20:30':uiText('Дополнительное занятие · время в календаре','Zusätzlicher Unterricht · Zeit im Kalender'))+'</small>':'<span class="muted">'+uiText('Нет занятий в ближайшие 60 дней','Kein Unterricht in den nächsten 60 Tagen')+'</span>')+'</div></div>').join('')+'</div>'+action+'</section>';
+ return '<section class="card home-calendar"><div class="home-section-heading"><h2>'+uiIcon('calendar')+heading+'</h2></div><div class="home-calendar-list">'+dates.map(x=>'<div class="home-calendar-row">'+calendarGroupMark(x.group,'lesson',true)+'<div>'+(x.date?'<b>'+e(x.date.toLocaleDateString(uiLanguage==='de'?'de-CH':'ru-RU',{weekday:'short',day:'numeric',month:'long'}))+'</b><small>'+ (x.type==='lesson'?'18:00–20:30':uiText('Дополнительное занятие · время уточнить','Zusätzlicher Unterricht · Uhrzeit noch klären'))+'</small>':'<span class="muted">'+uiText('Нет занятий в ближайшие 60 дней','Kein Unterricht in den nächsten 60 Tagen')+'</span>')+'</div></div>').join('')+'</div>'+action+'</section>';
 }
 function v6Home() {
  const summary=homeLearningSummary(data),dueCount=countDue(),pending=summary.pending;

@@ -79,7 +79,7 @@ async function scenario(n){
    const teacherSummary=await timeout(getDocFromServer(doc(teacher,'groups',group,'activity',uid)));
    assert.deepEqual(teacherSummary.data(),summary,'Teacher aggregate '+uid);
    assert.equal((await timeout(getDocFromServer(doc(db,'courseSets',group)))).exists(),true,'Group access '+uid);
-  })));
+  }));
   for(let i=0;i<outcomes.length;i++)if(outcomes[i].status==='rejected')errors.push({uid:users[i].uid,message:String(outcomes[i].reason)});
   assert.equal(errors.length,0,JSON.stringify(errors));
   const roster=await timeout(getDocsFromServer(query(collection(teacher,'memberships'),where('groupId','==',group))));

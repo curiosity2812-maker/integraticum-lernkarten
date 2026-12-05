@@ -215,11 +215,14 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['kind','key','payload','deleted'])
         && request.resource.data.kind in ['sets','custom','learningSessions','settings','comfortFavorite']
         && request.resource.data.key is string
-        && (request.resource.data.kind == 'comfortFavorite'
-          ? request.resource.data.key.size() <= 320
-            && request.resource.data.key.matches('^(thematic|personal|word):.{1,300}
         && request.resource.data.payload is string && request.resource.data.payload.size() <= 700000
-        && request.resource.data.deleted is bool;
+        && request.resource.data.deleted is bool
+        && ((request.resource.data.kind == 'comfortFavorite'
+             && request.resource.data.key.size() <= 320
+             && request.resource.data.key.matches('^(thematic|personal|word):.{1,300}$')
+             && ((request.resource.data.deleted && request.resource.data.payload == '')
+                 || (!request.resource.data.deleted && request.resource.data.payload == 'true')))
+            || (request.resource.data.kind != 'comfortFavorite' && request.resource.data.key.size() <= 300));
     }
     match /personalProgress/{uid}/answers/{answerId} {
       allow get, list: if signedIn() && request.auth.uid == uid;

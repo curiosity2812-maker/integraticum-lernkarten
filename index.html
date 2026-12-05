@@ -367,7 +367,7 @@ function contextualQuestion(mode,w,lang,random=Math.random){
  const isCase=mode==='context_case';
  const correct=isCase?r.kasus:r.correct;
  const options=isCase?['Akkusativ','Dativ','Genitiv']:r.options;
- return {version:1,mode,wordId:w.id,lang,prompt:isCase?r.prompt.replace('___',r.correct):r.prompt,meaning:lexicalTranslation(w,lang),detail:isCase?'?':undefined,options:shuffleLearning(options,random),correct,accepted:[correct],contextRule:r.rule,contextSentence:r.prompt.replace('___',r.correct),errorType:mode};
+ return {version:1,mode,wordId:w.id,lang,prompt:isCase?r.prompt.replace('___',r.correct):r.prompt,meaning:lexicalTranslation(w,lang),detail:isCase?r.correct+' + ?':r.kind==='form'?w.de:undefined,options:shuffleLearning(options,random),correct,accepted:[correct],contextRule:r.rule,contextSentence:r.prompt.replace('___',r.correct),errorType:mode};
 }
 function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
  if(!reviewedLexeme(w)||!w.id)return null;
@@ -481,7 +481,7 @@ function lexicalControls(item,w){
  (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br><b>'+e(w.de)+'</b> — '+e(q.meaning)+(q.contextRule?'<br>'+e(q.contextSentence)+'<br><b>'+e(q.contextRule)+'</b>':'')+(q.relation?'<br><b>'+e(q.correct)+'</b> — '+e(q.relation.targetMeaning)+'<br>'+e(uiText(q.relation.ru,q.relation.de)):'')+(q.accepted?.length>1?'<br>'+uiText('Допустимые формы: ','Gültige Formen: ')+e(q.accepted.join(' / ')):'')+'</div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkLexical()','wide'));
 }
 function contextWriteControls(q,w){
- return '<p class="muted">'+uiText('Впиши подходящее слово','Fülle die Lücke aus')+'</p><div class="word center">'+e(q.prompt)+'</div><input id="typed" type="text" autocomplete="off" autocapitalize="off" value="'+e(answer)+'" oninput="answer=this.value" '+(feedback?'disabled':'')+'>'+
+ return '<p class="muted">'+uiText('Впиши подходящее слово','Fülle die Lücke aus')+'</p><div class="word center">'+e(q.prompt)+'</div><p class="center muted">'+e(w.de)+'</p><input id="typed" type="text" autocomplete="off" autocapitalize="off" value="'+e(answer)+'" oninput="answer=this.value" '+(feedback?'disabled':'')+'>'+
  (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br>'+e(q.contextSentence)+'<br><b>'+e(q.contextRule)+'</b></div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkContextWrite()','wide'));
 }
 function checkContextWrite(){

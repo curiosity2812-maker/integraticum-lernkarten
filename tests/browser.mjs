@@ -248,8 +248,12 @@ const adminRole=await fetch(roleUrl,{method:'PATCH',headers:{Authorization:'Bear
 await p.reload();await p.waitForFunction(()=>window.integraticumCourse?.accountProfile()?.role==='super_admin',{},{timeout:60000});
 await p.evaluate(()=>go('calendar'));
 const month=await p.locator('#view h2').first().textContent();
-await p.getByRole('button',{name:'›',exact:true}).click();assert.notEqual(await p.locator('#view h2').first().textContent(),month);
-await p.getByRole('button',{name:'‹',exact:true}).click();assert.equal(await p.locator('#view h2').first().textContent(),month);
+await p.getByRole('button',{name:'›',exact:true}).click();
+await p.waitForFunction(previous=>document.querySelector('#view h2')?.textContent!==previous,month,{timeout:10000});
+assert.notEqual(await p.locator('#view h2').first().textContent(),month);
+await p.getByRole('button',{name:'‹',exact:true}).click();
+await p.waitForFunction(previous=>document.querySelector('#view h2')?.textContent===previous,month,{timeout:10000});
+assert.equal(await p.locator('#view h2').first().textContent(),month);
 const observers=[];
 try{
 for(const role of ['student','teacher']){

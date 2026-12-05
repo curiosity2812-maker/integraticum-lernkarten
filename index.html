@@ -134,7 +134,7 @@ function quickNavigation(){
  return '<nav class="quick-navigation" aria-label="'+uiText('Быстрые переходы','Schnellzugriff')+'">'+links.map(([key,icon,ru,de])=>'<button class="secondary" onclick="go(\''+key+'\')">'+uiIcon(icon)+'<span>'+uiText(ru,de)+'</span></button>').join('')+'</nav>';
 }
 
-function go(p){if(page==='bulk'&&p!=='bulk'){importPreview=[];bulkTarget=null;}if(page==='editor'&&p!=='editor')editor=null;closeQuickAdd();window.integraticumCourse?.managementNavigate?.(p);if(p!=='courses')courseSectionFilter=null;closeMenu();page=p;render();window.scrollTo(0,0)}function render(){rememberPage();let views={home:v6Home,guide:guideView,library:v6Library,thematic:thematicLibraryView,thematicSet:thematicSetView,sets:setsView,review:reviewView,progress:progressView,mastery:masteryView,settings:settingsView,favorites:favoritesView,account:accountView,courses:courseView,notifications:notificationsView,word:wordView,set:setView,editor:editorView,bulk:bulkView,plan:v6Plan,calendar:calendarView,admin:managementView,adminUsers:managementView,adminGroups:managementView,adminSets:managementView,adminActivity:managementView,groupActivity:managementView,session:sessionView};const root=document.getElementById('view'),changed=root.dataset.view!==page;root.dataset.view=page;root.classList.remove('page-enter');if(changed)void root.offsetWidth;const guideMarkup=guideReturnBar();
+function go(p){if(['library','word'].includes(page)&&!['library','word'].includes(p))window.integraticumReleaseDictionaryCaches?.();if(page==='bulk'&&p!=='bulk'){importPreview=[];bulkTarget=null;}if(page==='editor'&&p!=='editor')editor=null;closeQuickAdd();window.integraticumCourse?.managementNavigate?.(p);if(p!=='courses')courseSectionFilter=null;closeMenu();page=p;render();window.scrollTo(0,0)}function render(){rememberPage();let views={home:v6Home,guide:guideView,library:v6Library,thematic:thematicLibraryView,thematicSet:thematicSetView,sets:setsView,review:reviewView,progress:progressView,mastery:masteryView,settings:settingsView,favorites:favoritesView,account:accountView,courses:courseView,notifications:notificationsView,word:wordView,set:setView,editor:editorView,bulk:bulkView,plan:v6Plan,calendar:calendarView,admin:managementView,adminUsers:managementView,adminGroups:managementView,adminSets:managementView,adminActivity:managementView,groupActivity:managementView,session:sessionView};const root=document.getElementById('view'),changed=root.dataset.view!==page;root.dataset.view=page;root.classList.remove('page-enter');if(changed)void root.offsetWidth;const guideMarkup=guideReturnBar();
 if(page==='notifications'&&!changed&&root.__notificationGuide===guideMarkup&&root.querySelector('#notificationContent')){
   refreshNotificationsView(root);
 }else{
@@ -1070,6 +1070,7 @@ function grammarSupportHtml(w) {
   let imported = [];
   let a2Reviewed = [];
   let b1Reviewed = [];
+  let reviewedCount=0,a2ReviewedCount=0;
   let b1State = 'loading';
   const status = {reviewed:'loading', legacy:'loading', a2:'loading'};
   let dictionaryPage = 1;
@@ -1096,11 +1097,12 @@ function grammarSupportHtml(w) {
   function jsarg(s) { return "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, '\\x27').replace(/</g, '\\x3c') + "'"; }
   const fold = text => norm(text).replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue')
     .replace(/ß/g,'ss').normalize('NFD').replace(/\u0301/g,'').normalize('NFC').replace(/ё/g,'е');
-  let dictionaryIndex=null,visibleOfficial=[];const searchTextCache=new WeakMap();
+  let dictionaryIndex=null,visibleOfficial=[],searchTextCache=new WeakMap();
   function officialDictionaryCards(){const index=window.integraticumWordIndex;if(!index)return CATALOG.filter(w=>!w.dictionary_duplicate);if(dictionaryIndex!==index){dictionaryIndex=index;visibleOfficial=CATALOG.filter(w=>!w.dictionary_duplicate);}return visibleOfficial;}
   window.dictionaryCards = () => [...officialDictionaryCards(),...data.custom.filter(w=>!w.dictionary_duplicate)];
   function searchText(w){const build=()=>fold(`${w.de} ${w.lemma||''} ${w.ru} ${w.uk} ${w.equivalent||''} ${w.usageSearch||''}`);if(window.integraticumWordIndex?.get(w.id)!==w)return build();let value=searchTextCache.get(w);if(value===undefined){value=build();searchTextCache.set(w,value);}return value;}
   let facetSource=null,facetIndex=null;
+  window.integraticumReleaseDictionaryCaches=()=>{dictionaryIndex=null;visibleOfficial=[];facetSource=null;facetIndex=null;searchTextCache=new WeakMap();};
   function officialFacets(){
     const cards=officialDictionaryCards();
     if(facetSource===cards&&facetIndex)return facetIndex;
@@ -1152,11 +1154,11 @@ function grammarSupportHtml(w) {
     const html = nativeLibraryView();
     const checked = status.reviewed === 'loading' ? uiText("Загружаются карточки A1…","A1-Lernkarten werden geladen…")
       : status.reviewed === 'failed' ? uiText("Карточки A1 не загрузились. Обновите страницу.","A1-Lernkarten konnten nicht geladen werden. Lade die Seite neu.")
-      : `A1 · ${reviewed.length} ${uiText('карточек с проверенным русским переводом','Lernkarten mit geprüfter russischer Übersetzung')}`;
+      : `A1 · ${reviewedCount} ${uiText('карточек с проверенным русским переводом','Lernkarten mit geprüfter russischer Übersetzung')}`;
     const legacy = status.legacy === 'loading' ? uiText(" · Загружается общий словарь…"," · Das Wörterbuch wird geladen…")
       : status.legacy === 'failed' ? uiText(" · Общий словарь не загрузился. Обновите страницу."," · Das Wörterbuch konnte nicht geladen werden. Lade die Seite neu.")
       : ` · ${uiText('Записей в библиотеке:','Einträge im Wörterbuch:')} ${window.integraticumDictionaryCount.toLocaleString('ru-RU')}`;
-    const checkedA2 = status.a2==='loading'?uiText(" · Загружаются карточки A2…"," · A2-Lernkarten werden geladen…"):status.a2==='failed'?uiText(" · Карточки A2 не загрузились. Обновите страницу."," · A2-Lernkarten konnten nicht geladen werden. Lade die Seite neu."):` · A2 · ${a2Reviewed.length} ${uiText('проверенных карточек','geprüfte Lernkarten')}`;
+    const checkedA2 = status.a2==='loading'?uiText(" · Загружаются карточки A2…"," · A2-Lernkarten werden geladen…"):status.a2==='failed'?uiText(" · Карточки A2 не загрузились. Обновите страницу."," · A2-Lernkarten konnten nicht geladen werden. Lade die Seite neu."):` · A2 · ${a2ReviewedCount} ${uiText('проверенных карточек','geprüfte Lernkarten')}`;
     const b1Status = {loading:uiText(" · Загружается словарь B1…"," · Das B1-Wörterbuch wird geladen…"),
       failed:uiText(" · Словарь B1 не загрузился. Обновите страницу."," · Das B1-Wörterbuch konnte nicht geladen werden. Lade die Seite neu.")}[b1State] || '';
     const notice = `<div class="dictionary-state" role="status">${checked}${checkedA2}${legacy}${b1Status}</div>`;
@@ -1342,11 +1344,14 @@ function grammarSupportHtml(w) {
     CATALOG.splice(0, CATALOG.length, ...confirmedCards, ...b1Cards, ...older);
     const wordIndex=new Map();let visibleCount=0;
     for(const w of CATALOG){wordIndex.set(w.id,w);if(!w.dictionary_duplicate)visibleCount++;}
+    window.integraticumReleaseDictionaryCaches();
     window.integraticumWordIndex=wordIndex;
     window.integraticumDictionaryCount=visibleCount;
     window.integraticumMasteryCatalog=[status.reviewed,status.a2,b1State].includes('failed')?'failed':[status.reviewed,status.a2,b1State].every(x=>x==='ready')?'ready':'loading';
     catalogLoadMetrics.rebuilds.push({cards:CATALOG.length,elapsedMs:performance.now()-rebuildStart,legacy:status.legacy,reviewed:window.integraticumMasteryCatalog});
     window.integraticumFullCatalog=[status.reviewed,status.a2,status.legacy,b1State].includes('failed')?'failed':[status.reviewed,status.a2,status.legacy,b1State].every(x=>x==='ready')?'ready':'loading';
+    // All four sources have settled; no future rebuild is scheduled. Retain the canonical cards only.
+    if(window.integraticumFullCatalog==='ready'){builtIn.length=0;reviewed=[];imported=[];a2Reviewed=[];b1Reviewed=[];}
     if (['library','home','plan','review','word','thematic','thematicSet','favorites','mastery','progress'].includes(page)) render();
   }
 
@@ -1366,6 +1371,7 @@ function grammarSupportHtml(w) {
         rows.some(w => !w.de || !w.ru || w.level!=='A1')) {
       throw new Error('Не удалось проверить состав словаря A1.');
     }
+    reviewedCount=rows.length;
     reviewed = rows.map(w => ({...w, part:reviewedParts[w.part]||w.part,
       official:true, level_verified:true, a1Reviewed:true}));
   });
@@ -1380,6 +1386,7 @@ function grammarSupportHtml(w) {
         w.source_evidence.meaning.some(url=>!/^https:\/\//.test(url)))) {
       throw new Error('Не удалось проверить состав словаря A2.');
     }
+    a2ReviewedCount=rows.length;
     a2Reviewed = rows;
   });
   loadDictionary(LEGACY_SOURCE, 'legacy', async rows => { imported = await adaptLegacy(rows); });
@@ -1789,7 +1796,8 @@ function chooseLearning(source,id=''){
   learningSetup=true;go('plan');
 }
 function resumeLearning(i){if(!window.integraticumAuthReady)return showNotice(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."),'warning');const saved=data.learningSessions?.[i];if(!saved||saved.index>=saved.queue.length||!saved.queue.slice(saved.index).every(x=>word(x.id)&&(!x.question?.targetIds||x.question.targetIds.every(id=>word(id)))))return showNotice(uiText("Карточки занятия недоступны.","Die Lernkarten dieser Einheit sind nicht verfügbar."),'warning');session=structuredClone(saved);answer='';revealed=false;feedback=null;go('session');}
-function persistLearning(){if(!session)return;data.learningSessions??=[];const i=data.learningSessions.findIndex(x=>x.learningId===session.learningId);if(i<0)data.learningSessions.push(structuredClone(session));else data.learningSessions[i]=structuredClone(session);save();}
+function savedLearningSnapshot(value){if(value.index<value.queue.length)return structuredClone(value);return structuredClone({...value,queue:value.queue.map(({question,...item})=>item)});}
+function persistLearning(){if(!session)return;data.learningSessions??=[];const i=data.learningSessions.findIndex(x=>x.learningId===session.learningId),snapshot=savedLearningSnapshot(session);if(i<0)data.learningSessions.push(snapshot);else data.learningSessions[i]=snapshot;save();}
 function unifiedLearningSets(){return [...thematicSets().filter(s=>data.selectedSets.includes('thematic:'+s.id)).map(s=>({...s,name:thematicTitle(s),source:'thematic',sourceLabel:uiText('Тематический набор','Thematisches Lernset')})),...data.sets.map(x=>({...x,source:'personal',sourceLabel:x.description==='Подборка из библиотеки'?uiText("Подборка из библиотеки","Auswahl aus dem Wörterbuch"):uiText("Личный набор","Eigenes Lernset")})),...(window.integraticumCourse?.learningSets()||[]).map(x=>({...x,source:'course',sourceLabel:x.visibility==='public'?uiText("Общедоступный набор","Öffentliches Lernset"):uiText("Набор учебной группы","Lernset der Gruppe"),wordIds:(window.integraticumCourse.learningWords(x.id)||[]).map(w=>w.id)}))];}
 
 /* Vocabulary mastery: distinct verified card IDs, not a CEFR proficiency assessment. */

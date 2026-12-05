@@ -608,7 +608,7 @@ let contextTrainingRows = [];
 const contextModes = ["context_choice","context_prep","context_case","context_form","context_write"];
 function contextRowAllowed(r,w){
  if(/\b(?:Passiv|Konjunktiv(?:\s+II)?|Plusquamperfekt|Futur(?:\s+I{1,2})?)\b/i.test(r.rule||''))return false;
- if(w.level!=='B1'&&(r.kasus==='Genitiv'||/\bGenitiv\b/i.test(r.rule||'')))return false;
+ if(w?.level!=='B1'&&(r.kasus==='Genitiv'||/\bGenitiv\b/i.test(r.rule||'')))return false;
  if(/\bPräteritum\b/i.test(r.rule||'')&&!allowedVerbTenses(w).includes(1))return false;
  return true;
 }
@@ -698,7 +698,7 @@ function startSession(ids,mode){if(!window.integraticumAuthReady)return showNoti
 const q=groupMatchingQueue(buildLearningQueue(ids,mode,data.history,data.writing,id=>!!word(id),Math.random,(exercise,id)=>['listening','dictation'].includes(exercise)&&!wordAudioAvailable()?null:lexicalQuestion(exercise,word(id),reviewedPool,data.lang)),mode,reviewedPool,data.lang);if(!q.length)return showNotice(uiText("В наборе пока нет слов для занятия.","Dieses Lernset enthält noch keine Wörter."),'warning');session={queue:q,index:0,mode,correct:0,results:[],learningId:crypto.randomUUID()};persistLearning();answer='';revealed=false;feedback=null;go('session')}
 function reviewRecord(previous,h){const r=previous||{seen:0,streak:0};const streak=h.ok?r.streak+1:0;const hours=h.ok?[24,72,168,336,720,1440][Math.min(streak-1,5)]:h.partial?12:4;return {seen:r.seen+1,streak,due:h.at+hours*3600000,lastMode:h.mode};}
 function adaptiveMode(history,id,writing,tries=0){const recent=history.filter(h=>h.id===id).slice(-8),last=recent[recent.length-1];if(!last)return 'cards';if(!last.ok){if(['article_wrong','article_missing','spelling'].includes(last.errorType))return writing==='no'?'recall':'typing';if(last.errorType==='meaning'||last.errorType==='listening')return 'choice';return tries?'cards':'recall';}const modes=writing==='no'?['choice','recall','cards']:['recall','typing','choice'];return modes.find(m=>m!==last.mode)||'recall';}
-function exerciseMode(item){if(session.mode==='verb_forms'&&item.exercise==='recall'&&item.verbFallbackRevision===verbQuestionRevision)return 'recall';if(session.mode!=='smart'&&session.mode!=='choice')return session.mode;if(!item.exercise)item.exercise=session.mode==='choice'?'choice':adaptiveMode(data.history,item.id,data.writing,item.tries);if(item.exercise==='choice'&&session.queue[session.index]===item&&choices(word(item.id)).length!==4)item.exercise='recall';return item.exercise;}
+function exerciseMode(item){if(item.exercise==='recall'&&item.verbFallbackRevision===verbQuestionRevision)return 'recall';if(session.mode!=='smart'&&session.mode!=='choice')return session.mode;if(!item.exercise)item.exercise=session.mode==='choice'?'choice':adaptiveMode(data.history,item.id,data.writing,item.tries);if(item.exercise==='choice'&&session.queue[session.index]===item&&choices(word(item.id)).length!==4)item.exercise='recall';return item.exercise;}
 const sessionQualityPools=new WeakMap();
 function choices(w){
  const item=session.queue[session.index];
@@ -1932,8 +1932,16 @@ function refreshPendingVerbQuestions(value,getWord,pool,lang,random=Math.random)
  let changed=false;
  const pending=value.queue.slice(value.index).flatMap(item=>{
   const mode=value.mode==='smart'?item.exercise:value.mode;
-  if(mode!=='verb_forms'||item.verbFallbackRevision===verbQuestionRevision)return [item];
-  const w=getWord(item.id),q=item.question,allowed=allowedVerbTenses(w);
+  if(item.verbFallbackRevision===verbQuestionRevision)return [item];
+  const w=getWord(item.id),q=item.question;
+  if(contextModes.includes(mode)&&q&&!contextRowAllowed({rule:q.contextRule,kasus:mode==='context_case'?q.correct:null},w)){
+   changed=true;
+   const next=lexicalQuestion(mode,w,pool,lang,random);
+   if(next)return [{...item,question:next}];
+   const {question,...rest}=item;return [{...rest,exercise:'recall',verbFallbackRevision:verbQuestionRevision}];
+  }
+  if(mode!=='verb_forms')return [item];
+  const allowed=allowedVerbTenses(w);
   const tense=['Präsens','Präteritum','Perfekt'].findIndex(t=>q?.detail==='er / sie / es · '+t);
   if(q?.verbRevision===verbQuestionRevision&&allowed.includes(tense)&&q.wordId===item.id&&q.mode==='verb_forms'&&q.correct===verbLearningForms(w)?.[tense]&&q.options?.length===4&&q.options.includes(q.correct)&&new Set(q.options.map(norm)).size===4)return [item];
   changed=true;

@@ -76,3 +76,24 @@ console.log(JSON.stringify(run(lists,bank),null,2));
  `);
  console.log('Optimization parity:',JSON.stringify({choices:choiceTest(),progress:progressTest()}));
 }
+
+{
+ const source=read('index.html'),a=source.indexOf('function savedLearningSnapshot('),b=source.indexOf('function persistLearning(',a);
+ if(a<0||b<0)throw Error('Missing completed session compaction');
+ const check=new Function('structuredClone',source.slice(a,b)+`
+ const original={learningId:'example',index:1,mode:'smart',correct:1,results:[{id:'a',ok:true}],queue:[{id:'a',tries:0,exercise:'context',question:{prompt:'one',options:['a','b']}},{id:'b',tries:1,exercise:'matching',question:{pairs:[{id:'b'}],targetIds:['b']}}]};
+ let checks=0;const test=(ok,msg)=>{if(!ok)throw Error(msg);checks++;};
+ const pending=savedLearningSnapshot(original);
+ test(JSON.stringify(pending)===JSON.stringify(original),'pending queue unchanged');
+ pending.queue[0].question.options[0]='changed';test(original.queue[0].question.options[0]==='a','pending clone isolation');
+ original.index=2;const complete=savedLearningSnapshot(original);
+ test(complete.index===2&&complete.queue.length===2,'completed index and length retained');
+ test(complete.queue.every(x=>!('question' in x)),'completed question payload released');
+ test(complete.queue.map(x=>x.id).join(',')==='a,b'&&complete.queue[1].tries===1,'queue identities retained');
+ test(JSON.stringify(complete.results)===JSON.stringify(original.results)&&complete.correct===original.correct,'result summary retained');
+ test(!!original.queue[1].question,'active completion screen unaffected');
+ test(JSON.stringify(complete).length<JSON.stringify(original).length,'compact payload');
+ return {checks,originalBytes:JSON.stringify(original).length,compactBytes:JSON.stringify(complete).length};
+ `);
+ console.log('Completed session compaction: '+JSON.stringify(check(structuredClone)));
+}

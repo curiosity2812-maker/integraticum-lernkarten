@@ -44,3 +44,10 @@ jobs:
             firestore-debug.log
             ui-debug.log
           if-no-files-found: ignore
+      - name: Save visual review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-review
+          path: test-visual/
+          if-no-files-found: ignore

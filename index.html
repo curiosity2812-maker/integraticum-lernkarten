@@ -2071,6 +2071,12 @@ function refreshPendingVerbQuestions(value,getWord,pool,lang,random=Math.random)
   const mode=value.mode==='smart'?item.exercise:value.mode;
   if(item.verbFallbackRevision===verbQuestionRevision)return [item];
   const w=getWord(item.id),q=item.question;
+  if(['reverse_choice','listening','synonyms','antonyms','word_formation'].includes(mode)&&(!q?.optionDetails||q.optionDetails.length!==4)){
+   changed=true;
+   const next=lexicalQuestion(mode,w,pool,lang,random);
+   if(next)return [{...item,question:next}];
+   const {question,...rest}=item;return [{...rest,exercise:'recall',verbFallbackRevision:verbQuestionRevision}];
+  }
   if(contextModes.includes(mode)&&q&&!contextRowAllowed({rule:q.contextRule,kasus:mode==='context_case'?q.correct:null},w)){
    changed=true;
    const next=lexicalQuestion(mode,w,pool,lang,random);

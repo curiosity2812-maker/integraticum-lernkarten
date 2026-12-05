@@ -1920,7 +1920,7 @@ try{
  function workspaceItems(){const items=new Map();for(const kind of ['sets','custom','learningSessions'])for(const item of data[kind]||[]){const key=item.id||item.learningId;if(key)items.set(kind+':'+key,{kind,key,payload:JSON.stringify(item),deleted:false});}for(const key of workspaceFields)items.set('settings:'+key,{kind:'settings',key,payload:JSON.stringify(data[key]),deleted:false});const p=comfortPrefs();for(const [key,field] of Object.entries(comfortFields))items.set('settings:'+key,{kind:'settings',key,payload:JSON.stringify(p[field]),deleted:false});items.set('settings:comfortRecent',{kind:'settings',key:'comfortRecent',payload:JSON.stringify(p.recent.map(key=>({key,at:p.recentTimes[key]}))),deleted:false});for(const key of p.favorites)items.set('comfortFavorite:'+key,{kind:'comfortFavorite',key,payload:'true',deleted:false});return items;}
  function workspaceQueueKey(uid){return KEY+':workspacePending:'+uid;}
  function workspaceStore(){try{localStorage.setItem(workspaceQueueKey(workspaceUid),JSON.stringify([...workspacePending]));}catch(e){console.warn('Workspace queue storage failed',e)}}
- function workspaceCapture(){if(workspaceApplying||!workspaceUid||workspaceUid!==accountDataUid)return;const next=workspaceItems();for(const [id,item] of next)if(workspaceBase.get(id)?.payload!==item.payload)workspacePending.set(id,{...item,base:workspacePending.has(id)?(workspacePending.get(id).base??null):(workspaceRemote.get(id)??null)});for(const [id,item] of workspaceBase)if(!next.has(id))workspacePending.set(id,{...item,payload:'',deleted:true,base:workspacePending.has(id)?(workspacePending.get(id).base??null):(workspaceRemote.get(id)??null)});workspaceBase=next;workspaceStore();workspaceFlush();}
+ function workspaceCapture(){if(workspaceApplying||!workspaceUid||workspaceUid!==accountDataUid)return;const next=workspaceItems();let changed=false;for(const [id,item] of next)if(workspaceBase.get(id)?.payload!==item.payload){workspacePending.set(id,{...item,base:workspacePending.has(id)?(workspacePending.get(id).base??null):(workspaceRemote.get(id)??null)});changed=true;}for(const [id,item] of workspaceBase)if(!next.has(id)){workspacePending.set(id,{...item,payload:'',deleted:true,base:workspacePending.has(id)?(workspacePending.get(id).base??null):(workspaceRemote.get(id)??null)});changed=true;}if(changed){workspaceBase=next;workspaceStore();}if(workspacePending.size)workspaceFlush();}
  function workspaceEqual(a,b){return a===b||!!(a&&b&&a.kind===b.kind&&a.key===b.key&&a.payload===b.payload&&a.deleted===b.deleted);}
  function mergeComfortRecent(...lists){
   const seen=new Map();for(const list of lists)for(const entry of Array.isArray(list)?list:[]){if(!entry||typeof entry.key!=='string'||!/^(thematic|personal):.{1,300}$/.test(entry.key)||!Number.isSafeInteger(entry.at)||entry.at<0)continue;seen.set(entry.key,Math.max(seen.get(entry.key)||0,entry.at));}
@@ -1937,7 +1937,7 @@ try{
   }
   return {main:item};
  }
- function workspaceFlush(){if(!workspaceReady||workspaceUid!==auth.currentUser?.uid)return;const uid=workspaceUid;for(const [id,item] of workspacePending){const token=uid+'/'+id;if(workspaceSending.has(token))continue;workspaceSending.add(token);const base=item.base??null;const {base:ignored,...payload}=item;const conflictId=crypto.randomUUID();const target=doc(db,'personalProgress',uid,'workspace',encodeURIComponent(id));runTransaction(db,async tx=>{const snap=await tx.get(target);const result=workspaceResolve(payload,snap.exists()?snap.data():null,base,conflictId);tx.set(target,result.main);if(result.copy)tx.set(doc(db,'personalProgress',uid,'workspace',encodeURIComponent(result.copy.kind+':'+result.copy.key)),result.copy);return result;}).then(result=>{if(workspaceUid===uid&&workspacePending.get(id)===item){workspaceRemote.set(id,result.main);workspacePending.delete(id);if(id==='settings:comfortRecent'&&!result.main.deleted){const p=comfortPrefs(),merged=mergeComfortRecent(JSON.parse(result.main.payload),p.recent.map(key=>({key,at:p.recentTimes[key]})));p.recent=merged.map(x=>x.key);p.recentTimes=Object.fromEntries(merged.map(x=>[x.key,x.at]));saveComfort(false);workspaceBase.set(id,workspaceItems().get(id));if(page==='home'||page==='favorites')window.render?.();}workspaceStore();if(result.copy)progressStatus('Конфликт изменений: сохранена дополнительная копия.');}}).catch(()=>{if(workspaceUid===uid)progressStatus('Наборы сохранены локально; синхронизация не подтверждена.');}).finally(()=>{workspaceSending.delete(token);if(workspaceUid===uid&&workspacePending.has(id)&&workspacePending.get(id)!==item)workspaceFlush();});}}
+ function workspaceFlush(){if(!workspaceReady||workspaceUid!==auth.currentUser?.uid)return;const uid=workspaceUid;for(const [id,item] of workspacePending){const token=uid+'/'+id;if(workspaceSending.has(token))continue;workspaceSending.add(token);const base=item.base??null;const {base:ignored,...payload}=item;const conflictId=crypto.randomUUID();const target=doc(db,'personalProgress',uid,'workspace',encodeURIComponent(id));runTransaction(db,async tx=>{const snap=await tx.get(target);const remote=snap.exists()?snap.data():null;const result=workspaceResolve(payload,remote,base,conflictId);if(result.copy||!workspaceEqual(remote,result.main)||!workspaceEqual(payload,result.main))tx.set(target,result.main);if(result.copy)tx.set(doc(db,'personalProgress',uid,'workspace',encodeURIComponent(result.copy.kind+':'+result.copy.key)),result.copy);return result;}).then(result=>{if(workspaceUid===uid&&workspacePending.get(id)===item){workspaceRemote.set(id,result.main);workspacePending.delete(id);if(id==='settings:comfortRecent'&&!result.main.deleted){const p=comfortPrefs(),merged=mergeComfortRecent(JSON.parse(result.main.payload),p.recent.map(key=>({key,at:p.recentTimes[key]})));p.recent=merged.map(x=>x.key);p.recentTimes=Object.fromEntries(merged.map(x=>[x.key,x.at]));saveComfort(false);workspaceBase.set(id,workspaceItems().get(id));if(page==='home'||page==='favorites')window.render?.();}workspaceStore();if(result.copy)progressStatus('Конфликт изменений: сохранена дополнительная копия.');}}).catch(()=>{if(workspaceUid===uid)progressStatus('Наборы сохранены локально; синхронизация не подтверждена.');}).finally(()=>{workspaceSending.delete(token);if(workspaceUid===uid&&workspacePending.has(id)&&workspacePending.get(id)!==item)workspaceFlush();});}}
  function syncWorkspace(user){workspaceStop?.();workspaceStop=null;workspaceUid=user?.uid||null;workspaceReady=false;workspaceBase=workspaceItems();workspaceRemote=new Map();workspacePending=new Map();if(!user)return;try{workspacePending=new Map(JSON.parse(localStorage.getItem(workspaceQueueKey(user.uid))||'[]'));}catch{}const uid=user.uid;workspaceStop=onSnapshot(collection(db,'personalProgress',uid,'workspace'),{includeMetadataChanges:true},snapshot=>{if(workspaceUid!==uid||accountDataUid!==uid||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;workspaceCapture();workspaceRemote=new Map(snapshot.docs.map(d=>{const x=d.data();return [x.kind+':'+x.key,x]}));if(!workspaceReady){for(const [id,item] of workspaceBase)if(!workspaceRemote.has(id)&&!workspacePending.has(id)&&(item.kind!=='settings'||item.key==='comfortRecent'||Object.hasOwn(comfortFields,item.key)))workspacePending.set(id,item);if(!snapshot.size)for(const [id,item] of workspaceBase)if(!workspacePending.has(id))workspacePending.set(id,item);const localRecent=workspaceBase.get('settings:comfortRecent'),remoteRecent=workspaceRemote.get('settings:comfortRecent');if(localRecent&&remoteRecent&&!workspacePending.has('settings:comfortRecent')){const merged=mergeRecentItems(localRecent,remoteRecent);if(!workspaceEqual(merged,remoteRecent))workspacePending.set('settings:comfortRecent',{...merged,base:remoteRecent});}}
  const combined=new Map([...workspaceRemote,...workspacePending]);const p=comfortPrefs(),oldFocus=p.focus,favorites=new Set(p.favorites);workspaceApplying=true;try{for(const [id,item] of combined){if(item.kind==='comfortFavorite'){if(item.deleted)favorites.delete(item.key);else if(item.payload==='true')favorites.add(item.key);continue;}if(item.kind==='settings'){if(!item.deleted&&workspaceFields.includes(item.key))data[item.key]=JSON.parse(item.payload);else if(!item.deleted&&Object.hasOwn(comfortFields,item.key))p[comfortFields[item.key]]=JSON.parse(item.payload);else if(!item.deleted&&item.key==='comfortRecent'){const recent=mergeComfortRecent(JSON.parse(item.payload),workspacePending.has(id)&&workspaceRemote.has(id)&&!workspaceRemote.get(id).deleted?JSON.parse(workspaceRemote.get(id).payload):[]);p.recent=recent.map(x=>x.key);p.recentTimes=Object.fromEntries(recent.map(x=>[x.key,x.at]));}continue;}if(!['sets','custom','learningSessions'].includes(item.kind))continue;const arr=data[item.kind]||[];const i=arr.findIndex(x=>(x.id||x.learningId)===item.key);if(item.deleted){if(i>=0)arr.splice(i,1);}else{const value=JSON.parse(item.payload);if(i>=0)arr[i]=value;else arr.push(value);}data[item.kind]=arr;}p.favorites=[...favorites].slice(-1000);Object.assign(p,normalizeComfort(p));saveComfort(false);workspaceBase=workspaceItems();save();applyComfort();if(page==='session'&&oldFocus!==p.focus){const toolbar=document.querySelector('.focus-toolbar');if(toolbar)toolbar.outerHTML=focusToggleHtml();}}finally{workspaceApplying=false;}workspaceReady=true;workspaceStore();workspaceFlush();if(page!=='session'&&page!=='editor'&&page!=='bulk'){if(calendarInteractivePage())backgroundRender();else window.render?.();}},()=>{if(workspaceUid===uid)progressStatus('Облачное сохранение наборов недоступно.');});}
  window.integraticumWorkspace={capture:workspaceCapture,ready:()=>workspaceReady&&workspaceUid===accountDataUid};
@@ -1958,12 +1958,12 @@ try{
   assignmentListeners.push(onSnapshot(collection(db,'groups'),{includeMetadataChanges:true},snap=>{
    if(!valid()||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
    const ids=items=>items.map(g=>g.id).sort().join('|');
-   if(ids(snap.docs)!==ids(course.groups))loadCourse(user);
+   if(ids(snap.docs)!==ids(course.groups))loadCourse(user,{groups:snap});
   },report));
   for(const group of course.groups.filter(g=>!owned(g))){
    assignmentListeners.push(onSnapshot(doc(db,'groups',group.id,'teachers',user.uid),{includeMetadataChanges:true},snap=>{
     if(!valid()||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
-    if(snap.exists()!==course.assignments.includes(group.id))loadCourse(user);
+    if(snap.exists()!==course.assignments.includes(group.id))loadCourse(user,{grant:snap,grantGroup:group.id});
    },report));
   }
  }
@@ -1988,7 +1988,7 @@ try{
  const isTeacher=()=>['teacher','super_admin'].includes(course.role);
  let calendarItems=[],calendarStop=null,calendarReady=false; const refreshCourse=()=>{updateNavigation();if(page.startsWith('admin')||page==='groupActivity'||['home','courses','notifications','plan','calendar'].includes(page)||(page==='account'&&window.integraticumUser))backgroundRender()};
  const courseError=err=>{course.message=uiText("Ошибка: ","Fehler: ")+(err?.message||String(err));refreshCourse()};
- async function loadCourse(user) {
+ async function loadCourse(user,confirmed={}) {
   const request = ++courseLoad;
   courseLoaded=false;
   stopRequestListeners();
@@ -2002,7 +2002,7 @@ try{
   if (!user) return;
 
   try {
-   const profile = await getDocFromServer(doc(db,'users',user.uid));
+   const profile = confirmed.profile ?? await getDocFromServer(doc(db,'users',user.uid));
    if (request !== courseLoad) return;
    course.role = normalizedRole(profile.data()?.role);
    course.roleState = 'ready';
@@ -2022,7 +2022,7 @@ try{
   }
   try {
    const [groups, memberships, published] = await Promise.all([
-    readRows(collection(db,'groups')),
+    confirmed.groups ? Promise.resolve(rows(confirmed.groups)) : readRows(collection(db,'groups')),
     readRows(query(collection(db,'memberships'),where('uid','==',user.uid))),
     readRows(query(collection(db,'courseSets'),where('visibility','==','public'))),
    ]);
@@ -2031,7 +2031,7 @@ try{
 
    const assignments = course.role === 'teacher' ? await Promise.all(groups.filter(group=>!owned(group)).map(async group=>{
     try {
-     const grant = await getDocFromServer(doc(db,'groups',group.id,'teachers',user.uid));
+     const grant = confirmed.grantGroup===group.id && confirmed.grant ? confirmed.grant : await getDocFromServer(doc(db,'groups',group.id,'teachers',user.uid));
      return grant.exists() ? group.id : null;
     } catch (err) {
      collectionErrors.push(err?.message || String(err));
@@ -2197,7 +2197,7 @@ try{
    if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites||auth.currentUser?.uid!==user.uid)return;
    if(course.roleState==='ready'&&normalizedRole(snapshot.data()?.role)!==course.role){
     resetManagement();
-    loadCourse(user);
+    loadCourse(user,{profile:snapshot});
     if(page.startsWith('admin')||page==='groupActivity')backgroundRender();
    }
   },err=>console.warn('Profile subscription:',err.code));

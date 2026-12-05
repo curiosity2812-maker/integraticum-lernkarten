@@ -6,7 +6,8 @@ const m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function
 const code=s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
 const lists=['data/integraticum_a1_reviewed.json','data/integraticum_a2_reviewed.json',...Array.from({length:11},(_,i)=>'data/b1_catalog/cards_'+String(i+1).padStart(2,'0')+'.json')].map(p=>JSON.parse(read(p)));
 const sets=JSON.parse(read('data/thematic_sets/reviewed.json'));
-const run=new Function('lists','reviewedThematicSets',code+'\n'+String.raw`
+const bank=JSON.parse(read('data/context_training/reviewed.json'));
+const run=new Function('lists','reviewedThematicSets','bank',code+'\n'+String.raw`
 const uiText=(ru,de)=>ru;
 const pool=lists.flatMap((rows,i)=>rows.map(w=>({...w,part:({adjective:'adj',adverb:'adv',conjunction:'conj',expression:'phrase'})[w.part]||w.part,official:true,level:i<2?w.level:reviewedCatalogLevel(w),level_verified:i<2||!!reviewedCatalogLevel(w),a1Reviewed:i===0,a2Reviewed:i===1,b1Reviewed:i>=2,dictionary_duplicate:!!w.combined_into,ru:w.translations_ru.join('; '),uk:w.uk||''}))).filter(reviewedLexeme);
 const byId=new Map(pool.map(w=>[w.id,w]));
@@ -86,6 +87,26 @@ assert(pending.queue[2].question===current,'current question unnecessarily repla
 assert(pending.queue[3].exercise==='recall'&&!pending.queue[3].question,'fallback not retained');
 assert(!refreshPendingVerbQuestions(pending,lookup,[beginner],'ru',()=>.5),'migration not idempotent');
 
+
+const levelPool=[
+ {...beginner,id:'low',de:'lernen',ru:'учить',topic:'Arbeit'},
+ {...beginner,id:'high',de:'erlernen',ru:'учить',level:'B1',topic:'Arbeit'},
+ {...beginner,id:'wrong',de:'arbeiten',ru:'работать',topic:'Arbeit'},
+ {...beginner,id:'mid',de:'studieren',ru:'учиться',level:'A2',topic:'Arbeit'}
+];
+assert(qualityRank(levelPool[0],levelPool,'ru',seed).every(x=>x.level==='A1'),'distractor above level');
+assert(classifyVocabularyAnswer('erlernen',levelPool[0],levelPool,'ru').ok,'equivalent reviewed answer');
+assert(!classifyVocabularyAnswer('arbeiten',levelPool[0],levelPool,'ru').ok,'different meaning rejected');
+for(const row of bank){
+ const w={level:row.level,de:'lernen'};
+ if(/Passiv|Konjunktiv|Plusquamperfekt|Futur/i.test(row.rule))assert(!contextRowAllowed(row,w),'advanced grammar allowed');
+ if(row.level!=='B1'&&(row.kasus==='Genitiv'||/\bGenitiv\b/i.test(row.rule)))assert(!contextRowAllowed(row,w),'genitive above level');
+}
+const passive={id:'legacy-passive',de:'installieren',level:'B1',part:'verb',official:true,level_verified:true,b1Reviewed:true,ru:'устанавливать'};
+const savedContext={mode:'context_form',index:0,queue:[{id:passive.id,question:{contextRule:'Passiv: wurde installiert'}}]};
+assert(refreshPendingVerbQuestions(savedContext,()=>passive,[passive],'ru',seed),'legacy passive retained');
+assert(savedContext.queue[0].exercise==='recall'&&!savedContext.queue[0].question,'legacy passive fallback');
+
 return {checks,coverage,examples};
 `);
-console.log('LEARNING_QUALITY '+JSON.stringify(run(lists,sets)));
+console.log('LEARNING_QUALITY '+JSON.stringify(run(lists,sets,bank)));

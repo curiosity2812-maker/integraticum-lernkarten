@@ -692,3 +692,11 @@ button.mastery-mini{padding:12px;display:flex;flex-direction:column;gap:8px;text
 .daily-plan{scroll-margin-top:16px}.daily-plan-step{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
 .daily-plan-step h3,.daily-plan-step p{margin:0 0 4px}.daily-plan-step b{font-size:.85rem}.daily-plan-step button{min-width:96px}.daily-plan-resume{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:var(--sage);border-radius:12px;padding:12px;margin:12px 0}
 @media(max-width:480px){.daily-plan-step{grid-template-columns:auto minmax(0,1fr)}.daily-plan-step button{grid-column:1/-1;width:100%}}
+
+/* Evidence-based recommendations, accessible on small screens. */
+.weakness-row{border-top:1px solid var(--line);padding:14px 0}
+.weakness-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.weakness-heading h3{margin:0;min-width:0;overflow-wrap:anywhere}
+.weakness-examples{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.weakness-examples button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.weakness-row>button{margin-top:6px}

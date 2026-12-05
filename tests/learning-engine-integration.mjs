@@ -33,3 +33,46 @@ console.log(JSON.stringify(run(lists,bank),null,2));
   runCapture();
   console.log('Workspace optimization: 8 isolated checks passed');
  }
+
+{
+ const source=read('index.html');
+ const take=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a);if(a<0||b<0)throw Error('Missing optimization source '+start);return source.slice(a,b);};
+ const choiceCode=take('function choices(w)','function matchingControls(');
+ const choiceTest=new Function(choiceCode+`
+  let checks=0,reads=0,session={index:0},pool=[];
+  const allWords=()=>pool,translation=w=>{reads++;return w.ru||'—';};
+  const reference=w=>{const p=allWords().filter(x=>x.id!==w.id&&(!w.a1Reviewed||x.a1Reviewed)&&translation(x)!=='—'&&translation(x)!==translation(w));const same=p.filter(x=>x.part===w.part).slice(0,3);if(same.length<3)same.push(...p.filter(x=>!same.includes(x)).slice(0,3-same.length));const seed=session.index*3+w.id.length;return [w,...same].sort((a,b)=>hash(a.id+seed)-hash(b.id+seed));};
+  const check=(ok,msg)=>{if(!ok)throw Error(msg);checks++};
+  pool=Array.from({length:180},(_,i)=>({id:'w'+i,part:['noun','verb','adj','prep'][i%4],ru:i%11===0?'—':'m'+(i%9),a1Reviewed:i%3===0}));
+  pool.push({id:'rare',part:'other',ru:'rare'},{id:'rare2',part:'other',ru:'rare2'});
+  for(const w of pool){session.index=checks%7;check(JSON.stringify(choices(w))===JSON.stringify(reference(w)),'choice parity '+w.id);}
+  pool=Array.from({length:35566},(_,i)=>({id:'p'+i,part:'noun',ru:'m'+i}));
+  reads=0;const before=reference(pool[0]);const oldReads=reads;reads=0;const after=choices(pool[0]);const newReads=reads;
+  check(JSON.stringify(before)===JSON.stringify(after),'large catalog parity');check(newReads<oldReads,'translation lookup reduction');
+  return {checks,oldReads,newReads};
+ `);
+ const progressCode=take('function reviewRecord(','function adaptiveMode(')+take('function syncProgress(user)','let workspaceStop=');
+ const progressTest=new Function(progressCode+`
+  let checks=0,saves=0,activity=0,retries=0,callback,progressUnsubscribe=null,accountDataUid='u';
+  const auth={currentUser:{uid:'u'}},db={},data={history:[],records:{}};
+  const collection=()=>({}),onSnapshot=(ref,options,fn)=>{callback=fn;return ()=>{};},save=()=>saves++,progressStatus=()=>{},captureActivity=()=>activity++,window={integraticumCloud:{record:()=>retries++}};
+  const check=(ok,msg)=>{if(!ok)throw Error(msg);checks++};
+  const doc=(id,value)=>({id,data:()=>value});
+  const answer=(id,at,ok)=>({id,at,ok,mode:'choice'});
+  const docs=[doc('e1',answer('w',100,true)),doc('e2',answer('w',200,false)),doc('e3',answer('w',300,true))];
+  const emit=(docs,changed,fromCache=false,hasPendingWrites=false)=>callback({docs,docChanges:()=>changed?[{}]:[],metadata:{fromCache,hasPendingWrites}});
+  syncProgress({uid:'u'});emit(docs,true,true);check(saves===1&&data.history.length===3,'initial snapshot');
+  const expected=docs.map(d=>d.data()).reduce(reviewRecord,null);
+  check(JSON.stringify(data.records.w)===JSON.stringify(expected),'record parity');
+  emit(docs,false);check(saves===1&&activity===1,'metadata-only confirmation still publishes activity');
+  data.history.push({...answer('local',400,true),eventId:'local'});emit(docs,false);check(retries===1&&saves===1,'offline retry preserved');
+  emit([...docs,doc('local',answer('local',400,true))],true);check(saves===2&&data.history.length===4,'new cloud event deduplicated');
+  data.records.w={seen:99,streak:4,due:900,lastMode:'choice'};
+  emit(docs,true);check(data.records.w.seen===99,'older record preserved');
+  const big=Array.from({length:2500},(_,i)=>doc('big'+i,answer('other',1000+i,true)));
+  emit(big,true);check(data.history.length===2000&&data.history[0].eventId==='big500','history cap and ordering');
+  accountDataUid='other';emit([],true);check(saves===4,'account isolation');
+  return {checks};
+ `);
+ console.log('Optimization parity:',JSON.stringify({choices:choiceTest(),progress:progressTest()}));
+}

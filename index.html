@@ -332,6 +332,27 @@ function relationLexicalQuestion(mode,w,pool,lang,random){
  return {version:1,mode,wordId:w.id,lang,prompt:w.de,meaning:lexicalTranslation(w,lang),options:shuffleLearning(options,random),correct:target.de,accepted:[target.de],errorType:mode,relation:{targetId:target.id,targetMeaning:lexicalTranslation(target,lang),ru:selected.ru,de:selected.de}};
 }
 
+function pluralLearningDistractors(singular,correct,excluded,random=Math.random){
+ const words=singular.split(' '),head=words.pop(),prefix=words.length?words.join(' ')+' ':'';
+ const variants=new Set([head]);
+ const umlaut=head.replace(/(au|[aou])(?!.*(?:au|[aou]))/i,m=>({a:'ä',o:'ö',u:'ü',au:'äu',A:'Ä',O:'Ö',U:'Ü',Au:'Äu',AU:'ÄU'})[m]||m);
+ variants.add(umlaut);
+ const plain=head.replace(/äu|[äöüÄÖÜ]/g,m=>({'äu':'au','ä':'a','ö':'o','ü':'u','Ä':'A','Ö':'O','Ü':'U'})[m]||m);
+ variants.add(plain);
+ const candidates=new Set();
+ for(const base of variants){
+  for(const ending of ['','e','en','er','n','s']){
+   if(ending==='n'&&!/[e]$/i.test(base))continue;
+   if(ending==='en'&&/e$/i.test(base))continue;
+   if(ending==='e'&&/e$/i.test(base))continue;
+   const option='die '+prefix+base+ending;
+   if(!excluded.has(norm(option)))candidates.add(option);
+  }
+ }
+ // Prefer close alternatives, but leave final ordering to the existing question shuffler.
+ const ordered=shuffleLearning([...candidates],random).sort((a,b)=>Math.abs(a.length-correct.length)-Math.abs(b.length-correct.length));
+ return ordered.slice(0,3);
+}
 function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
  if(!reviewedLexeme(w)||!w.id)return null;
  if(['synonyms','antonyms','word_formation'].includes(mode))return relationLexicalQuestion(mode,w,pool,lang,random);
@@ -351,8 +372,8 @@ function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
   if(same.some(x=>lexicalSenseConflict(w,x,lang)&&(!nounLearningForms(x)?.plurals.length||nounLearningForms(x).plurals.some(p=>!accepted.includes(p)))))return null;
   // Other senses and valid alternative plurals must never appear as wrong answers.
   const excluded=new Set([...accepted,...same.flatMap(x=>nounLearningForms(x)?.plurals||[])].map(norm));
-  const other=shuffleLearning([...new Set(pool.filter(x=>x.id!==w.id).flatMap(x=>nounLearningForms(x)?.plurals||[]))].filter(x=>!excluded.has(norm(x))),random).slice(0,3);
-  if(other.length<2)return null;options=[correct,...other];
+  const other=pluralLearningDistractors(forms.singular,correct,excluded,random);
+  if(other.length!==3)return null;options=[correct,...other];
  }else if(mode==='reverse_choice'){
   if(!meaning)return null;prompt=meaning;correct=w.de;errorType='meaning';
   const seen=new Set([norm(correct)]);

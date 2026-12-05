@@ -14,6 +14,8 @@ jobs:
       GCLOUD_PROJECT: demo-integraticum
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -32,6 +34,10 @@ jobs:
         run: npx --no-install firebase emulators:exec --project demo-integraticum --config firebase.test.json --only firestore "node tests/firestore-rules.mjs"
       - name: Install test browsers
         run: npx --no-install playwright install --with-deps chromium firefox webkit
+      - name: Compare performance before and after optimization
+        run: |
+          set -o pipefail
+          npx --no-install firebase emulators:exec --project demo-integraticum --config firebase.test.json --only auth,firestore "node tests/performance-comparison.mjs" | tee performance-comparison.log
       - name: Browser and cloud synchronization tests
         run: npx --no-install firebase emulators:exec --project demo-integraticum --config firebase.test.json --only auth,firestore "node tests/browser.mjs"
       - name: Save emulator diagnostics
@@ -43,6 +49,7 @@ jobs:
             firebase-debug.log
             firestore-debug.log
             ui-debug.log
+            performance-comparison.log
           if-no-files-found: ignore
       - name: Save visual review screenshots
         if: always()

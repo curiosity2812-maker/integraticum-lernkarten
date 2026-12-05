@@ -515,6 +515,9 @@ function audioLexeme(w){
 function wordAudioAvailable(){
  return typeof window!=='undefined'&&'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
 }
+function dynamicOptionDetails(words,lang){
+ return words.map(x=>({id:x.id,de:x.de,gloss:exerciseGloss(x,lang)||lexicalTranslation(x,lang)}));
+}
 function audioLexicalQuestion(mode,w,pool,lang,random){
  const meaning=lexicalTranslation(w,lang);
  if(!audioLexeme(w)||!meaning)return null;
@@ -813,9 +816,6 @@ function dynamicTranslationExplanation(w,chosen,lang){
  if(!right)return '';
  if(chosen&&chosen.id!==w.id&&wrong)return uiText('«'+w.de+'» означает «'+right+'», а «'+wrong+'» — это перевод слова «'+chosen.de+'». Сравни значения этих слов.','„'+w.de+'“ bedeutet „'+right+'“, „'+wrong+'“ gehört dagegen zu „'+chosen.de+'“. Vergleiche die Bedeutungen.');
  return uiText('«'+w.de+'» соответствует переводу «'+right+'».','„'+w.de+'“ entspricht der Übersetzung „'+right+'“.');
-}
-function dynamicOptionDetails(words,lang){
- return words.map(x=>({id:x.id,de:x.de,gloss:exerciseGloss(x,lang)||lexicalTranslation(x,lang)}));
 }
 function learningAnswerExplanation(q,w,selected){
  if(!q)return '';

@@ -439,6 +439,14 @@ function lexicalPart(pool,part){const p=preparedLexicalPools.get(pool);return p?
 function reviewedLearningPool(){return prepareLexicalPool(allWords().filter(reviewedLexeme));}
 
 // Contrast forms of the same verb, rather than mixing three visibly different tenses.
+// Level is the verified vocabulary level, not an assumed CEFR grammar certificate.
+function allowedVerbTenses(w){
+ const lemma=norm(w?.de);
+ if(w?.level==='A1')return [0,2];
+ if(w?.level==='A2')return ['sein','haben','dürfen','können','mögen','müssen','sollen','wollen'].includes(lemma)?[0,1,2]:[0,2];
+ if(w?.level==='B1')return [0,1,2];
+ return [];
+}
 function sameTenseVerbOptions(w,forms,i,random){
  const correct=forms[i],options=new Set([correct]);
  const add=x=>{if(x&&norm(x)!==norm(correct))options.add(x);};
@@ -446,7 +454,8 @@ function sameTenseVerbOptions(w,forms,i,random){
  if(!simple)return null;
  if(i===0){
   const stem=w.de.replace(/(?:en|n)$/u,'');
-  for(const ending of ['e','st','en','t'])add(stem+ending);
+  // Do not generate another potential third-person singular variant.
+  add(stem+'e');add(stem+'st');add(w.de);
   if(/t$/u.test(correct)){const finiteStem=correct.slice(0,-1);add(finiteStem+'st');add(finiteStem+'en');}
  }else if(i===1&&/^\p{L}+$/u.test(correct)){
   // First/third person singular share a form; the alternatives are other persons.
@@ -460,12 +469,7 @@ function sameTenseVerbOptions(w,forms,i,random){
   // Incorrect agreement of the auxiliary, keeping the reviewed participle intact.
   const others=aux==='hat'?['habe','hast','haben','habt']:['bin','bist','sind','seid'];
   for(const x of others)add(x+' '+p);
-  // Typical regularisation mistakes (do not introduce another valid auxiliary).
-  if(!/ieren$/u.test(w.de)){
-   const regular='ge'+stem+'t';
-   if(regular!==p)add(aux+' '+regular);
-  }
-  add(aux+' '+w.de);
+  // Only contrast auxiliary agreement: participle or auxiliary variants can be legitimate.
  }else return null;
  const rest=shuffleLearning([...options].filter(x=>x!==correct),random);
  return rest.length>=3?[correct,...rest.slice(0,3)]:null;
@@ -475,7 +479,8 @@ function verbLexicalQuestion(mode,w,pool,lang,random){
  let prompt=w.de,correct='',options=[],detail='',errorType=mode;
  if(mode==='verb_forms'){
   const forms=verbLearningForms(w);if(!forms)return null;
-  const i=Math.floor(random()*3);correct=forms[i];options=sameTenseVerbOptions(w,forms,i,random);if(!options)return null;detail=['Präsens','Präteritum','Perfekt'][i];
+  const allowed=allowedVerbTenses(w);if(!allowed.length)return null;
+  const i=allowed[Math.floor(random()*allowed.length)];correct=forms[i];options=sameTenseVerbOptions(w,forms,i,random);if(!options)return null;detail='er / sie / es · '+['Präsens','Präteritum','Perfekt'][i];
   if(lexicalSame(pool,w.de).some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&lexicalSenseConflict(w,x,lang)&&verbLearningForms(x)?.[i]!==correct))return null;
  }else if(mode==='conjugation'){
   const forms=regularConjugation(w);if(!forms)return null;
@@ -722,7 +727,7 @@ function lexicalControls(item,w){
  const q=item.question;
  if(!q||q.wordId!==item.id||q.mode!==exerciseMode(item)||!Array.isArray(q.options)||!q.options.includes(q.correct))return '<p>'+uiText('Задание недоступно.','Aufgabe nicht verfügbar.')+'</p>'+btn(uiText('На главную','Zum Lernplan'),'endSession()','wide');
  if(q.mode==='context_write')return contextWriteControls(q,w);
- const instruction=q.mode==='context_prep'?uiText('Вставь подходящий предлог','Ergänze die passende Präposition'):q.mode==='context_case'?uiText('Определи падеж после предлога в этой конструкции','Bestimme den Kasus nach der Präposition in dieser Verbindung'):q.mode==='context_form'?uiText('Выбери правильную форму слова','Wähle die richtige Wortform'):q.mode==='context_choice'?uiText('Выбери подходящее слово','Wähle das passende Wort'):q.mode==='synonyms'?uiText('Выбери близкое по значению слово','Wähle das bedeutungsähnliche Wort'):q.mode==='antonyms'?uiText('Выбери противоположное по значению слово','Wähle das Gegenteil'):q.mode==='word_formation'?uiText('Выбери существительное из той же семьи слов','Wähle das Nomen aus derselben Wortfamilie'):q.mode==='listening'?uiText('Послушай слово и выбери перевод','Höre das Wort und wähle die Übersetzung'):q.mode==='article'?uiText('Выбери определённый артикль в единственном числе','Wähle den bestimmten Artikel im Singular'):q.mode==='plural'?uiText('Выбери форму множественного числа','Wähle die Pluralform'):q.mode==='verb_forms'?uiText('Выбери форму глагола (3-е лицо, ед. число)','Wähle die Verbform (3. Person Singular)'):q.mode==='conjugation'?uiText('Выбери форму Präsens','Wähle die Präsensform'):q.mode==='verb_government'?uiText('Какой падеж требует эта конструкция?','Welchen Kasus verlangt diese Verbindung?'):uiText('Выбери немецкое слово','Wähle das deutsche Wort');
+ const instruction=q.mode==='context_prep'?uiText('Вставь подходящий предлог','Ergänze die passende Präposition'):q.mode==='context_case'?uiText('Определи падеж после предлога в этой конструкции','Bestimme den Kasus nach der Präposition in dieser Verbindung'):q.mode==='context_form'?uiText('Выбери правильную форму слова','Wähle die richtige Wortform'):q.mode==='context_choice'?uiText('Выбери подходящее слово','Wähle das passende Wort'):q.mode==='synonyms'?uiText('Выбери близкое по значению слово','Wähle das bedeutungsähnliche Wort'):q.mode==='antonyms'?uiText('Выбери противоположное по значению слово','Wähle das Gegenteil'):q.mode==='word_formation'?uiText('Выбери существительное из той же семьи слов','Wähle das Nomen aus derselben Wortfamilie'):q.mode==='listening'?uiText('Послушай слово и выбери перевод','Höre das Wort und wähle die Übersetzung'):q.mode==='article'?uiText('Выбери определённый артикль в единственном числе','Wähle den bestimmten Artikel im Singular'):q.mode==='plural'?uiText('Выбери форму множественного числа','Wähle die Pluralform'):q.mode==='verb_forms'?(w.level==='A1'?uiText(q.detail.endsWith('Perfekt')?'Выбери форму для er / sie / es в прошедшем разговорном времени (Perfekt)':'Выбери форму для er / sie / es в настоящем времени (Präsens)',q.detail.endsWith('Perfekt')?'Wähle die Form für er / sie / es in der Vergangenheit (Perfekt)':'Wähle die Form für er / sie / es in der Gegenwart (Präsens)'):uiText('Выбери форму глагола для er / sie / es','Wähle die Verbform für er / sie / es')):q.mode==='conjugation'?uiText('Выбери форму Präsens','Wähle die Präsensform'):q.mode==='verb_government'?uiText('Какой падеж требует эта конструкция?','Welchen Kasus verlangt diese Verbindung?'):uiText('Выбери немецкое слово','Wähle das deutsche Wort');
  return '<p class="muted">'+instruction+'</p>'+(q.mode==='listening'?'<button class="secondary speak" onclick="playExerciseAudio()">'+uiIcon('sound')+' '+uiText('Слушать слово','Wort anhören')+'</button>':'<div class="word center">'+e((q.mode==='article'?'___ ':'')+q.prompt)+'</div>')+(['reverse_choice','listening',...contextModes].includes(q.mode)?'':'<p class="center muted">'+e(q.meaning)+'</p>')+(q.detail?'<p class="center"><b>'+e(q.detail)+'</b></p>':'')+
  q.options.map((v,i)=>'<button class="choice '+(feedback?(v===q.correct?'right':v===answer?'wrong':''):v===answer?'picked':'')+'" onclick="pickLexical('+i+')" '+(feedback?'disabled':'')+'>'+e(v)+'</button>').join('')+
  (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br><b>'+e(w.de)+'</b> — '+e(q.meaning)+(q.contextRule?'<br>'+e(q.contextSentence)+'<br><b>'+e(q.contextRule)+'</b>':'')+(q.relation?'<br><b>'+e(q.correct)+'</b> — '+e(q.relation.targetMeaning)+'<br>'+e(uiText(q.relation.ru,q.relation.de)):'')+(q.accepted?.length>1?'<br>'+uiText('Допустимые формы: ','Gültige Formen: ')+e(q.accepted.join(' / ')):'')+'</div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkLexical()','wide'));
@@ -817,7 +822,7 @@ const weaknessSkills=[
  ['context_prep','Предлоги в контексте','Präpositionen im Kontext','context_prep','Выбирай предлог по смыслу предложения.','Wähle die Präposition passend zum Satz.'],
  ['context_case','Падежи','Kasus','context_case','Определи падеж по контексту.','Bestimme den Kasus im Kontext.'],
  ['conjugation','Спряжение','Konjugation','conjugation','Повтори личные формы глаголов.','Wiederhole die Personalformen der Verben.'],
- ['verb_forms','Временные формы','Verbformen','verb_forms','Повтори Präsens, Präteritum и Perfekt.','Wiederhole Präsens, Präteritum und Perfekt.'],
+ ['verb_forms','Временные формы','Verbformen','verb_forms','Повтори формы глаголов своего уровня.','Wiederhole die Verbformen deiner Stufe.'],
  ['spelling','Орфография','Rechtschreibung','typing','Вспомни написание слова без подсказки.','Schreibe das Wort ohne Vorlage.'],
  ['meaning','Значение и перевод','Bedeutung und Übersetzung','choice','Повтори значение и перевод слов.','Wiederhole Bedeutung und Übersetzung.'],
  ['listening','Аудирование','Hörverstehen','listening','Распознавай слова на слух.','Erkenne Wörter beim Hören.'],
@@ -1906,7 +1911,25 @@ function chooseLearning(source,id=''){
   }
   learningSetup=true;go('plan');
 }
-function resumeLearning(i){if(!window.integraticumAuthReady)return showNotice(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."),'warning');const saved=data.learningSessions?.[i];if(!saved||saved.index>=saved.queue.length||!saved.queue.slice(saved.index).every(x=>word(x.id)&&(!x.question?.targetIds||x.question.targetIds.every(id=>word(id)))))return showNotice(uiText("Карточки занятия недоступны.","Die Lernkarten dieser Einheit sind nicht verfügbar."),'warning');session=structuredClone(saved);answer='';revealed=false;feedback=null;go('session');}
+// Migrate only pending legacy verb questions; retain completed answers and session identity.
+function refreshPendingVerbQuestions(value,getWord,pool,lang,random=Math.random){
+ let changed=false;
+ const pending=value.queue.slice(value.index).flatMap(item=>{
+  const mode=value.mode==='smart'?item.exercise:value.mode;
+  if(mode!=='verb_forms')return [item];
+  const w=getWord(item.id),q=item.question,allowed=allowedVerbTenses(w);
+  const tense=['Präsens','Präteritum','Perfekt'].findIndex(t=>q?.detail==='er / sie / es · '+t);
+  if(allowed.includes(tense)&&q?.correct===verbLearningForms(w)?.[tense]&&q.options?.length===4&&new Set(q.options.map(norm)).size===4)return [item];
+  changed=true;
+  const next=lexicalQuestion('verb_forms',w,pool,lang,random);
+  if(next)return [{...item,question:next}];
+  if(value.mode==='smart'){const {question,...rest}=item;return [{...rest,exercise:'recall'}];}
+  return [];
+ });
+ if(changed)value.queue=[...value.queue.slice(0,value.index),...pending];
+ return changed;
+}
+function resumeLearning(i){if(!window.integraticumAuthReady)return showNotice(uiText("Подождите, загружается аккаунт.","Dein Konto wird noch geladen."),'warning');const saved=data.learningSessions?.[i];if(!saved||saved.index>=saved.queue.length||!saved.queue.slice(saved.index).every(x=>word(x.id)&&(!x.question?.targetIds||x.question.targetIds.every(id=>word(id)))))return showNotice(uiText("Карточки занятия недоступны.","Die Lernkarten dieser Einheit sind nicht verfügbar."),'warning');session=structuredClone(saved);if(refreshPendingVerbQuestions(session,word,reviewedLearningPool(),data.lang))persistLearning();answer='';revealed=false;feedback=null;go('session');}
 function savedLearningSnapshot(value){if(value.index<value.queue.length)return structuredClone(value);return structuredClone({...value,queue:value.queue.map(({question,...item})=>item)});}
 function persistLearning(){if(!session)return;data.learningSessions??=[];const i=data.learningSessions.findIndex(x=>x.learningId===session.learningId),snapshot=savedLearningSnapshot(session);if(i<0)data.learningSessions.push(snapshot);else data.learningSessions[i]=snapshot;save();}
 function unifiedLearningSets(){return [...thematicSets().filter(s=>data.selectedSets.includes('thematic:'+s.id)).map(s=>({...s,name:thematicTitle(s),source:'thematic',sourceLabel:uiText('Тематический набор','Thematisches Lernset')})),...data.sets.map(x=>({...x,source:'personal',sourceLabel:x.description==='Подборка из библиотеки'?uiText("Подборка из библиотеки","Auswahl aus dem Wörterbuch"):uiText("Личный набор","Eigenes Lernset")})),...(window.integraticumCourse?.learningSets()||[]).map(x=>({...x,source:'course',sourceLabel:x.visibility==='public'?uiText("Общедоступный набор","Öffentliches Lernset"):uiText("Набор учебной группы","Lernset der Gruppe"),wordIds:(window.integraticumCourse.learningWords(x.id)||[]).map(w=>w.id)}))];}

@@ -310,3 +310,61 @@ button.control-icon { width: var(--control-height); display: inline-grid; place-
 .calendar-toolbar h2 { text-align: center; margin: 0; }
 .calendar-today { margin: 0 0 var(--space-1); }
 @media (max-width: 600px) { :root { --layout-gap: 12px; } .row.wrap > button, .actions > button, .auth-actions > button { flex: 1 1 120px; } .card.row { flex-wrap: wrap; } .card.row > h2 { flex: 1 1 180px; } }
+
+/* Page audit: shared readable layout, without changes to data or training. */
+#view { min-width: 0; }
+#view > .row:first-child, #view > .actions:first-child { margin-bottom: var(--space-4); }
+#view > h1 { margin-bottom: var(--space-5); }
+#view > .page-heading { gap: var(--space-3); margin-bottom: var(--space-5); }
+#view .card, #view .item { min-width: 0; overflow-wrap: anywhere; }
+#view .field > label { margin-bottom: var(--space-1); }
+#view .grid > .field { margin: 0; }
+#view .grid:has(> .field) { margin: var(--space-3) 0; }
+#view .item > .actions { margin-top: var(--space-2); }
+#view .item.row > .actions { margin-top: 0; flex-shrink: 0; }
+#view .item.row > div:first-child { flex: 1 1 auto; }
+#view .row > .tag { flex: 0 0 auto; }
+#view .row > .word { min-width: 0; flex: 1 1 auto; }
+#view .item.row > b, #view .item.row > span { min-width: 0; overflow-wrap: anywhere; }
+#view progress { display: block; width: 100%; height: 8px; border: 0; border-radius: 99px; overflow: hidden; background: var(--sage); color: var(--action); appearance: none; -webkit-appearance: none; }
+#view progress::-webkit-progress-bar { background: var(--sage); border-radius: 99px; }
+#view progress::-webkit-progress-value { background: var(--action); border-radius: 99px; }
+#view progress::-moz-progress-bar { background: var(--action); border-radius: 99px; }
+#view .thematic-progress progress { height: 6px; }
+.learning-set-summary { display: grid; gap: var(--space-2); }
+.learning-set-summary > p { margin: 0; }
+.learning-set-summary > button { justify-self: start; }
+.progress-metrics { margin: var(--space-4) 0; }
+.progress-metrics .card h2, .admin-metrics .card h2 { font-variant-numeric: tabular-nums; }
+.matching-row { display: grid; gap: var(--space-2); }
+.calendar-event { padding: var(--space-4) 0; border-bottom: 1px solid var(--line); }
+.calendar-event:last-of-type { border-bottom: 0; }
+.calendar-event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.calendar-event p { margin: var(--space-2) 0 0; }
+.calendar-event-dates { font-size: .875rem; font-variant-numeric: tabular-nums; }
+.calendar-event-actions { justify-content: flex-start; }
+.calendar-event-actions button { flex: 0 1 auto; }
+#view[data-view="session"] > .progress { margin: var(--space-3) 0; }
+#view[data-view="session"] .card > input + button { margin-top: var(--space-3); }
+#view[data-view="session"] .card > .choice + button:not(.choice) { margin-top: var(--space-2); }
+#view[data-view="session"] .choice { padding: var(--space-3) var(--space-4); }
+#view[data-view="account"] .auth-profile { margin: 0; overflow-wrap: anywhere; }
+#view .dictionary-tools > .field:first-child { margin-top: 0; }
+#view .admin-controls > .field { margin: 0; }
+#view .admin-metrics { margin: var(--space-4) 0; }
+#view .admin-user .actions select { min-width: 0; }
+#view #courseRoot .item > b + button { margin-inline-start: var(--space-2); }
+#view #courseRoot .item > button { margin-top: var(--space-2); }
+@media (max-width: 600px) {
+  #view > h1 { margin-bottom: var(--space-4); }
+  #view .item.row > .actions { flex-wrap: wrap; flex-shrink: 1; justify-content: flex-end; }
+  #view .item.row > .actions > button { flex: 0 1 auto; }
+  #view .page-heading > button { flex: 0 1 auto; }
+  #view .calendar-event-actions > button { flex: 1 1 120px; }
+}
+@media (max-width: 400px) {
+  #view[data-view="editor"] .grid, #view[data-view="set"] .grid, #view .dictionary-tools .grid { grid-template-columns: minmax(0,1fr); }
+  #view[data-view="set"] .item.row { flex-wrap: wrap; }
+  #view[data-view="set"] .item.row > div:first-child { flex-basis: 100%; }
+  #view[data-view="set"] .item.row > .actions { width: 100%; justify-content: flex-start; }
+}

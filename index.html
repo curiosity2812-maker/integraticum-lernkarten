@@ -258,7 +258,7 @@ const exerciseRegistry=Object.freeze(Object.fromEntries([
  ['cards','Карточки','Lernkarten','meaning','self',true],
  ['choice','Выбор ответа','Antwort auswählen','meaning','choice',true],
  ['typing','Письменный ответ','Schriftliche Antwort','spelling','text',true],
- ['recall','Вспомнить немецкое слово','Deutsches Wort erinnern','meaning','self',true],
+ ['recall','Вспомнить немецкое слово','Deutsches Wort abrufen','meaning','self',true],
  ['reverse_choice','Выбор немецкого слова','Deutsches Wort auswählen','meaning','choice',true],
  ['verb_forms','Формы глаголов','Verbformen','verb_forms','choice',true],
  ['article','Артикли','Artikel','article','choice',true],
@@ -742,7 +742,7 @@ function learningInstruction(mode,w={},q={}){
  article:['Выбери артикль der, die или das для единственного числа (Nominativ).','Wähle der, die oder das im Singular (Nominativ).'],
  plural:['Выбери форму этого существительного во множественном числе.','Wähle die Pluralform dieses Nomens.'],
  conjugation:['Выбери форму глагола в настоящем времени для указанного лица.','Wähle die Präsensform des Verbs für das angegebene Personalpronomen.'],
- verb_government:['Выбери падеж после указанного предлога в сочетании с этим глаголом.','Wähle den Kasus nach der angegebenen Präposition in Verbindung mit diesem Verb.'],
+ verb_government:['Выбери падеж, который нужен в сочетании этого глагола с указанным предлогом.','Wähle den Kasus, den die Verbindung dieses Verbs mit der angegebenen Präposition verlangt.'],
  listening:['Послушай немецкое слово и выбери его перевод.','Höre dir das deutsche Wort an und wähle seine Übersetzung.'],
  dictation:['Послушай и запиши немецкое слово. Соблюдай написание; существительные пиши с артиклем.','Höre dir das deutsche Wort an und schreibe es auf. Achte auf die Rechtschreibung; schreibe Nomen mit Artikel.'],
  matching:['Подбери перевод к каждому немецкому слову. Каждый перевод используй один раз.','Ordne jedem deutschen Wort seine Übersetzung zu. Verwende jede Übersetzung nur einmal.'],
@@ -751,7 +751,7 @@ function learningInstruction(mode,w={},q={}){
  word_formation:['Выбери существительное из той же семьи слов.','Wähle das Nomen aus derselben Wortfamilie.'],
  context_choice:['Выбери слово, которое подходит по смыслу и грамматически заполняет пропуск.','Wähle das Wort, das inhaltlich und grammatisch in die Lücke passt.'],
  context_prep:['Выбери предлог, который подходит к предложению.','Wähle die Präposition, die in den Satz passt.'],
- context_case:['В каком падеже стоит слово или группа слов после указанного предлога в этом предложении?','In welchem Kasus steht das Wort oder die Wortgruppe nach der angegebenen Präposition in diesem Satz?'],
+ context_case:['В каком падеже стоит слово или группа слов, связанных с указанным предлогом в этом предложении?','In welchem Kasus steht das Wort oder die Wortgruppe, die in diesem Satz zur angegebenen Präposition gehört?'],
  context_form:['Выбери форму указанного слова, которая подходит к предложению.','Wähle die Form des angegebenen Wortes, die in den Satz passt.'],
  context_write:['Впиши в пропуск немецкое слово, соответствующее переводу, в подходящей форме.','Ergänze das deutsche Wort zur Übersetzung in der passenden Form.']
  };

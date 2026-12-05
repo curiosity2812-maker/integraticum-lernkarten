@@ -662,6 +662,7 @@ function comfortEntry(key,setsById){
  return set?{kind,id,title:kind==='thematic'?thematicTitle(set):set.name,detail:(set.level||'')+' · '+set.wordIds.length+' '+uiText('слов','Wörter')}:null;
 }
 function comfortList(keys,star=true){
+ if(!keys.length)return '';
  const map=new Map(thematicSets().map(s=>[s.id,s]));
  return keys.map(k=>comfortEntry(k,map)).filter(Boolean).map(x=>'<div class="item row comfort-item"><div><b>'+e(x.title)+'</b><p class="tiny muted">'+e(x.detail)+'</p></div><div class="comfort-actions"><button class="secondary" data-kind="'+x.kind+'" data-id="'+e(x.id)+'" onclick="openComfort(this.dataset.kind,this.dataset.id)">'+uiText('Открыть','Öffnen')+'</button>'+(star?favoriteButton(x.kind,x.id):'')+'</div></div>').join('');
 }
@@ -962,7 +963,7 @@ function grammarSupportHtml(w) {
     CATALOG.splice(0, CATALOG.length, ...confirmedCards, ...b1Cards, ...older);
     window.integraticumWordIndex = new Map(CATALOG.map(w => [w.id,w]));
     window.integraticumDictionaryCount = CATALOG.filter(w => !w.dictionary_duplicate).length;
-    if (['library','home','plan','review','word','thematic','thematicSet'].includes(page)) render();
+    if (['library','home','plan','review','word','thematic','thematicSet','favorites'].includes(page)) render();
   }
 
   async function loadDictionary(source, kind, accept) {
@@ -1008,7 +1009,7 @@ function grammarSupportHtml(w) {
     thematicLoadFailed = true;
     console.error('Integraticum thematic sets:', error);
   }).finally(() => {
-    if (['thematic','thematicSet','plan'].includes(page)) render();
+    if (['thematic','thematicSet','plan','home','favorites'].includes(page)) render();
   });
   Promise.all([loadingA1, loadingA2]).then(async () => {
     const source = 'data/b1_catalog/';

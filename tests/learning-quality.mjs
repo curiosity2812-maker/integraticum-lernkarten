@@ -2,7 +2,8 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const s=read('index.html');
 const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel(');
-const code=s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4);
+const m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m);
+const code=s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
 const lists=['data/integraticum_a1_reviewed.json','data/integraticum_a2_reviewed.json',...Array.from({length:11},(_,i)=>'data/b1_catalog/cards_'+String(i+1).padStart(2,'0')+'.json')].map(p=>JSON.parse(read(p)));
 const sets=JSON.parse(read('data/thematic_sets/reviewed.json'));
 const run=new Function('lists','reviewedThematicSets',code+'\n'+String.raw`
@@ -44,6 +45,33 @@ assert(classifyTyped('die frische Luft',air).ok,'valid optional article');
 assert(classifyTyped('der frische Luft',air).errorType==='article_wrong','wrong article');
 assert(exerciseGloss({ru:'идти (о граде); идёт град (es hagelt)'},'ru')==='идти (о граде); идёт град','inline German removed');
 assert(exerciseGloss({uk:'іде град (es hagelt)'},'uk')==='іде град','Ukrainian leak removed');
+
+const verb=(de,level,forms)=>({id:level+'-'+de,de,part:'verb',level,forms,official:true,level_verified:true,a1Reviewed:true,ru:'учить'});
+const fixtures=[
+ [verb('lernen','A1','lernt · lernte · hat gelernt'),['Präsens','Perfekt']],
+ [verb('lernen','A2','lernt · lernte · hat gelernt'),['Präsens','Perfekt']],
+ [verb('lernen','B1','lernt · lernte · hat gelernt'),['Präsens','Präteritum','Perfekt']],
+ [verb('sein','A2','ist · war · ist gewesen'),['Präsens','Präteritum','Perfekt']],
+ [verb('haben','A2','hat · hatte · hat gehabt'),['Präsens','Präteritum','Perfekt']],
+ [verb('können','A2','kann · konnte · hat gekonnt'),['Präsens','Präteritum','Perfekt']]
+];
+for(const [w,expected] of fixtures){
+ const allowed=allowedVerbTenses(w).map(i=>['Präsens','Präteritum','Perfekt'][i]);
+ assert(JSON.stringify(allowed)===JSON.stringify(expected),'tense gate '+w.id);
+ for(let n=0;n<30;n++){
+  const q=verbLexicalQuestion('verb_forms',w,[w],'ru',()=>n/30);
+  if(!q)continue;
+  assert(q.detail.startsWith('er / sie / es · '),'missing person '+w.id);
+  assert(expected.includes(q.detail.split(' · ')[1]),'wrong tense '+w.id);
+  assert(q.options.length===4&&new Set(q.options).size===4&&q.options.includes(q.correct),'wrong options '+w.id);
+ }
+}
+const beginner=fixtures[0][0];
+const old={mode:'smart',index:1,results:[{ok:true}],queue:[{id:beginner.id,exercise:'cards'},{id:beginner.id,exercise:'verb_forms',question:{detail:'Präteritum',correct:'lernte'}}]};
+assert(refreshPendingVerbQuestions(old,()=>beginner,[beginner],'ru',()=>.5),'legacy question not refreshed');
+assert(old.index===1&&old.results.length===1&&old.queue[0].exercise==='cards','completed progress modified');
+assert(old.queue[1].question.detail==='er / sie / es · Perfekt','old tense persisted');
+
 return {checks,coverage,examples};
 `);
 console.log('LEARNING_QUALITY '+JSON.stringify(run(lists,sets)));

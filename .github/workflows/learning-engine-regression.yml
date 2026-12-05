@@ -1,7 +1,7 @@
 name: Learning engine isolated regression
 on:
   push:
-    branches: [feature/learning-engine-v2, feature/plural-context-training, feature/thematic-layout-polish]
+    branches: [feature/learning-engine-v2, feature/plural-context-training, feature/thematic-layout-polish, feature/learning-quality-v18]
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +28,7 @@ jobs:
           node tests/learning-engine-integration.mjs
           node tests/learning-audio-matching.mjs
           node tests/learning-lexical-relations.mjs
+          node tests/learning-quality.mjs
       - name: Install isolated test dependencies
         run: npm install --no-save --no-package-lock --no-audit firebase@11.10.0 @firebase/rules-unit-testing@4.0.1 firebase-tools@14.12.0 playwright@1.52.0
       - name: Test Firestore rules

@@ -1119,8 +1119,9 @@ function grammarSupportHtml(w) {
     return facetIndex;
   }
   window.dictionaryResults = () => {
-    const query = fold(filter.q),facets=officialFacets();
-    const buckets=[facets.cards];
+    const query=fold(filter.q),cards=officialDictionaryCards();
+    const facets=(filter.level!=='all'||filter.topic!=='all'||filter.part!=='all'||filter.ch)?officialFacets():null;
+    const buckets=[cards];
     if(filter.level!=='all')buckets.push(facets.levels.get(filter.level)||[]);
     if(filter.topic!=='all')buckets.push(facets.topics.get(filter.topic)||[]);
     if(filter.part!=='all')buckets.push(facets.parts.get(filter.part)||[]);
@@ -1350,9 +1351,9 @@ function grammarSupportHtml(w) {
     window.integraticumMasteryCatalog=[status.reviewed,status.a2,b1State].includes('failed')?'failed':[status.reviewed,status.a2,b1State].every(x=>x==='ready')?'ready':'loading';
     catalogLoadMetrics.rebuilds.push({cards:CATALOG.length,elapsedMs:performance.now()-rebuildStart,legacy:status.legacy,reviewed:window.integraticumMasteryCatalog});
     window.integraticumFullCatalog=[status.reviewed,status.a2,status.legacy,b1State].includes('failed')?'failed':[status.reviewed,status.a2,status.legacy,b1State].every(x=>x==='ready')?'ready':'loading';
+    if (['library','home','plan','review','word','thematic','thematicSet','favorites','mastery','progress'].includes(page)) render();
     // All four sources have settled; no future rebuild is scheduled. Retain the canonical cards only.
     if(window.integraticumFullCatalog==='ready'){builtIn.length=0;reviewed=[];imported=[];a2Reviewed=[];b1Reviewed=[];}
-    if (['library','home','plan','review','word','thematic','thematicSet','favorites','mastery','progress'].includes(page)) render();
   }
 
   async function loadDictionary(source, kind, accept) {

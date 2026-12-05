@@ -639,3 +639,7 @@ h3{font-weight:650;line-height:1.4}
 @media(max-width:420px){#view .dictionary-row-actions{flex-wrap:wrap;justify-content:flex-end;flex:0 1 auto}.quick-add-dialog{padding:16px}.quick-add-heading h2{overflow-wrap:anywhere;min-width:0}.quick-add-heading button{flex:none}.thematic-detail-heading .set-topic-icon{width:44px;height:44px}}
 html[data-text-size="larger"] #view .thematic-card-header .favorite-heading{flex-wrap:wrap}
 html[data-text-size="larger"] #view .thematic-card-header .favorite-heading h3{flex:1 1 100px}
+
+/* Brand mark: motion limited to the real startup placeholder. */
+.brand-loading img{border-radius:22px;transform-origin:center;filter:drop-shadow(0 5px 14px #103d2c12)}
+@media(prefers-reduced-motion:no-preference){.brand-loading img{animation:emblem-enter 220ms ease-out both,emblem-breathe 1.7s 220ms ease-in-out infinite alternate}@keyframes emblem-enter{from{opacity:0;transform:translateY(3px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes emblem-breathe{from{transform:scale(1)}to{transform:scale(1.035)}}}

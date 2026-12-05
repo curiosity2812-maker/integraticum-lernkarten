@@ -686,3 +686,9 @@ button.mastery-mini{padding:12px;display:flex;flex-direction:column;gap:8px;text
 .mastery-mini small{color:var(--muted)}
 .mastery-mini .mastery-progress{height:8px}
 @media(max-width:420px){.mastery-mini-grid{grid-template-columns:1fr}.mastery-actions{grid-template-columns:1fr}.mastery-heading{gap:8px}.mastery-percent{font-size:1.1rem}}
+
+/* Daily goals and adaptive plan */
+.daily-goal-line{margin:14px 0}.daily-goal-line progress{margin:8px 0 4px}.daily-goal-line p{margin:4px 0}
+.daily-plan{scroll-margin-top:16px}.daily-plan-step{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.daily-plan-step h3,.daily-plan-step p{margin:0 0 4px}.daily-plan-step b{font-size:.85rem}.daily-plan-step button{min-width:96px}.daily-plan-resume{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:var(--sage);border-radius:12px;padding:12px;margin:12px 0}
+@media(max-width:480px){.daily-plan-step{grid-template-columns:auto minmax(0,1fr)}.daily-plan-step button{grid-column:1/-1;width:100%}}

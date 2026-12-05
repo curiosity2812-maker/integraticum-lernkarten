@@ -667,12 +667,14 @@ function accountView(){const u=window.integraticumUser;if(!window.integraticumAu
 /* Account-scoped preferences with local cache and workspace synchronization. */
 let comfortKey='',comfortCache=null;
 function normalizeComfort(raw){
- const p={favorites:[],recent:[],recentTimes:{},dailyGoal:20,textSize:'normal',focus:false},valid=x=>typeof x==='string'&&/^(thematic|personal|word):.{1,300}$/.test(x);
+ const p={favorites:[],recent:[],recentTimes:{},dailyGoal:20,newGoal:10,reviewGoal:20,planLevel:'A1',textSize:'normal',focus:false},valid=x=>typeof x==='string'&&/^(thematic|personal|word):.{1,300}$/.test(x);
  if(!raw||typeof raw!=='object')return p;
  p.favorites=[...new Set((Array.isArray(raw.favorites)?raw.favorites:[]).filter(valid))].slice(0,1000);
  p.recent=[...new Set((Array.isArray(raw.recent)?raw.recent:[]).filter(x=>valid(x)&&!x.startsWith('word:')))].slice(0,12);
  p.recent.forEach((key,i)=>{const at=raw.recentTimes?.[key];p.recentTimes[key]=Number.isSafeInteger(at)&&at>=0?at:12-i;});
  if([5,10,20,30,50].includes(raw.dailyGoal))p.dailyGoal=raw.dailyGoal;
+ for(const k of ['newGoal','reviewGoal'])if([0,5,10,15,20,30,50].includes(raw[k]))p[k]=raw[k];
+ if(['A1','A2','B1'].includes(raw.planLevel))p.planLevel=raw.planLevel;
  if(['normal','large','larger'].includes(raw.textSize))p.textSize=raw.textSize;
  p.focus=raw.focus===true;return p;
 }
@@ -682,7 +684,7 @@ function comfortPrefs(){
  return comfortCache;
 }
 function saveComfort(capture=true){const p=comfortPrefs();try{localStorage.setItem(comfortKey,JSON.stringify(p));}catch{showNotice(uiText('Настройки сохранены только до перезагрузки.','Einstellungen bleiben nur bis zum Neuladen erhalten.'),'warning');}if(capture)window.integraticumWorkspace?.capture();}
-function setComfort(key,value){if(!['dailyGoal','textSize','focus'].includes(key))return;const p=comfortPrefs();Object.assign(p,normalizeComfort({...p,[key]:value}));saveComfort();if(key==='focus'&&page==='session'){applyComfort();const t=document.querySelector('.focus-toolbar');if(t)t.outerHTML=focusToggleHtml();document.querySelector('.focus-toolbar button')?.focus();}else render();}
+function setComfort(key,value){if(!['dailyGoal','newGoal','reviewGoal','planLevel','textSize','focus'].includes(key))return;const p=comfortPrefs();Object.assign(p,normalizeComfort({...p,[key]:value}));saveComfort();if(key==='focus'&&page==='session'){applyComfort();const t=document.querySelector('.focus-toolbar');if(t)t.outerHTML=focusToggleHtml();document.querySelector('.focus-toolbar button')?.focus();}else render();}
 function favoriteLabel(on){return on?uiText('Убрать из избранного','Aus Favoriten entfernen'):uiText('В избранное','Zu Favoriten hinzufügen');}
 function favoriteButton(kind,id){
  const key=kind+':'+id,on=comfortPrefs().favorites.includes(key),label=favoriteLabel(on);
@@ -713,13 +715,51 @@ function dailyGoalProgress(history,now=new Date()){
  for(const x of history||[]){if(x?.id&&Number.isFinite(x.at)&&Math.abs(x.at)<=8640000000000000&&day.format(new Date(x.at))===key)ids.add(x.id);}
  return ids.size;
 }
-function dailyGoalCard(){
- const goal=comfortPrefs().dailyGoal,n=dailyGoalProgress(data.history);
- return '<section class="card daily-goal"><div class="home-section-heading"><h2>'+uiText('Цель на сегодня','Tagesziel')+'</h2><button class="ghost" onclick="go(\'settings\')">'+uiText('Настроить','Anpassen')+'</button></div><p><b>'+n+' / '+goal+'</b> '+uiText('слов проверено','Wörter überprüft')+'</p><progress max="'+goal+'" value="'+Math.min(n,goal)+'" aria-label="'+uiText('Ежедневная цель','Tagesziel')+'"></progress><p class="tiny muted">'+(n>=goal?uiText('Цель достигнута!','Ziel erreicht!'):uiText('Каждое слово учитывается один раз за день, по истории ответов.','Jedes Wort zählt einmal pro Tag, anhand des Antwortverlaufs.'))+'</p></section>';
+
+function dailySplit(history,records,now=new Date()){
+ const format=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Zurich',year:'numeric',month:'2-digit',day:'2-digit'}),todayKey=format.format(now),previous=new Set(),counts=new Map(),seenEvents=new Set();
+ for(const h of history||[]){if(!h?.id||!Number.isFinite(h.at)||Math.abs(h.at)>8640000000000000||h.at>+now)continue;if(h.eventId){if(seenEvents.has(h.eventId))continue;seenEvents.add(h.eventId);}if(format.format(new Date(h.at))===todayKey)counts.set(h.id,(counts.get(h.id)||0)+1);else previous.add(h.id);}
+ const fresh=[],review=[];
+ for(const [id,n] of counts){(previous.has(id)||(records[id]?.seen||0)>n?review:fresh).push(id);}
+ return {fresh,review,today:new Set(counts.keys())};
 }
+function dailyPlanModel(cards,selectedIds,records,history,prefs,now=new Date()){
+ const done=dailySplit(history,records,now),available=new Map(cards.filter(w=>w?.id&&(w.ru||w.uk)&&!w.dictionary_duplicate).map(w=>[w.id,w])),selected=[...new Set(selectedIds)].filter(id=>available.has(id)),scope=selected.length?selected:[...available.values()].filter(w=>reviewedLexeme(w)&&w.level===prefs.planLevel).map(w=>w.id);
+ const newLeft=Math.max(0,prefs.newGoal-done.fresh.length),reviewLeft=Math.max(0,prefs.reviewGoal-done.review.length);
+ const dueIds=[...available.keys()].filter(id=>records[id]?.seen>0&&Number.isFinite(records[id].due)&&records[id].due<=+now).sort((a,b)=>records[a].due-records[b].due||a.localeCompare(b));
+ const review=dueIds.filter(id=>!done.today.has(id)).slice(0,reviewLeft);
+ const fresh=scope.filter(id=>!(records[id]?.seen>0)&&!done.today.has(id)).slice(0,newLeft);
+ const used=new Set([...done.today,...review,...fresh]);
+ const errors=progressAnalysis(history,+now).filter(x=>available.has(x.id)&&!used.has(x.id)&&records[x.id]?.seen>0).slice(0,5).map(x=>x.id);errors.forEach(id=>used.add(id));
+ const consolidation=selected.filter(id=>!used.has(id)&&records[id]?.seen>0&&records[id].streak<4&&records[id].due>+now).sort((a,b)=>records[a].streak-records[b].streak||records[a].due-records[b].due).slice(0,5);
+ return {done,newLeft,reviewLeft,fresh,review,errors,consolidation,dueTotal:dueIds.length,selected:!!selected.length};
+}
+function currentDailyPlan(){
+ const active=new Set(data.selectedSets||[]),ids=[...data.sets.filter(x=>active.has(x.id)).flatMap(x=>x.wordIds),...thematicSets().filter(x=>active.has('thematic:'+x.id)).flatMap(x=>x.wordIds)];
+ return dailyPlanModel(allWords(),ids,data.records,data.history,comfortPrefs());
+}
+function startDailyStep(kind){
+ const plan=currentDailyPlan();if(!['fresh','review','errors','consolidation'].includes(kind))return;
+ const ids=plan[kind];if(!ids.length)return showNotice(uiText('На сегодня здесь нет доступных слов.','Hier sind heute keine Wörter verfügbar.'),'info');
+ learningSetup=false;startSession(ids.slice(0,10),'smart');
+}
+function goalLine(label,done,goal){
+ return '<div class="daily-goal-line"><div class="row"><b>'+e(label)+'</b><b>'+done+' / '+goal+'</b></div><progress max="'+Math.max(1,goal)+'" value="'+(goal?Math.min(done,goal):1)+'" aria-label="'+e(label)+'"></progress><p class="tiny muted">'+(goal===0?uiText('Цель отключена','Ziel deaktiviert'):done>=goal?uiText('Цель достигнута','Ziel erreicht'):uiText('Осталось: ','Noch offen: ')+(goal-done))+'</p></div>';
+}
+function dailyGoalCard(){
+ const p=comfortPrefs(),d=dailySplit(data.history,data.records);
+ return '<section class="card daily-goal"><div class="home-section-heading"><h2>'+uiText('Цели на сегодня','Tagesziele')+'</h2><button class="ghost" onclick="go(\'settings\')">'+uiText('Настроить','Anpassen')+'</button></div>'+goalLine(uiText('Новые слова','Neue Wörter'),d.fresh.length,p.newGoal)+goalLine(uiText('Повторение','Wiederholung'),d.review.length,p.reviewGoal)+'<p class="foot">'+uiText('Учитываются уникальные слова, по которым дан ответ сегодня. Новые — впервые проверенные сегодня; повторение — проверенные раньше. Ошибки тоже считаются проверкой, но не освоением.','Gezählt werden einzelne Wörter mit einer Antwort heute. Neu: erstmals heute geprüft; Wiederholung: bereits früher geprüft. Fehler zählen als Prüfung, nicht als Beherrschung.')+'</p><button class="secondary wide" onclick="openDailyPlan()">'+uiText('Мой план на сегодня','Mein Tagesplan')+'</button></section>';
+}
+function dailyPlanCard(){
+ const p=currentDailyPlan(),prefs=comfortPrefs(),pending=homeLearningSummary(data).pending;
+ const rows=[['review','repeat',uiText('Интервальное повторение','Intervallwiederholung'),uiText('Сначала самые просроченные слова.','Älteste fällige Wörter zuerst.')],['fresh','book',uiText('Новые слова','Neue Wörter'),p.selected?uiText('Из активных наборов.','Aus aktiven Lernsets.'):uiText('Проверенная лексика уровня ','Geprüfter Wortschatz ') + prefs.planLevel],['errors','target',uiText('Работа над ошибками','Fehlertraining'),uiText('Дополнительно: слова с недавними ошибками.','Optional: Wörter mit jüngsten Fehlern.')],['consolidation','check',uiText('Закрепление наборов','Festigung der Lernsets'),uiText('Дополнительно: начатые слова активных наборов.','Optional: begonnene Wörter aktiver Lernsets.')]];
+ return '<section class="card daily-plan"><div class="home-section-heading"><h2>'+uiText('Персональный план на сегодня','Persönlicher Tagesplan')+'</h2><button class="ghost" onclick="go(\'settings\')">'+uiText('Настроить','Anpassen')+'</button></div>'+(pending?'<div class="daily-plan-resume"><b>'+uiText('Есть незавершённое занятие','Ein Training ist noch offen')+'</b><button class="secondary" onclick="resumeLearning('+pending.i+')">'+uiText('Продолжить','Fortsetzen')+'</button></div>':'')+rows.map(([key,icon,label,desc],i)=>'<article class="daily-plan-step"><span class="set-topic-icon">'+uiIcon(icon)+'</span><div><h3>'+e(label)+'</h3><p class="tiny muted">'+e(desc)+'</p><b>'+p[key].length+' '+uiText('слов в плане','Wörter im Plan')+'</b></div><button data-daily-step="'+key+'" '+(p[key].length?'':'disabled')+' onclick="startDailyStep(this.dataset.dailyStep)">'+(p[key].length?uiText('Начать','Starten')+' · '+Math.min(10,p[key].length):uiText('Нет заданий','Keine Aufgaben'))+'</button></article>').join('')+'<p class="tiny muted">'+uiText('Всего сейчас к интервальному повторению: ','Insgesamt aktuell fällig: ')+p.dueTotal+'. '+uiText('План пересчитывается после ответов; за один запуск до 10 слов. Можно выбирать режим и слова вручную.','Der Plan wird nach Antworten neu berechnet; pro Start bis zu 10 Wörter. Übungsmodus und Wörter bleiben frei wählbar.')+'</p></section>';
+}
+function openDailyPlan(){learningSetup=false;go('plan');document.querySelector('.daily-plan')?.scrollIntoView({block:'start'});}
+function goalSelect(id,label,values,p){return '<div class="field"><label for="'+id+'">'+e(label)+'</label><select id="'+id+'" onchange="setComfort(\''+id+'\',Number(this.value))">'+values.map(n=>'<option value="'+n+'" '+(p[id]===n?'selected':'')+'>'+n+'</option>').join('')+'</select></div>';}
 function comfortSettings(){
  const p=comfortPrefs();
- return '<section class="card"><h2>'+uiText('Удобство обучения','Lernkomfort')+'</h2><div class="field"><label for="dailyGoal">'+uiText('Ежедневная цель (проверенные слова)','Tagesziel (überprüfte Wörter)')+'</label><select id="dailyGoal" onchange="setComfort(\'dailyGoal\',Number(this.value))">'+[5,10,20,30,50].map(n=>'<option value="'+n+'" '+(p.dailyGoal===n?'selected':'')+'>'+n+'</option>').join('')+'</select></div><div class="field"><label for="textSize">'+uiText('Размер текста','Textgröße')+'</label><select id="textSize" onchange="setComfort(\'textSize\',this.value)">'+[['normal',uiText('Обычный','Normal')],['large',uiText('Крупный','Groß')],['larger',uiText('Очень крупный','Sehr groß')]].map(([v,t])=>'<option value="'+v+'" '+(p.textSize===v?'selected':'')+'>'+t+'</option>').join('')+'</select></div><label class="comfort-toggle"><input type="checkbox" '+(p.focus?'checked':'')+' onchange="setComfort(\'focus\',this.checked)">'+uiText('Режим концентрации во время тренировки','Fokusmodus beim Training')+'</label><p class="foot">'+uiText('При входе в аккаунт настройки синхронизируются между устройствами; без сети сохраняются локально.','Nach der Anmeldung werden Einstellungen geräteübergreifend synchronisiert; offline bleiben sie lokal gespeichert.')+'</p></section>';
+ return '<section class="card"><h2>'+uiText('Удобство обучения','Lernkomfort')+'</h2>'+goalSelect('newGoal',uiText('Новые слова в день','Neue Wörter pro Tag'),[0,5,10,15,20,30,50],p)+goalSelect('reviewGoal',uiText('Повторения в день','Wiederholungen pro Tag'),[0,5,10,15,20,30,50],p)+'<div class="field"><label for="planLevel">'+uiText('Уровень новых слов (если нет активных наборов)','Niveau neuer Wörter (ohne aktive Lernsets)')+'</label><select id="planLevel" onchange="setComfort(\'planLevel\',this.value)">'+['A1','A2','B1'].map(x=>'<option '+(p.planLevel===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="field"><label for="textSize">'+uiText('Размер текста','Textgröße')+'</label><select id="textSize" onchange="setComfort(\'textSize\',this.value)">'+[['normal',uiText('Обычный','Normal')],['large',uiText('Крупный','Groß')],['larger',uiText('Очень крупный','Sehr groß')]].map(([v,t])=>'<option value="'+v+'" '+(p.textSize===v?'selected':'')+'>'+t+'</option>').join('')+'</select></div><label class="comfort-toggle"><input type="checkbox" '+(p.focus?'checked':'')+' onchange="setComfort(\'focus\',this.checked)">'+uiText('Режим концентрации во время тренировки','Fokusmodus beim Training')+'</label><p class="foot">'+uiText('При входе в аккаунт настройки синхронизируются между устройствами; без сети сохраняются локально.','Nach der Anmeldung werden Einstellungen geräteübergreifend synchronisiert; offline bleiben sie lokal gespeichert.')+'</p></section>';
 }
 function applyComfort(){const p=comfortPrefs();document.documentElement.dataset.textSize=p.textSize;document.body.classList.toggle('training-focus',page==='session'&&p.focus);}
 function focusToggleHtml(){const p=comfortPrefs();return '<div class="focus-toolbar"><button class="secondary" aria-pressed="'+p.focus+'" onclick="setComfort(\'focus\',!comfortPrefs().focus)">'+(p.focus?uiText('Выйти из режима концентрации','Fokusmodus verlassen'):uiText('Режим концентрации','Fokusmodus'))+'</button></div>';}
@@ -1480,7 +1520,7 @@ function v6Plan(){
  if(!learningSetup){
  const pending=(data.learningSessions||[]).map((x,i)=>({x,i})).filter(({x})=>x.index<x.queue.length).reverse();
  const groups=[['started',uiText("Начатые наборы","Begonnene Lernsets")],['new',uiText("Не начатые наборы","Neue Lernsets")],['done',uiText("Завершённые наборы","Abgeschlossene Lernsets")]];
- return '<h1>'+ uiText("Заучивание","Vokabeltraining") +'</h1><section class="card"><button class="wide" '+(pending.length?'':'disabled')+' onclick="resumeLearning('+ (pending[0]?.i??-1)+')">'+ uiText("Продолжить заучивание","Weiterlernen") +'</button><button class="wide secondary" onclick="chooseLearning(\'library\')">'+ uiText("Начать новое заучивание","Neues Training starten") +'</button></section>'+ (pending.length?'<section class="card"><h2>'+ uiText("Незавершённые занятия","Offene Trainingseinheiten") +'</h2>'+pending.map(({x,i})=>'<p><button class="secondary" onclick="resumeLearning('+i+')">'+uiText("Продолжить","Fortsetzen")+' · '+x.index+' / '+x.queue.length+'</button></p>').join('')+'</section>':'')+groups.map(([status,label])=>'<section class="card"><h2>'+label+'</h2>'+ (unifiedLearningSets().filter(x=>learningSetStatus(x).status===status).map(x=>{const p=learningSetStatus(x);return '<div class="item learning-set-summary"><b>'+e(x.name)+'</b><p class="tiny muted">'+e(x.sourceLabel)+'</p><progress max="'+Math.max(1,p.total)+'" value="'+p.mastered+'"></progress><p>'+uiText("Усвоено","Gefestigt")+' '+p.mastered+' '+uiText("из","von")+' '+p.total+' · '+uiText("начато","begonnen")+' '+p.seen+'</p><button class="secondary" data-id="'+e(x.id)+'" data-source="'+e(x.source)+'" onclick="chooseLearning(this.dataset.source,this.dataset.id);if(![\'personal\',\'thematic\'].includes(this.dataset.source)&&this.dataset.status!==\'new\'){learningOrder=\'all\';render()} " data-status="'+status+'">'+(status==='done'?uiText("Повторить","Wiederholen"):status==='started'?uiText("Продолжить","Fortsetzen"):uiText("Начать","Starten"))+'</button></div>'}).join('')||'<p class="muted">'+ uiText("Пока нет наборов.","Noch keine Lernsets vorhanden.") +'</p>')+'</section>').join('')+'<section class="card"><button class="secondary" onclick="chooseLearning(\'review\')">'+ uiText("Слова к повторению","Fällige Wörter") +'</button><button class="secondary" onclick="chooseLearning(\'mistakes\')">'+ uiText("Работа над ошибками","Fehlertraining") +'</button></section>';
+ return '<h1>'+ uiText("Заучивание","Vokabeltraining") +'</h1>'+dailyPlanCard()+'<section class="card"><button class="wide" '+(pending.length?'':'disabled')+' onclick="resumeLearning('+ (pending[0]?.i??-1)+')">'+ uiText("Продолжить заучивание","Weiterlernen") +'</button><button class="wide secondary" onclick="chooseLearning(\'library\')">'+ uiText("Начать новое заучивание","Neues Training starten") +'</button></section>'+ (pending.length?'<section class="card"><h2>'+ uiText("Незавершённые занятия","Offene Trainingseinheiten") +'</h2>'+pending.map(({x,i})=>'<p><button class="secondary" onclick="resumeLearning('+i+')">'+uiText("Продолжить","Fortsetzen")+' · '+x.index+' / '+x.queue.length+'</button></p>').join('')+'</section>':'')+groups.map(([status,label])=>'<section class="card"><h2>'+label+'</h2>'+ (unifiedLearningSets().filter(x=>learningSetStatus(x).status===status).map(x=>{const p=learningSetStatus(x);return '<div class="item learning-set-summary"><b>'+e(x.name)+'</b><p class="tiny muted">'+e(x.sourceLabel)+'</p><progress max="'+Math.max(1,p.total)+'" value="'+p.mastered+'"></progress><p>'+uiText("Усвоено","Gefestigt")+' '+p.mastered+' '+uiText("из","von")+' '+p.total+' · '+uiText("начато","begonnen")+' '+p.seen+'</p><button class="secondary" data-id="'+e(x.id)+'" data-source="'+e(x.source)+'" onclick="chooseLearning(this.dataset.source,this.dataset.id);if(![\'personal\',\'thematic\'].includes(this.dataset.source)&&this.dataset.status!==\'new\'){learningOrder=\'all\';render()} " data-status="'+status+'">'+(status==='done'?uiText("Повторить","Wiederholen"):status==='started'?uiText("Продолжить","Fortsetzen"):uiText("Начать","Starten"))+'</button></div>'}).join('')||'<p class="muted">'+ uiText("Пока нет наборов.","Noch keine Lernsets vorhanden.") +'</p>')+'</section>').join('')+'<section class="card"><button class="secondary" onclick="chooseLearning(\'review\')">'+ uiText("Слова к повторению","Fällige Wörter") +'</button><button class="secondary" onclick="chooseLearning(\'mistakes\')">'+ uiText("Работа над ошибками","Fehlertraining") +'</button></section>';
  }
  const source=learningSelect(uiText("Источник слов","Wortquelle"),[['library',uiText("Библиотека слов","Wörterbuch")],['thematic',uiText('Готовые наборы','Thematische Lernsets')],['personal',uiText("Мои наборы","Meine Lernsets")],['course',uiText("Учебные наборы","Kurslernsets")],['mistakes',uiText("Мои ошибки","Meine Fehler")],['review',uiText("Повторение","Wiederholung")]],learningSource,"learningSource=this.value;learningOrder=['mistakes','review','thematic'].includes(this.value)?'all':'new';render()");
  let controls='';
@@ -1517,7 +1557,7 @@ try{
 
  const {word,startSet,save}=window.integraticumBridge;
  let progressUnsubscribe=null;
- const progressStatus=(value)=>{window.integraticumProgressStatus=value;if(['progress','mastery','home'].includes(page))window.render?.()};
+ const progressStatus=(value)=>{window.integraticumProgressStatus=value;if(['progress','mastery','home'].includes(page)||page==='plan'&&!learningSetup)window.render?.()};
  function syncProgress(user){
   progressUnsubscribe?.();progressUnsubscribe=null;
   if(!user){progressStatus('Войдите для облачного сохранения.');return;}
@@ -1540,7 +1580,7 @@ try{
 
  let workspaceStop=null,workspaceUid=null,workspaceReady=false,workspaceApplying=false,workspaceBase=new Map(),workspaceRemote=new Map(),workspacePending=new Map(),workspaceSending=new Set();
  const workspaceFields=['lang','writing','newCount','reviewCount','selectedSets'];
- const comfortFields={comfortDailyGoal:'dailyGoal',comfortTextSize:'textSize',comfortFocus:'focus'};
+ const comfortFields={comfortDailyGoal:'dailyGoal',comfortNewGoal:'newGoal',comfortReviewGoal:'reviewGoal',comfortPlanLevel:'planLevel',comfortTextSize:'textSize',comfortFocus:'focus'};
  function workspaceItems(){const items=new Map();for(const kind of ['sets','custom','learningSessions'])for(const item of data[kind]||[]){const key=item.id||item.learningId;if(key)items.set(kind+':'+key,{kind,key,payload:JSON.stringify(item),deleted:false});}for(const key of workspaceFields)items.set('settings:'+key,{kind:'settings',key,payload:JSON.stringify(data[key]),deleted:false});const p=comfortPrefs();for(const [key,field] of Object.entries(comfortFields))items.set('settings:'+key,{kind:'settings',key,payload:JSON.stringify(p[field]),deleted:false});items.set('settings:comfortRecent',{kind:'settings',key:'comfortRecent',payload:JSON.stringify(p.recent.map(key=>({key,at:p.recentTimes[key]}))),deleted:false});for(const key of p.favorites)items.set('comfortFavorite:'+key,{kind:'comfortFavorite',key,payload:'true',deleted:false});return items;}
  function workspaceQueueKey(uid){return KEY+':workspacePending:'+uid;}
  function workspaceStore(){try{localStorage.setItem(workspaceQueueKey(workspaceUid),JSON.stringify([...workspacePending]));}catch(e){console.warn('Workspace queue storage failed',e)}}

@@ -43,13 +43,13 @@ assert.equal(await p.locator('[data-favorite="word:browser-test"]').getAttribute
 await p.evaluate(()=>go('favorites'));
 await p.getByText('Haus',{exact:true}).waitFor();
 await p.evaluate(()=>go('settings'));
-await p.locator('#dailyGoal').selectOption('30');
+await p.locator('#newGoal').selectOption('30');
 await p.locator('#textSize').selectOption('larger');
 assert.equal(await p.locator('html').getAttribute('data-text-size'),'larger');
 await p.reload();
-await p.waitForFunction(()=>window.integraticumUser&&comfortPrefs().dailyGoal===30&&comfortPrefs().favorites.includes('word:browser-test'),{},{timeout:60000});
+await p.waitForFunction(()=>window.integraticumUser&&comfortPrefs().newGoal===30&&comfortPrefs().favorites.includes('word:browser-test'),{},{timeout:60000});
 assert.equal(await p.locator('#textSize').inputValue(),'larger');
-await p.locator('#dailyGoal').selectOption('20');
+await p.locator('#newGoal').selectOption('20');
 await p.locator('#textSize').selectOption('normal');
 await p.evaluate(()=>startSession(['browser-test'],'recall'));
 await p.locator('.focus-toolbar button').click();
@@ -100,6 +100,14 @@ await p.locator('[data-mastery-level="B1"]').click();await p.locator('[data-mast
 await p.locator('.mastery-actions button').first().click();assert.equal(await p.evaluate(()=>page),'thematicSet');
 await p.evaluate(()=>{masteryOpen();setUiLanguage('de')});await p.getByRole('heading',{name:'Wortschatz-Lernkarte',exact:true}).waitFor();await p.evaluate(()=>setUiLanguage('ru'));
 console.log(name+': mastery map, unique IDs, level partitions, topic drill-down, training links and languages passed');
+await p.evaluate(()=>{setComfort('newGoal',10);setComfort('reviewGoal',20);setComfort('planLevel','A2');openDailyPlan();});
+await p.getByRole('heading',{name:'Персональный план на сегодня',exact:true}).waitFor();
+assert.equal(await p.locator('[data-daily-step]').count(),4);
+const daily=await p.evaluate(()=>{const x=currentDailyPlan();return {fresh:x.fresh,review:x.review,errors:x.errors,consolidation:x.consolidation,done:[...x.done.today]};});
+const queued=[...daily.fresh,...daily.review,...daily.errors,...daily.consolidation];assert.equal(new Set(queued).size,queued.length);assert.ok(queued.every(id=>!daily.done.includes(id)));
+await p.evaluate(()=>go('settings'));assert.equal(await p.locator('#newGoal').inputValue(),'10');assert.equal(await p.locator('#reviewGoal').inputValue(),'20');assert.equal(await p.locator('#planLevel').inputValue(),'A2');
+console.log(name+': separated daily goals, personal plan, unique queues and settings passed');
+
 
 const visualDir='test-visual/'+name;await mkdir(visualDir,{recursive:true});
 for(const [width,height] of [[320,568],[820,1180],[1440,900]]){
@@ -127,20 +135,20 @@ console.log(name+': extended visual audit, Russian/German and large fonts passed
 
 await p.evaluate(()=>{const b=window.integraticumBridge;b.data.history=[{id:'browser-test',ok:false,mode:'typing',errorType:'spelling',at:Date.now()}];b.data.sets.push({id:'browser-set',name:'Test set',wordIds:['browser-test']});go('progress');});await p.getByRole('heading',{name:'Динамика обучения'}).waitFor();await p.getByRole('heading',{name:'Прогресс по наборам'}).waitFor();await p.getByText('Test set',{exact:true}).waitFor();await p.getByText('Орфография · 1 слов',{exact:true}).waitFor();await p.getByRole('button',{name:'Тренировать',exact:true}).click();await p.waitForFunction(()=>typeof session!=='undefined'&&session?.mode==='typing'&&session.queue[0]?.id==='browser-test');console.log(name+': progress view, set statistics and targeted training passed');await p.evaluate(()=>{const b=window.integraticumBridge;b.data.writing='yes';b.data.custom.push({id:'adaptive-test',de:'Haus',ru:'дом'});b.data.history=b.data.history.filter(h=>h.id!=='adaptive-test');delete b.data.records['adaptive-test'];startSession(['adaptive-test'],'smart');});assert.deepEqual(await p.evaluate(()=>session.queue.map(x=>x.exercise).sort()),['cards','choice','recall','typing']);await p.getByRole('button',{name:/Показать/}).click();await p.getByRole('button',{name:'Не вспомнил',exact:true}).click();await p.waitForFunction(()=>session.index===1&&session.queue.length===5);assert.equal(await p.evaluate(()=>{const h=data.history.filter(x=>x.id==='adaptive-test').at(-1);return data.records['adaptive-test'].due-h.at;}),4*3600000);await p.evaluate(()=>{while(session.index<session.queue.length){feedback={ok:true};nextQuestion();}});await p.getByRole('heading',{name:'Занятие завершено'}).waitFor();const mixed=await p.evaluate(()=>{const ids=Array.from({length:5},(_,i)=>'mix-'+i);for(const id of ids)data.custom.push({id,de:id,ru:id});startSession(ids,'smart');const q=session.queue;return {length:q.length,types:ids.every(id=>new Set(q.filter(x=>x.id===id).map(x=>x.exercise)).size===4),first:ids.every(id=>q.find(x=>x.id===id).exercise==='cards'),interleaved:q.slice(0,5).some(x=>x.exercise!=='cards')};});assert.equal(mixed.length,20);assert.ok(mixed.types&&mixed.first&&mixed.interleaved);console.log(name+': mixed session traversed all four exercise types and interleaved five words');const checks=await p.evaluate(()=>{const h={id:'x',ok:false,errorType:'spelling',mode:'typing',at:1000};const good={...h,ok:true};return [adaptiveMode([h],'x','yes')==='typing',adaptiveMode([h],'x','no')==='recall',adaptiveMode([{...h,errorType:'meaning'}],'x','yes')==='choice',reviewRecord(null,{...h,partial:true}).due-h.at===12*3600000,[24,72,168,336,720,1440].every((hours,i)=>Array.from({length:i+1},()=>good).reduce(reviewRecord,null).due-good.at===hours*3600000)];});assert.ok(checks.every(Boolean));console.log(name+': adaptive exercise, retry and spaced repetition passed');await p.evaluate(()=>{const b=window.integraticumBridge;b.data.custom.push({id:'cloud-test',de:'Baum',ru:'дерево'},{id:'cloud-test-2',de:'Buch',ru:'книга'});b.data.sets.push({id:'cloud-set',name:'Cloud set',wordIds:['cloud-test','cloud-test-2']});b.save();startSession(['cloud-test','cloud-test-2'],'recall');finishRecall(true);});const checkpoint=await p.evaluate(()=>session.learningId);const secondDir=await mkdtemp(join(tmpdir(),'integraticum-second-'));let second;try{second=await engine.launchPersistentContext(secondDir,{headless:true});const q=second.pages()[0];await q.goto('http://127.0.0.1:8765/');await q.waitForFunction(()=>window.integraticumAuthReady===true,{},{timeout:60000});await q.evaluate(()=>go('account'));await q.locator('#authEmail').fill(name+'@example.test');await q.locator('#authPassword').fill('Test-only-123');await q.getByRole('button',{name:'Войти',exact:true}).click();await q.waitForFunction(()=>!!window.integraticumUser,{},{timeout:60000});assert.equal(await q.evaluate(()=>window.integraticumUser.uid),uid);await q.waitForFunction(()=>data.custom.some(x=>x.id==='cloud-test')&&data.sets.some(x=>x.id==='cloud-set')&&data.history.some(x=>x.id==='cloud-test'&&x.ok),{},{timeout:60000});await q.waitForFunction(id=>data.learningSessions.some(x=>x.learningId===id&&x.index===1),checkpoint,{timeout:60000});await q.evaluate(id=>{const i=data.learningSessions.findIndex(x=>x.learningId===id);if(i<0)throw Error('Checkpoint not found');resumeLearning(i);},checkpoint);assert.equal(await q.evaluate(()=>session.index),1);assert.equal(await q.evaluate(()=>session.queue[session.index].id),'cloud-test-2');await q.evaluate(()=>finishRecall(true));await p.waitForFunction(()=>data.history.some(x=>x.id==='cloud-test-2'&&x.ok),{},{timeout:60000});console.log(name+': independent profile cloud restoration, session resume and reverse answer sync passed');
 await Promise.all([p,q].map(view=>view.waitForFunction(()=>window.integraticumWorkspace.ready(),{},{timeout:60000})));
-await p.evaluate(()=>{toggleFavorite('word:cloud-test');rememberRecent('personal','cloud-set');setComfort('dailyGoal',30);setComfort('textSize','larger');setComfort('focus',true);});
-await q.waitForFunction(()=>{const c=comfortPrefs();return c.favorites.includes('word:cloud-test')&&c.recent.includes('personal:cloud-set')&&c.dailyGoal===30&&c.textSize==='larger'&&c.focus;},{},{timeout:60000});
+await p.evaluate(()=>{toggleFavorite('word:cloud-test');rememberRecent('personal','cloud-set');setComfort('newGoal',30);setComfort('textSize','larger');setComfort('focus',true);});
+await q.waitForFunction(()=>{const c=comfortPrefs();return c.favorites.includes('word:cloud-test')&&c.recent.includes('personal:cloud-set')&&c.newGoal===30&&c.textSize==='larger'&&c.focus;},{},{timeout:60000});
 assert.equal(await q.locator('html').getAttribute('data-text-size'),'larger');
-await q.evaluate(()=>{toggleFavorite('word:cloud-test-2');setComfort('dailyGoal',10);});
-await p.waitForFunction(()=>comfortPrefs().favorites.includes('word:cloud-test-2')&&comfortPrefs().dailyGoal===10,{},{timeout:60000});
+await q.evaluate(()=>{toggleFavorite('word:cloud-test-2');setComfort('newGoal',10);});
+await p.waitForFunction(()=>comfortPrefs().favorites.includes('word:cloud-test-2')&&comfortPrefs().newGoal===10,{},{timeout:60000});
 await context.setOffline(true);
 await p.evaluate(()=>{toggleFavorite('word:cloud-test');rememberRecent('thematic','A1:furniture');});
 await q.evaluate(()=>{toggleFavorite('word:c0');rememberRecent('thematic','A2:weather');});
 await context.setOffline(false);
 for(const view of [p,q])await view.waitForFunction(()=>{const c=comfortPrefs();return !c.favorites.includes('word:cloud-test')&&c.favorites.includes('word:cloud-test-2')&&c.favorites.includes('word:c0')&&c.recent.includes('thematic:A1:furniture')&&c.recent.includes('thematic:A2:weather');},{},{timeout:60000});
 await q.reload();
-await q.waitForFunction(()=>window.integraticumWorkspace?.ready()&&comfortPrefs().dailyGoal===10&&comfortPrefs().favorites.includes('word:c0')&&!comfortPrefs().favorites.includes('word:cloud-test'),{},{timeout:60000});
-await q.evaluate(()=>{toggleFavorite('word:cloud-test-2');toggleFavorite('word:c0');setComfort('dailyGoal',20);setComfort('textSize','normal');setComfort('focus',false);});
-await p.waitForFunction(()=>{const c=comfortPrefs();return c.textSize==='normal'&&!c.focus&&c.dailyGoal===20&&!c.favorites.includes('word:c0')&&!c.favorites.includes('word:cloud-test-2');},{},{timeout:60000});
+await q.waitForFunction(()=>window.integraticumWorkspace?.ready()&&comfortPrefs().newGoal===10&&comfortPrefs().favorites.includes('word:c0')&&!comfortPrefs().favorites.includes('word:cloud-test'),{},{timeout:60000});
+await q.evaluate(()=>{toggleFavorite('word:cloud-test-2');toggleFavorite('word:c0');setComfort('newGoal',20);setComfort('textSize','normal');setComfort('focus',false);});
+await p.waitForFunction(()=>{const c=comfortPrefs();return c.textSize==='normal'&&!c.focus&&c.newGoal===20&&!c.favorites.includes('word:c0')&&!c.favorites.includes('word:cloud-test-2');},{},{timeout:60000});
 console.log(name+': account comfort sync, independent favorites, offline removal, merged recent sets and settings restore passed');
 
 const cefrIds=['b1-abbiegen-turn','b1-arbeitserlaubnis-work-permit','b1-besetzen-phone-line-busy','b1-bescheid-official-notice','b1-glace-icecream-ch'];

@@ -3,7 +3,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 function extract(s){
  const start=s.indexOf('function reviewedCatalogLevel(');
  const iconStart=s.indexOf('function uiIcon(id) {'),iconEnd=s.indexOf('\nfunction closeMenu(',iconStart);
- return s.slice(iconStart,iconEnd)+'\n'+s.slice(s.indexOf('const exerciseRegistry='),s.indexOf('function reviewView('))+'\n'+s.slice(start,s.indexOf('\n  }',start)+4)+'\n'+s.slice(s.indexOf('function resumeLearning('),s.indexOf('function unifiedLearningSets('));
+ return s.slice(iconStart,iconEnd)+'\n'+s.slice(s.indexOf('const exerciseRegistry='),s.indexOf('function reviewView('))+'\n'+s.slice(start,s.indexOf('\n  }',start)+4)+'\n'+s.slice(s.indexOf('function refreshPendingVerbQuestions('),s.indexOf('function unifiedLearningSets('));
 }
 const lists=["data/integraticum_a1_reviewed.json","data/integraticum_a2_reviewed.json","data/b1_catalog/cards_01.json","data/b1_catalog/cards_02.json","data/b1_catalog/cards_03.json","data/b1_catalog/cards_04.json","data/b1_catalog/cards_05.json","data/b1_catalog/cards_06.json","data/b1_catalog/cards_07.json","data/b1_catalog/cards_08.json","data/b1_catalog/cards_09.json","data/b1_catalog/cards_10.json","data/b1_catalog/cards_11.json"].map(p=>JSON.parse(read(p)));
 const bank=JSON.parse(read('data/context_training/reviewed.json'));

@@ -96,7 +96,7 @@ let accountDataUid=null;
 function load(key=KEY){try{let x=JSON.parse(localStorage.getItem(key));return x&&x.version===2?{...structuredClone(defaults),...x}:structuredClone(defaults)}catch{return structuredClone(defaults)}}
 function save(){try{localStorage.setItem(accountDataUid?KEY+':'+accountDataUid:KEY,JSON.stringify(data));window.integraticumWorkspace?.capture()}catch(e){showNotice(uiText("Не удалось сохранить данные. Возможно, память браузера недоступна. Экспортируйте резервную копию.","Die Daten konnten nicht gespeichert werden. Exportiere eine Sicherungskopie."),'error')}}
 function e(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function allWords(){return [...CATALOG,...data.custom]};function word(id){const index=window.integraticumWordIndex;return index?(index.get(id)||data.custom.find(w=>w.id===id)):CATALOG.find(w=>w.id===id)||data.custom.find(w=>w.id===id)};function translation(w){return w[data.lang]||w.ru||w.uk||'—'};function today(){return new Date().toISOString().slice(0,10)};function rec(id){return data.records[id]};function due(w){return rec(w.id)&&rec(w.id).due<=Date.now()};function uniqueIds(a){return [...new Set(a)]};function typeName(p){if(uiLanguage==='de')return ({"noun":"Nomen","verb":"Verb","adj":"Adjektiv","adv":"Adverb","prep":"Präposition","pron":"Pronomen","conj":"Konjunktion","num":"Numerale","particle":"Partikel","intj":"Interjektion","phrase":"Ausdruck","article":"Artikel","name":"Eigenname","abbrev":"Abkürzung","postp":"Postposition","other":"Sonstiges"})[p]||p;return ({"noun": "Существительное", "verb": "Глагол", "adj": "Прилагательное", "adv": "Наречие", "prep": "Предлог", "pron": "Местоимение", "conj": "Союз", "num": "Числительное", "particle": "Частица", "intj": "Междометие", "phrase": "Выражение", "article": "Артикль", "name": "Имя собственное", "abbrev": "Сокращение", "postp": "Послелог", "other": "Другое"})[p]||p};function btn(text,fn,cls='secondary'){return `<button class="${cls}" onclick="${fn}">${text}</button>`};function countDue(){return allWords().filter(due).length};function activeIds(){let ids=data.selectedSets.flatMap(id=>(data.sets.find(s=>s.id===id)?.wordIds||[]));return uniqueIds(ids)};function selectedPool(){return activeIds().map(word).filter(Boolean)};
+function allWords(){return [...CATALOG,...data.custom]};function word(id){const index=window.integraticumWordIndex;return index?(index.get(id)||data.custom.find(w=>w.id===id)):CATALOG.find(w=>w.id===id)||data.custom.find(w=>w.id===id)};function translation(w){return w[data.lang]||w.ru||w.uk||'—'};function today(){return new Date().toISOString().slice(0,10)};function rec(id){return data.records[id]};function due(w){return rec(w.id)&&rec(w.id).due<=Date.now()};function uniqueIds(a){return [...new Set(a)]};function typeName(p){if(uiLanguage==='de')return ({"noun":"Nomen","verb":"Verb","adj":"Adjektiv","adv":"Adverb","prep":"Präposition","pron":"Pronomen","conj":"Konjunktion","num":"Numerale","particle":"Partikel","intj":"Interjektion","phrase":"Ausdruck","article":"Artikel","name":"Eigenname","abbrev":"Abkürzung","postp":"Postposition","other":"Sonstiges"})[p]||p;return ({"noun": "Существительное", "verb": "Глагол", "adj": "Прилагательное", "adv": "Наречие", "prep": "Предлог", "pron": "Местоимение", "conj": "Союз", "num": "Числительное", "particle": "Частица", "intj": "Междометие", "phrase": "Выражение", "article": "Артикль", "name": "Имя собственное", "abbrev": "Сокращение", "postp": "Послелог", "other": "Другое"})[p]||p};function btn(text,fn,cls='secondary'){return `<button class="${cls}" onclick="${fn}">${text}</button>`};function countDue(){let count=0;for(const w of CATALOG)if(due(w))count++;for(const w of data.custom)if(due(w))count++;return count};function activeIds(){let ids=data.selectedSets.flatMap(id=>(data.sets.find(s=>s.id===id)?.wordIds||[]));return uniqueIds(ids)};function selectedPool(){return activeIds().map(word).filter(Boolean)};
 let uiLanguage='ru';try{if(localStorage.getItem('integraticum:uiLanguage')==='de')uiLanguage='de'}catch{}
 const progressStatusDe={"Войдите для облачного сохранения.":"Melde dich an, um in der Cloud zu speichern.","Загрузка облачного прогресса…":"Lernfortschritt wird aus der Cloud geladen…","Локальная копия прогресса":"Lokale Kopie des Lernfortschritts","Облачный прогресс загружен":"Lernfortschritt aus der Cloud geladen","Облачная синхронизация недоступна. Ответы сохранены локально.":"Cloud-Synchronisierung nicht verfügbar. Antworten wurden lokal gespeichert.","Конфликт изменений: сохранена дополнительная копия.":"Änderungskonflikt: Eine zusätzliche Kopie wurde gespeichert.","Облачное сохранение наборов недоступно.":"Cloud-Speicherung der Lernsets nicht verfügbar.","Прогресс сохранён в облаке":"Lernfortschritt in der Cloud gespeichert","Ответ сохранён локально; облачная запись не подтверждена.":"Antwort lokal gespeichert; Cloud-Speicherung nicht bestätigt."};
 function uiText(ru,de){return uiLanguage==='de'?de:ru}
@@ -1244,6 +1244,8 @@ function grammarSupportHtml(w) {
     let sliceStart=start;
     for(let i=0;i<rows.length;i++){
       const r=rows[i];
+      // The loader owns this array; release each raw row as soon as it is adapted.
+      rows[i]=null;
       const wordText = String(r.word || '').trim();
       const gender = {masculine:'der',feminine:'die',neuter:'das'}[r.gender];
       const pos = ({adjective:'adj',adverb:'adv',preposition:'prep',pronoun:'pron',conjunction:'conj',numeral:'num',interjection:'intj'}[r.part_of_speech] || r.part_of_speech || 'other');
@@ -1338,8 +1340,10 @@ function grammarSupportHtml(w) {
       return {...w, dictionary_duplicate:true};
     });
     CATALOG.splice(0, CATALOG.length, ...confirmedCards, ...b1Cards, ...older);
-    window.integraticumWordIndex = new Map(CATALOG.map(w => [w.id,w]));
-    window.integraticumDictionaryCount = CATALOG.filter(w => !w.dictionary_duplicate).length;
+    const wordIndex=new Map();let visibleCount=0;
+    for(const w of CATALOG){wordIndex.set(w.id,w);if(!w.dictionary_duplicate)visibleCount++;}
+    window.integraticumWordIndex=wordIndex;
+    window.integraticumDictionaryCount=visibleCount;
     window.integraticumMasteryCatalog=[status.reviewed,status.a2,b1State].includes('failed')?'failed':[status.reviewed,status.a2,b1State].every(x=>x==='ready')?'ready':'loading';
     catalogLoadMetrics.rebuilds.push({cards:CATALOG.length,elapsedMs:performance.now()-rebuildStart,legacy:status.legacy,reviewed:window.integraticumMasteryCatalog});
     window.integraticumFullCatalog=[status.reviewed,status.a2,status.legacy,b1State].includes('failed')?'failed':[status.reviewed,status.a2,status.legacy,b1State].every(x=>x==='ready')?'ready':'loading';
@@ -2165,6 +2169,8 @@ try{
  const isAdmin=()=>course.role==='super_admin'&&course.user?.uid===auth.currentUser?.uid;
  const management={groupId:'',activityGroup:'',search:'',roleFilter:'',reads:new Map()};
  let profileStop,activityTimer,publishedActivity;
+  // Session-local acknowledgements only; never skip an unconfirmed transaction.
+  let activityAcknowledged=new Map();
  const dayNumber=ms=>Math.floor(ms/86400000);
  const snapshotRows=snapshot=>snapshot.docs.map(d=>({...d.data(),id:d.id}));
  const groupName=id=>course.groups.find(g=>g.id===id)?.name||id;
@@ -2214,12 +2220,19 @@ try{
    const {uid,summary}=publishedActivity;
    if(auth.currentUser?.uid!==uid||course.user?.uid!==uid)return;
    const refs=[doc(db,'learningActivity',uid),...course.memberships.map(m=>doc(db,'groups',m.groupId,'activity',uid))];
-   const results=await Promise.allSettled(refs.map(ref=>runTransaction(db,async transaction=>{
-    const existing=(await transaction.get(ref)).data();
-    if(!existing||summary.exercises>existing.exercises||
-      (summary.exercises===existing.exercises&&summary.weekStart>existing.weekStart))transaction.set(ref,summary);
-   })));
-   for(const result of results)if(result.status==='rejected')console.warn('Activity summary:',result.reason.code);
+   const acknowledged=activityAcknowledged,signature=JSON.stringify(summary);
+    const activePaths=new Set(refs.map(ref=>ref.path));
+    for(const path of acknowledged.keys())if(!activePaths.has(path))acknowledged.delete(path);
+    const pending=refs.filter(ref=>acknowledged.get(ref.path)!==signature);
+    const results=await Promise.allSettled(pending.map(async ref=>{
+     await runTransaction(db,async transaction=>{
+      const existing=(await transaction.get(ref)).data();
+      if(!existing||summary.exercises>existing.exercises||
+        (summary.exercises===existing.exercises&&summary.weekStart>existing.weekStart))transaction.set(ref,summary);
+     });
+     if(activityAcknowledged===acknowledged&&auth.currentUser?.uid===uid)acknowledged.set(ref.path,signature);
+    }));
+    for(const result of results)if(result.status==='rejected')console.warn('Activity summary:',result.reason.code);
   },700);
  }
  function managementRead(key,load){
@@ -2542,7 +2555,7 @@ try{
  async google(){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(err){if(['auth/popup-blocked','auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(err.code))return error(uiText("Окно Google закрылось или было заблокировано. Попробуйте ещё раз в Safari либо войдите по электронной почте, если для аккаунта установлен пароль.","Das Google-Fenster wurde geschlossen oder blockiert. Versuche es erneut in Safari oder melde dich per E-Mail an, falls dein Konto ein Passwort hat."));error(readable(err))}},
  async signOut(){try{await signOut(auth)}catch(err){error(readable(err))}}
  };
- onAuthStateChanged(auth,u=>{watchProfile(u);publishedActivity=null;clearTimeout(activityTimer);calendarStop?.();calendarItems=[];calendarReady=false;calendarEdit=null;if(u)calendarStop=onSnapshot(collection(db,'calendarEvents'),snap=>{if(auth.currentUser?.uid!==u.uid)return;calendarItems=snap.docs.map(d=>({...d.data(),id:d.id}));calendarReady=true;if(['home','calendar','notifications'].includes(page))backgroundRender();else updateNavigation()},e=>{calendarReady=false;console.warn('Calendar subscription:',e.code);if(page==='home')backgroundRender()});window.integraticumAuthReady=true;window.integraticumBridge.switchAccount(u?.uid||null);window.integraticumUser=u?{uid:u.uid,email:u.email,displayName:u.displayName}:null;syncWorkspace(u);syncProgress(u);loadCourse(u);status.textContent=u?(u.displayName||u.email||uiText("Вход выполнен","Angemeldet")):uiText("Войти","Anmelden");if(typeof window.render==='function')window.render();else if(document.getElementById('view')&&document.querySelector('h1')?.textContent?.includes('Аккаунт'))window.location.hash='';});
+ onAuthStateChanged(auth,u=>{watchProfile(u);publishedActivity=null;activityAcknowledged=new Map();clearTimeout(activityTimer);calendarStop?.();calendarItems=[];calendarReady=false;calendarEdit=null;if(u)calendarStop=onSnapshot(collection(db,'calendarEvents'),snap=>{if(auth.currentUser?.uid!==u.uid)return;calendarItems=snap.docs.map(d=>({...d.data(),id:d.id}));calendarReady=true;if(['home','calendar','notifications'].includes(page))backgroundRender();else updateNavigation()},e=>{calendarReady=false;console.warn('Calendar subscription:',e.code);if(page==='home')backgroundRender()});window.integraticumAuthReady=true;window.integraticumBridge.switchAccount(u?.uid||null);window.integraticumUser=u?{uid:u.uid,email:u.email,displayName:u.displayName}:null;syncWorkspace(u);syncProgress(u);loadCourse(u);status.textContent=u?(u.displayName||u.email||uiText("Вход выполнен","Angemeldet")):uiText("Войти","Anmelden");if(typeof window.render==='function')window.render();else if(document.getElementById('view')&&document.querySelector('h1')?.textContent?.includes('Аккаунт'))window.location.hash='';});
  persistenceReady.then(()=>{if(page==='account')window.render();return getRedirectResult(auth)}).catch(err=>error(readable(err)));
 }catch(err){status.textContent=uiText("Ошибка подключения","Verbindungsfehler");window.integraticumAuth={email(){error(uiText("Firebase не загрузился. Проверьте интернет.","Firebase konnte nicht geladen werden. Prüfe deine Internetverbindung."))},google(){error(uiText("Firebase не загрузился. Проверьте интернет.","Firebase konnte nicht geladen werden. Prüfe deine Internetverbindung."))},signOut(){}};}
 </script></body></html>

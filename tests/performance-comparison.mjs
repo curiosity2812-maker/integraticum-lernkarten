@@ -49,7 +49,7 @@ async function measure(version){
   await p.goto('http://127.0.0.1:8766/'+version+'/');
   await p.waitForFunction(()=>window.integraticumAuthReady&&window.integraticumFullCatalog==='ready',{},{timeout:120000});
   const startupMs=Math.round(performance.now()-start);
-  const catalog=await p.evaluate(()=>({total:CATALOG.length,visible:window.integraticumDictionaryCount,ids:new Set(CATALOG.map(w=>w.id)).size}));
+  const catalog=await p.evaluate(async()=>{const bytes=new TextEncoder().encode(JSON.stringify(CATALOG));const hash=await crypto.subtle.digest('SHA-256',bytes);return {total:CATALOG.length,visible:window.integraticumDictionaryCount,ids:new Set(CATALOG.map(w=>w.id)).size,contentHash:Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')};});
   await p.evaluate(()=>go('account'));
   await p.locator('#authEmail').fill('bench-'+version+'-'+randomUUID()+'@example.test');
   await p.locator('#authPassword').fill('Test-only-123');
@@ -71,8 +71,10 @@ async function measure(version){
    const elapsed=await p.evaluate(()=>{const t=performance.now();for(let i=0;i<10;i++){go('library');go('plan');go('home');}return performance.now()-t;});
    cycleMs.push(Math.round(elapsed));memory.push(await heap());
   }
+  await p.evaluate(()=>go('library'));
   const searchMs=await p.evaluate(()=>{const saved={...filter},t=performance.now();try{for(let i=0;i<5;i++)for(const q of ['Haus','schön','Straße','дом','']){filter={q,level:'all',topic:'all',part:'all',ch:false};dictionaryResults();}return performance.now()-t;}finally{filter=saved;}});
-  return {startupMs,catalog,reloads,memory,cycleMs,searchMs:Math.round(searchMs)};
+  const searchHeap=await heap();await p.evaluate(()=>go('home'));const postSearchHeap=await heap();
+  return {startupMs,catalog,reloads,memory,cycleMs,searchMs:Math.round(searchMs),searchHeap,postSearchHeap};
  }finally{await browser.close();}
 }
 try{

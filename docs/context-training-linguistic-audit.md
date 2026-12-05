@@ -12,4 +12,7 @@ Dataset: `data/context_training/reviewed.json` (1,000 rows, order preserved).
 
 - Pass 3, rows 401–600 inclusive: editorial review of prompts, target meanings, answer uniqueness, grammar and distractors. 53 rows changed (401, 408, 412, 414, 418, 425, 432, 437, 438, 443, 447, 448, 450, 458, 461, 465, 467, 471, 479, 483, 489, 492, 496, 500, 504, 505, 511, 517, 518, 529, 531, 535, 539, 543, 548, 554, 556, 557, 558, 563, 566, 567, 570, 571, 577, 579, 581, 585, 587, 588, 593, 596, 598). Data commit: 03e9bc2db5b8b823f89417e9049c33f848f50c02.
 - Cumulative progress: 600/1000; 123 revised rows. Structural validation passed; IDs and order unchanged. Independent dictionary/CEFR confirmation and browser regression testing remain pending.
-- Next pass: rows 601–800. Do not deploy to production until audit and testing are complete.
+
+- Pass 4, rows 601–800 inclusive: editorial review of prompts, lexical distinctions, grammar, Russian glosses, distractors and answer uniqueness. 69 rows changed (603, 605, 606, 620, 621, 622, 623, 624, 625, 629, 631, 634, 636, 640, 643, 644, 646, 648, 654, 656, 657, 661, 664, 667, 671, 673, 678, 679, 686, 690, 698, 699, 700, 704, 709, 710, 713, 720, 722, 723, 724, 727, 731, 733, 735, 736, 738, 742, 747, 748, 750, 754, 756, 759, 768, 770, 771, 772, 776, 778, 780, 782, 783, 787, 794, 796, 797, 798, 800). Data commit: 6ed744e615cfb67fdd50598ac0df3856cf45456f.
+- Cumulative progress: 800/1000; 192 revised rows. Structural validation passed; IDs and order unchanged. Independent dictionary/CEFR confirmation and browser regression testing remain pending.
+- Next pass: rows 801–1000. Do not deploy to production until audit and testing are complete.

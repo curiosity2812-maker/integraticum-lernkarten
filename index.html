@@ -621,7 +621,7 @@ function contextualQuestion(mode,w,lang,random=Math.random){
  const correct=isCase?r.kasus:r.correct;
  const options=isCase?(w.level==='B1'?['Akkusativ','Dativ','Genitiv']:['Akkusativ','Dativ']):r.options;
  if(!Array.isArray(options)||!options.includes(correct)||new Set(options.map(norm)).size!==options.length||!r.prompt.includes('___'))return null;
- return {version:1,mode,wordId:w.id,lang,prompt:isCase?r.prompt.replace('___',r.correct):r.prompt,meaning:exerciseGloss(w,lang)||lexicalTranslation(w,lang),detail:isCase?r.correct+' + ?':r.kind==='form'&&mode!=='context_write'?w.de:undefined,options:shuffleLearning(options,random),correct,accepted:isCase?[correct]:[...new Set([correct,...(Array.isArray(r.accepted)?r.accepted.filter(x=>typeof x==='string'&&x.trim()):[])])],contextRule:r.rule,contextSentence:r.prompt.replace('___',r.correct),errorType:mode};
+ return {version:1,mode,wordId:w.id,lang,prompt:isCase?r.prompt.replace('___',r.correct):r.prompt,meaning:exerciseGloss(w,lang)||lexicalTranslation(w,lang),detail:isCase?r.correct+' + ?':r.kind==='form'&&mode!=='context_write'?w.de:undefined,options:shuffleLearning(options,random),correct,accepted:isCase?[correct]:[...new Set([correct,...(Array.isArray(r.accepted)?r.accepted.filter(x=>typeof x==='string'&&x.trim()):[])])],contextRule:r.rule,...(r.explanation?{explanation:r.explanation}:{}),contextSentence:r.prompt.replace('___',r.correct),errorType:mode};
 }
 function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
  if(!reviewedLexeme(w)||!w.id)return null;
@@ -768,6 +768,63 @@ function canHearLearningWord(mode,revealed,feedback){
  if(['typing','recall'].includes(mode))return !!(revealed||feedback);
  return !isLexicalMode(mode)||!!feedback;
 }
+// Explanations are rendered only after an answer is checked. Keep them separate from prompts.
+const connectorExplanations=Object.freeze({
+ 'wenn':['Здесь встреча зависит от условия: если у тебя есть время. После wenn спрягаемый глагол стоит в конце придаточного предложения.','Das Treffen hängt von einer Bedingung ab. Nach wenn steht das finite Verb am Ende des Nebensatzes.'],
+ 'obwohl':['Действие происходит вопреки обстоятельству. Obwohl означает «хотя» и вводит придаточное с глаголом в конце.','Die Handlung findet trotz eines Hindernisses statt. Obwohl leitet einen Nebensatz mit dem finiten Verb am Ende ein.'],
+ 'sondern':['Сначала что-то отрицается, затем называется правильная альтернатива: nicht … sondern.','Zuerst wird etwas verneint, danach folgt die Korrektur: nicht … sondern.'],
+ 'trotzdem':['Снег обычно мешает проведению игры, но сегодня игра всё же состоится. Trotzdem означает «несмотря на это». Daher обозначает следствие, ungefähr — приблизительность, andernfalls — «в противном случае». После trotzdem в начале главного предложения сразу стоит спрягаемый глагол: Trotzdem findet … statt.','Der Schnee spricht gegen das Spiel, es findet aber dennoch statt. Trotzdem drückt einen Gegensatz zur Erwartung aus. Daher bezeichnet eine Folge, ungefähr eine Annäherung und andernfalls eine alternative Folge. Am Satzanfang folgt auf trotzdem das finite Verb: Trotzdem findet … statt.'],
+ 'aber':['Вторая часть противопоставлена первой. Aber означает «но» и не отправляет глагол в конец предложения.','Der zweite Teil steht im Gegensatz zum ersten. Aber verbindet Hauptsätze; die Verbzweitstellung bleibt erhalten.'],
+ 'denn':['Вторая часть объясняет причину: я иду спать, потому что устал. После denn сохраняется порядок главного предложения. После weil глагол стоял бы в конце.','Der zweite Satz nennt den Grund. Nach denn bleibt die Verbzweitstellung erhalten; nach weil stünde das finite Verb am Ende.'],
+ 'weil':['Придаточное отвечает на вопрос «почему?». Weil выражает причину, спрягаемый глагол стоит в конце придаточного.','Der Nebensatz nennt den Grund. Nach weil steht das finite Verb am Ende.'],
+ 'dass':['Придаточное сообщает, что именно известно. Dass вводит содержание высказывания; спрягаемый глагол стоит в конце.','Der Nebensatz gibt den Inhalt des Wissens an. Nach dass steht das finite Verb am Ende.'],
+ 'deshalb':['Второе предложение выражает следствие первого: автобус не ходит, поэтому приходится идти пешком. Deshalb — «поэтому», trotzdem — «несмотря на это». В главном предложении после deshalb на первой позиции следует глагол.','Der zweite Satz nennt die Folge des ersten. Deshalb drückt eine Folge aus, trotzdem einen Gegensatz zur Erwartung. Am Satzanfang folgt auf deshalb das finite Verb.'],
+ 'also':['Вторая часть — вывод из первой. Also здесь означает «значит, следовательно»; после него на первой позиции следует глагол.','Der zweite Teil ist eine Schlussfolgerung. Also steht hier für folglich; am Satzanfang folgt das finite Verb.'],
+ 'sonst':['Здесь говорится о том, что случится, если не выполнить совет. Sonst означает «иначе, в противном случае».','Hier wird die Folge genannt, falls der Rat nicht befolgt wird. Sonst bedeutet andernfalls.'],
+ 'außerdem':['К уже названному факту добавляется ещё один. Außerdem означает «кроме того»; при первой позиции за ним следует глагол.','Zu einer Information kommt eine weitere hinzu. Außerdem drückt eine Ergänzung aus; am Satzanfang folgt das finite Verb.'],
+ 'sobald':['Второе действие начинается сразу после наступления первого события. Sobald означает «как только»; в придаточном глагол стоит в конце.','Die zweite Handlung beginnt unmittelbar beim Eintreten des ersten Ereignisses. Sobald leitet einen Nebensatz mit dem finiten Verb am Ende ein.'],
+ 'solange':['Условие действует в течение всего указанного периода. Solange означает «пока»; спрягаемый глагол стоит в конце придаточного.','Die Bedingung gilt während des gesamten genannten Zeitraums. Solange leitet einen Nebensatz mit dem finiten Verb am Ende ein.'],
+ 'sodass':['Придаточное описывает результат, а не цель. Sodass — «так что»; damit обозначало бы цель. Глагол стоит в конце придаточного.','Der Nebensatz nennt eine Folge, kein Ziel. Sodass drückt eine Folge aus, damit dagegen einen Zweck. Das finite Verb steht am Ende.'],
+ 'indem':['Придаточное объясняет, каким способом достигается результат. Indem означает «посредством того, что»; глагол стоит в конце.','Der Nebensatz erklärt die Methode. Indem beschreibt, wie etwas erreicht wird; das finite Verb steht am Ende.'],
+ 'seitdem':['Речь идёт о времени от указанного события до настоящего момента. Seitdem — «с тех пор».','Gemeint ist die Zeit vom genannten Ereignis bis jetzt. Seitdem bedeutet seit diesem Zeitpunkt.'],
+ 'soviel':['Выражение soviel ich weiß означает «насколько я знаю» и показывает, что говорящий не полностью уверен.','Soviel ich weiß schränkt die Aussage auf den eigenen Wissensstand ein.'],
+ 'sowohl':['Парный союз sowohl … als auch соединяет два одинаково верных утверждения: «как …, так и …».','Die zweiteilige Konjunktion sowohl … als auch verbindet zwei gleichermaßen zutreffende Aussagen.'],
+ 'und':['Оба предмета нужны, поэтому их соединяет und («и»), а не oder («или»).','Beide Dinge werden benötigt. Und verbindet sie, oder würde eine Alternative ausdrücken.']
+});
+function learningAnswerExplanation(q,w,selected){
+ if(!q)return '';
+ const ruDe=(a,b)=>uiText(a,b);
+ if(q.explanation?.ru&&q.explanation?.de&&q.mode!=='context_case')return ruDe(q.explanation.ru,q.explanation.de);
+ if(q.mode==='context_case'){
+  const kase=q.correct,prep=String(q.detail||'').replace(/\s*\+\s*\?$/,'');
+  return ruDe('В этом предложении сочетание с «'+prep+'» требует '+kase+'. Смотри на всю конструкцию, а не только на предлог. Правило для данного примера: '+q.contextRule+'.','In diesem Satz verlangt die Verbindung mit „'+prep+'“ den '+kase+'. Entscheidend ist die gesamte Konstruktion, nicht nur die Präposition. Regel für dieses Beispiel: '+q.contextRule+'.');
+ }
+ if(q.mode==='context_prep'){
+  return ruDe('В данном значении используется «'+q.correct+'». Правильное сочетание: '+q.contextRule+'. Запоминай предлог вместе со словом и падежом, а не как отдельный перевод.','In dieser Bedeutung verwendet man „'+q.correct+'“. Die passende Verbindung lautet: '+q.contextRule+'. Lerne die Präposition zusammen mit dem Wort und dem zugehörigen Kasus.');
+ }
+ if(['context_choice','context_form','context_write'].includes(q.mode)){
+  const key=norm(q.correct);
+  const custom=q.mode==='context_choice'?connectorExplanations[key]:null;
+  if(custom&&!(key==='sonst'&&/ausnahmsweise/.test(q.prompt)))return ruDe(...custom);
+  if(q.mode==='context_form'||q.mode==='context_write')return ruDe('Нужна форма «'+q.correct+'», потому что она согласуется с грамматической конструкцией этого предложения. Разбор: '+q.contextRule+'.','Die Form „'+q.correct+'“ passt zur grammatischen Konstruktion des Satzes. Erklärung: '+q.contextRule+'.');
+  return '';
+ }
+ if(q.mode==='verb_government')return ruDe('В этом значении глагол употребляется в сочетании «'+q.prompt+' '+String(q.detail||'').replace(/\s*\+\s*\?$/,'')+'» с падежом '+q.correct+'. Запоминай управление целиком.','In dieser Bedeutung steht „'+q.prompt+' '+String(q.detail||'').replace(/\s*\+\s*\?$/,'')+'“ mit dem Kasus '+q.correct+'. Lerne die Verbindung als Ganzes.');
+ if(q.mode==='verb_forms'){
+  const tense=String(q.detail||'').split(' · ').at(-1);
+  if(tense==='Perfekt')return ruDe('Для er / sie / es в Perfekt нужна форма с hat или ist и Partizip II. Для данного глагола: '+q.correct+'.','Für er / sie / es im Perfekt benötigt man hat oder ist und das Partizip II. Bei diesem Verb: '+q.correct+'.');
+  if(tense==='Präsens'||tense==='Präteritum')return ruDe('В задании указано лицо er / sie / es (3-е лицо единственного числа) и время '+tense+'. Форма этого глагола: '+q.correct+'. Формы других лиц не подходят.','Gefragt ist die 3. Person Singular (er / sie / es) im '+tense+'. Die Form dieses Verbs lautet '+q.correct+'. Formen anderer Personen passen nicht.');
+ }
+ if(q.mode==='conjugation')return ruDe('В задании указаны '+q.detail+'. Форма глагола для этого лица — '+q.correct+'.','Gefragt ist '+q.detail+'. Die passende Verbform lautet '+q.correct+'.');
+ if(q.mode==='article')return ruDe('Это существительное в Nominativ единственного числа имеет артикль '+q.correct+': '+q.correct+' '+q.prompt+'. Запоминай его вместе с артиклем.','Dieses Nomen hat im Nominativ Singular den Artikel '+q.correct+': '+q.correct+' '+q.prompt+'. Lerne das Nomen zusammen mit seinem Artikel.');
+ if(q.mode==='plural')return ruDe('Множественное число этого существительного: '+(q.accepted||[q.correct]).join(' / ')+'. Запоминай форму вместе с единственным числом: '+q.prompt+'.','Die Pluralform dieses Nomens lautet: '+(q.accepted||[q.correct]).join(' / ')+'. Lerne sie zusammen mit dem Singular: '+q.prompt+'.');
+ return '';
+}
+function learningExplanationHtml(q,w,selected){
+ const explanation=learningAnswerExplanation(q,w,selected);
+ return explanation?'<div class="learning-explanation"><b>'+uiText('Почему этот ответ подходит?','Warum passt diese Antwort?')+'</b><p>'+e(explanation)+'</p></div>':'';
+}
+
 function lexicalControls(item,w){
  if(exerciseMode(item)==='matching')return matchingControls(item);
  if(exerciseMode(item)==='dictation')return dictationControls(item,w);
@@ -777,11 +834,11 @@ function lexicalControls(item,w){
  const instruction=learningInstruction(q.mode,w,q);
  return '<p class="muted">'+instruction+'</p>'+(q.mode==='listening'?'<button class="secondary speak" onclick="playExerciseAudio()">'+uiIcon('sound')+' '+uiText('Слушать слово','Wort anhören')+'</button>':'<div class="word center">'+e((q.mode==='article'?'___ ':'')+q.prompt)+'</div>')+(['reverse_choice','listening',...contextModes].includes(q.mode)?'':'<p class="center muted">'+e(q.meaning)+'</p>')+(q.detail?'<p class="center"><b>'+e(q.detail)+'</b></p>':'')+
  q.options.map((v,i)=>'<button class="choice '+(feedback?(v===q.correct?'right':v===answer?'wrong':''):v===answer?'picked':'')+'" onclick="pickLexical('+i+')" '+(feedback?'disabled':'')+'>'+e(v)+'</button>').join('')+
- (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br><b>'+e(w.de)+'</b> — '+e(q.meaning)+(q.contextRule?'<br>'+e(q.contextSentence)+'<br><b>'+e(q.contextRule)+'</b>':'')+(q.relation?'<br><b>'+e(q.correct)+'</b> — '+e(q.relation.targetMeaning)+'<br>'+e(uiText(q.relation.ru,q.relation.de)):'')+(q.accepted?.length>1?'<br>'+uiText('Допустимые формы: ','Gültige Formen: ')+e(q.accepted.join(' / ')):'')+'</div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkLexical()','wide'));
+ (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br><b>'+e(w.de)+'</b> — '+e(q.meaning)+(q.contextRule?'<br>'+e(q.contextSentence)+'<br><b>'+e(q.contextRule)+'</b>':'')+(q.relation?'<br><b>'+e(q.correct)+'</b> — '+e(q.relation.targetMeaning)+'<br>'+e(uiText(q.relation.ru,q.relation.de)):'')+(q.accepted?.length>1?'<br>'+uiText('Допустимые формы: ','Gültige Formen: ')+e(q.accepted.join(' / ')):'')+'</div>'+learningExplanationHtml(q,w,answer)+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkLexical()','wide'));
 }
 function contextWriteControls(q,w){
  return '<p class="muted">'+learningInstruction('context_write',w,q)+'</p><div class="word center">'+e(q.prompt)+'</div><p class="center muted">'+e(exerciseGloss(w,q.lang)||q.meaning)+'</p><input id="typed" type="text" autocomplete="off" autocapitalize="off" value="'+e(answer)+'" oninput="answer=this.value" '+(feedback?'disabled':'')+'>'+
- (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br>'+e(q.contextSentence)+'<br><b>'+e(q.contextRule)+'</b></div>'+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkContextWrite()','wide'));
+ (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br>'+e(q.contextSentence)+'<br><b>'+e(q.contextRule)+'</b></div>'+learningExplanationHtml(q,w,answer)+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkContextWrite()','wide'));
 }
 function checkContextWrite(){
  if(feedback||!String(answer).trim())return;

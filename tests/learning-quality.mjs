@@ -3,7 +3,8 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const s=read('index.html');
 const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel(');
 const m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m);
-const code=s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
+const u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
 const lists=['data/integraticum_a1_reviewed.json','data/integraticum_a2_reviewed.json',...Array.from({length:11},(_,i)=>'data/b1_catalog/cards_'+String(i+1).padStart(2,'0')+'.json')].map(p=>JSON.parse(read(p)));
 const sets=JSON.parse(read('data/thematic_sets/reviewed.json'));
 const bank=JSON.parse(read('data/context_training/reviewed.json'));
@@ -107,6 +108,11 @@ const savedContext={mode:'context_form',index:0,queue:[{id:passive.id,question:{
 assert(refreshPendingVerbQuestions(savedContext,()=>passive,[passive],'ru',seed),'legacy passive retained');
 assert(savedContext.queue[0].exercise==='recall'&&!savedContext.queue[0].question,'legacy passive fallback');
 
+for(const mode of Object.keys(exerciseRegistry)){
+ assert(learningInstruction(mode,{level:'A1'},{detail:'er / sie / es · Präsens'}).length>15,'missing instruction '+mode);
+}
+for(const mode of ['typing','recall','reverse_choice','context_write'])assert(!canHearLearningWord(mode,false,false),'answer exposed by audio '+mode);
+for(const tense of ['Präsens','Perfekt','Präteritum'])assert(learningInstruction('verb_forms',{}, {detail:'er / sie / es · '+tense}).includes(tense),'missing tense '+tense);
 return {checks,coverage,examples};
 `);
 console.log('LEARNING_QUALITY '+JSON.stringify(run(lists,sets,bank)));

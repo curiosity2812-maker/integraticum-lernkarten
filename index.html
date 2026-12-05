@@ -440,6 +440,7 @@ function reviewedLearningPool(){return prepareLexicalPool(allWords().filter(revi
 
 // Contrast forms of the same verb, rather than mixing three visibly different tenses.
 // Level is the verified vocabulary level, not an assumed CEFR grammar certificate.
+const verbQuestionRevision=2;
 function allowedVerbTenses(w){
  const lemma=norm(w?.de);
  if(w?.level==='A1')return [0,2];
@@ -491,7 +492,7 @@ function verbLexicalQuestion(mode,w,pool,lang,random){
   const target=cases[Math.floor(random()*cases.length)];detail=target.prep+' + ?';correct=target.answer;options=['Akkusativ','Dativ','Genitiv'];
   if(lexicalSame(pool,w.de).some(x=>x.id!==w.id&&reviewedLexeme(x)&&x.part==='verb'&&lexicalSenseConflict(w,x,lang)&&governedCases(x).some(y=>y.prep===target.prep&&y.answer!==correct)))return null;
  }else return null;
- return {version:1,mode,wordId:w.id,lang,prompt,meaning,detail,options:shuffleLearning(options,random),correct,accepted:[correct],errorType};
+ return {version:1,mode,wordId:w.id,lang,prompt,meaning,detail,options:shuffleLearning(options,random),correct,accepted:[correct],errorType,...(mode==='verb_forms'?{verbRevision:verbQuestionRevision}:{})};
 }
 function audioLexeme(w){
  return !!(reviewedLexeme(w)&&w.part!=='phrase'&&typeof w.de==='string'&&w.de.trim()&&!/[\/()[\]{};·]/u.test(w.de));
@@ -688,7 +689,7 @@ function startSession(ids,mode){if(!window.integraticumAuthReady)return showNoti
 const q=groupMatchingQueue(buildLearningQueue(ids,mode,data.history,data.writing,id=>!!word(id),Math.random,(exercise,id)=>['listening','dictation'].includes(exercise)&&!wordAudioAvailable()?null:lexicalQuestion(exercise,word(id),reviewedPool,data.lang)),mode,reviewedPool,data.lang);if(!q.length)return showNotice(uiText("В наборе пока нет слов для занятия.","Dieses Lernset enthält noch keine Wörter."),'warning');session={queue:q,index:0,mode,correct:0,results:[],learningId:crypto.randomUUID()};persistLearning();answer='';revealed=false;feedback=null;go('session')}
 function reviewRecord(previous,h){const r=previous||{seen:0,streak:0};const streak=h.ok?r.streak+1:0;const hours=h.ok?[24,72,168,336,720,1440][Math.min(streak-1,5)]:h.partial?12:4;return {seen:r.seen+1,streak,due:h.at+hours*3600000,lastMode:h.mode};}
 function adaptiveMode(history,id,writing,tries=0){const recent=history.filter(h=>h.id===id).slice(-8),last=recent[recent.length-1];if(!last)return 'cards';if(!last.ok){if(['article_wrong','article_missing','spelling'].includes(last.errorType))return writing==='no'?'recall':'typing';if(last.errorType==='meaning'||last.errorType==='listening')return 'choice';return tries?'cards':'recall';}const modes=writing==='no'?['choice','recall','cards']:['recall','typing','choice'];return modes.find(m=>m!==last.mode)||'recall';}
-function exerciseMode(item){if(session.mode!=='smart'&&session.mode!=='choice')return session.mode;if(!item.exercise)item.exercise=session.mode==='choice'?'choice':adaptiveMode(data.history,item.id,data.writing,item.tries);if(item.exercise==='choice'&&session.queue[session.index]===item&&choices(word(item.id)).length!==4)item.exercise='recall';return item.exercise;}
+function exerciseMode(item){if(session.mode==='verb_forms'&&item.exercise==='recall'&&item.verbFallbackRevision===verbQuestionRevision)return 'recall';if(session.mode!=='smart'&&session.mode!=='choice')return session.mode;if(!item.exercise)item.exercise=session.mode==='choice'?'choice':adaptiveMode(data.history,item.id,data.writing,item.tries);if(item.exercise==='choice'&&session.queue[session.index]===item&&choices(word(item.id)).length!==4)item.exercise='recall';return item.exercise;}
 const sessionQualityPools=new WeakMap();
 function choices(w){
  const item=session.queue[session.index];
@@ -770,7 +771,7 @@ function skipQuestion(){
   if(!session||feedback||session.index>=session.queue.length)return;
   session.index++;answer='';revealed=false;feedback=null;persistLearning();render();
 }
-function nextQuestion(){if(!feedback)return;if(exerciseMode(session.queue[session.index])==='matching')return finishMatchingQuestion(session.queue[session.index]);let item=session.queue[session.index],w=word(item.id),mode=exerciseMode(item),ok=feedback.ok,r=rec(w.id)||{seen:0,streak:0};const entry={id:w.id,ok,mode,partial:!!feedback.partial,errorType:feedback.errorType||(ok?'correct':'recall'),at:Date.now(),eventId:crypto.randomUUID()};data.records[w.id]=reviewRecord(r,entry);data.history.push(entry);window.integraticumCloud?.record(entry);if(data.history.length>2000)data.history=data.history.slice(-2000);session.results.push({id:w.id,ok});if(ok)session.correct++;if(!ok&&item.tries<1)session.queue.push({id:w.id,tries:item.tries+1,exercise:mode,...(item.question?{question:{...item.question,options:shuffleLearning(item.question.options)}}:{})});session.index++;answer='';revealed=false;feedback=null;persistLearning();render()}
+function nextQuestion(){if(!feedback)return;if(exerciseMode(session.queue[session.index])==='matching')return finishMatchingQuestion(session.queue[session.index]);let item=session.queue[session.index],w=word(item.id),mode=exerciseMode(item),ok=feedback.ok,r=rec(w.id)||{seen:0,streak:0};const entry={id:w.id,ok,mode,partial:!!feedback.partial,errorType:feedback.errorType||(ok?'correct':'recall'),at:Date.now(),eventId:crypto.randomUUID()};data.records[w.id]=reviewRecord(r,entry);data.history.push(entry);window.integraticumCloud?.record(entry);if(data.history.length>2000)data.history=data.history.slice(-2000);session.results.push({id:w.id,ok});if(ok)session.correct++;if(!ok&&item.tries<1)session.queue.push({id:w.id,tries:item.tries+1,exercise:mode,...(item.verbFallbackRevision?{verbFallbackRevision:item.verbFallbackRevision}:{}),...(item.question?{question:{...item.question,options:shuffleLearning(item.question.options)}}:{})});session.index++;answer='';revealed=false;feedback=null;persistLearning();render()}
 function releaseSessionView(){session=null;answer='';feedback=null;revealed=false;window.speechSynthesis?.cancel?.();}function pauseSession(){if(confirm(uiText("Приостановить занятие? Можно продолжить позже.","Training pausieren? Du kannst später weiterlernen."))){persistLearning();releaseSessionView();learningSetup=false;go('plan')}}function endSession(){persistLearning();releaseSessionView();learningSetup=false;go('plan')}
 function reviewView(){
   let dueList=allWords().filter(due).sort((a,b)=>rec(a.id).due-rec(b.id).due);
@@ -1916,15 +1917,15 @@ function refreshPendingVerbQuestions(value,getWord,pool,lang,random=Math.random)
  let changed=false;
  const pending=value.queue.slice(value.index).flatMap(item=>{
   const mode=value.mode==='smart'?item.exercise:value.mode;
-  if(mode!=='verb_forms')return [item];
+  if(mode!=='verb_forms'||item.verbFallbackRevision===verbQuestionRevision)return [item];
   const w=getWord(item.id),q=item.question,allowed=allowedVerbTenses(w);
   const tense=['Präsens','Präteritum','Perfekt'].findIndex(t=>q?.detail==='er / sie / es · '+t);
-  if(allowed.includes(tense)&&q?.correct===verbLearningForms(w)?.[tense]&&q.options?.length===4&&new Set(q.options.map(norm)).size===4)return [item];
+  if(q?.verbRevision===verbQuestionRevision&&allowed.includes(tense)&&q.wordId===item.id&&q.mode==='verb_forms'&&q.correct===verbLearningForms(w)?.[tense]&&q.options?.length===4&&q.options.includes(q.correct)&&new Set(q.options.map(norm)).size===4)return [item];
   changed=true;
   const next=lexicalQuestion('verb_forms',w,pool,lang,random);
   if(next)return [{...item,question:next}];
-  if(value.mode==='smart'){const {question,...rest}=item;return [{...rest,exercise:'recall'}];}
-  return [];
+  const {question,...rest}=item;
+  return [{...rest,exercise:'recall',verbFallbackRevision:verbQuestionRevision}];
  });
  if(changed)value.queue=[...value.queue.slice(0,value.index),...pending];
  return changed;

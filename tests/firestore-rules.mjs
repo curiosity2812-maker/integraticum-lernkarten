@@ -16,6 +16,10 @@ await assertFails(getDocs(query(collection(db('other'),'joinRequests'),where('gr
 await assertSucceeds(updateDoc(ref('owner',app),{status:'rejected'}));
 await assertSucceeds(updateDoc(ref('student',app),{status:'pending'}));
 await assertFails(setDoc(ref('student',mem),{groupId:'g',uid:'student',joinedAt:serverTimestamp()}));
+// A pending request must not grant access until the same commit approves it.
+await assertFails(setDoc(ref('co',mem),{groupId:'g',uid:'student',joinedAt:serverTimestamp()}));
+await assertFails(getDoc(ref('student','courseSets/private')));
+await assertFails(updateDoc(ref('co',app),{status:'approved'}));
 const d=db('co'),b=writeBatch(d);b.set(doc(d,mem),{groupId:'g',uid:'student',joinedAt:serverTimestamp()});b.update(doc(d,app),{status:'approved'});await assertSucceeds(b.commit());
 await assertSucceeds(getDoc(ref('student','courseSets/private')));
 await assertFails(deleteDoc(ref('other',mem)));
@@ -59,6 +63,11 @@ await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),workspace)
 await assertFails(setDoc(ref('student',workspace),{...item,kind:'role'}));
 await assertFails(setDoc(ref('student',workspace),{...item,payload:123}));
 await assertFails(deleteDoc(ref('student',workspace)));
+const favPath='personalProgress/student/workspace/comfortFavorite%3Aword%3Asample',fav={kind:'comfortFavorite',key:'word:sample',payload:'true',deleted:false};
+await assertSucceeds(setDoc(ref('student',favPath),fav));await assertSucceeds(setDoc(ref('student',favPath),{...fav,deleted:true,payload:''}));
+for(const uid of ['other','owner','co']){await assertFails(getDoc(ref(uid,favPath)));await assertFails(setDoc(ref(uid,favPath),fav));}
+await assertFails(setDoc(ref('student',favPath),{...fav,key:'invalid'}));await assertFails(setDoc(ref('student',favPath),{...fav,payload:'false'}));await assertFails(setDoc(ref('student',favPath),{...fav,deleted:true}));
+
 
 const html=readFileSync('index.html','utf8');
 const resolver=new Function(html.slice(html.indexOf(' function workspaceEqual('),html.indexOf(' function workspaceFlush('))+';return workspaceResolve;')();

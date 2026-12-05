@@ -173,7 +173,9 @@ service cloud.firestore {
           && member.joinedAt == request.time && exists(application)
           && get(application).data.groupId == member.groupId
           && get(application).data.studentUid == member.uid
-          && get(application).data.status == 'pending';
+          && get(application).data.status == 'pending'
+          && existsAfter(application)
+          && getAfter(application).data.status == 'approved';
       }
     }
     match /courseSets/{id} {
@@ -213,10 +215,16 @@ service cloud.firestore {
       allow get, list: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['kind','key','payload','deleted'])
-        && request.resource.data.kind in ['sets','custom','learningSessions','settings']
-        && request.resource.data.key is string && request.resource.data.key.size() <= 300
+        && request.resource.data.kind in ['sets','custom','learningSessions','settings','comfortFavorite']
+        && request.resource.data.key is string
         && request.resource.data.payload is string && request.resource.data.payload.size() <= 700000
-        && request.resource.data.deleted is bool;
+        && request.resource.data.deleted is bool
+        && ((request.resource.data.kind == 'comfortFavorite'
+             && request.resource.data.key.size() <= 320
+             && request.resource.data.key.matches('^(thematic|personal|word):.{1,300}$')
+             && ((request.resource.data.deleted && request.resource.data.payload == '')
+                 || (!request.resource.data.deleted && request.resource.data.payload == 'true')))
+            || (request.resource.data.kind != 'comfortFavorite' && request.resource.data.key.size() <= 300));
     }
     match /personalProgress/{uid}/answers/{answerId} {
       allow get, list: if signedIn() && request.auth.uid == uid;

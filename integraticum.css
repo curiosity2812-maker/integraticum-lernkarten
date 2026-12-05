@@ -663,3 +663,26 @@ html[data-text-size="larger"] #view .thematic-card-header .favorite-heading h3{f
  @keyframes mark-rise-cycle{0%{transform:scaleY(.15);opacity:0}28%,78%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
  @keyframes mark-dot-cycle{0%{transform:scale(.1);opacity:0}22%,78%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
 }
+
+/* Mastery map: readable progress bars, three mutually exclusive states. */
+.mastery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:var(--layout-gap);margin:var(--space-4) 0}
+.mastery-grid .mastery-card{margin:0;min-width:0;display:flex;flex-direction:column}
+.mastery-card .mastery-heading{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.mastery-heading>div{min-width:0;flex:1}
+.mastery-heading h2,.mastery-heading p{margin:0}
+.mastery-percent{font-size:1.3rem;color:var(--forest);flex:none}
+.mastery-progress{height:12px;width:100%;display:flex;overflow:hidden;border-radius:99px;background:#e9e5dc}
+.mastery-progress>span{min-width:0}
+.mastery-complete{background:#427150}.mastery-learning{background:#d9ad58}.mastery-new{background:#e9e5dc}
+.mastery-numbers{display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 0 4px;font-size:.83rem}
+.mastery-numbers>span{display:inline-flex;align-items:center;gap:4px}
+.mastery-numbers i{display:inline-block;width:10px;height:10px;flex:none;border-radius:3px}
+.mastery-card .tiny{margin-top:6px}
+.mastery-card .wide,.mastery-actions{margin-top:auto}
+.mastery-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mastery-mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+button.mastery-mini{padding:12px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.mastery-mini>span{display:flex;justify-content:space-between;gap:6px;width:100%;flex-wrap:wrap}
+.mastery-mini small{color:var(--muted)}
+.mastery-mini .mastery-progress{height:8px}
+@media(max-width:420px){.mastery-mini-grid{grid-template-columns:1fr}.mastery-actions{grid-template-columns:1fr}.mastery-heading{gap:8px}.mastery-percent{font-size:1.1rem}}

@@ -158,11 +158,12 @@ await p.locator('#search').fill('');await p.locator('#filterPart').selectOption(
 console.log(name+': A2 search, sense-aware grammar chips at three screen sizes, and four learning modes passed');
 
 /* Learning engine v2: test all modes with real DOM and isolated emulator, never production. */
+await p.waitForFunction(()=>typeof contextTrainingRows!=='undefined'&&contextTrainingRows.length>0,{},{timeout:60000});
 const newModes=await p.evaluate(()=>{
  const pool=allWords().filter(reviewedLexeme);
  return Object.values(exerciseRegistry).filter(x=>x.enabled).map(x=>({mode:x.id,id:(isLexicalMode(x.id)?pool.find(w=>lexicalQuestion(x.id,w,pool,'ru',()=>0.3)):pool.find(w=>w.de==='die Wohnung'))?.id}));
 });
-assert.equal(newModes.length,16);
+assert.equal(newModes.length,21);
 const exerciseEvents=[];
 const canSpeak=await p.evaluate(()=>wordAudioAvailable());
 for(const {mode,id} of newModes){
@@ -180,7 +181,8 @@ for(const {mode,id} of newModes){
   await p.getByRole('button',{name:'Вспомнил',exact:true}).click();
  }else{
   if(['dictation','listening'].includes(mode))assert.ok(!(await p.locator('#view .card').first().innerText()).includes(state.w.de),name+' audio answer visible');
-  if(mode==='typing'||mode==='dictation')await p.locator('#typed').fill(state.w.de);
+  if(mode==='context_write')await p.locator('#typed').fill(state.q.correct);
+  else if(mode==='typing'||mode==='dictation')await p.locator('#typed').fill(state.w.de);
   else if(mode==='matching'){
    for(let i=0;i<state.q.pairs.length;i++)await p.locator('#view .card select').nth(i).selectOption(String(state.q.options.indexOf(state.q.pairs[i].translation)));
   }else if(mode==='choice')await p.evaluate(id=>pick(id),id);
@@ -246,8 +248,12 @@ const adminRole=await fetch(roleUrl,{method:'PATCH',headers:{Authorization:'Bear
 await p.reload();await p.waitForFunction(()=>window.integraticumCourse?.accountProfile()?.role==='super_admin',{},{timeout:60000});
 await p.evaluate(()=>go('calendar'));
 const month=await p.locator('#view h2').first().textContent();
-await p.getByRole('button',{name:'›',exact:true}).click();assert.notEqual(await p.locator('#view h2').first().textContent(),month);
-await p.getByRole('button',{name:'‹',exact:true}).click();assert.equal(await p.locator('#view h2').first().textContent(),month);
+await p.getByRole('button',{name:'›',exact:true}).click();
+await p.waitForFunction(previous=>document.querySelector('#view h2')?.textContent!==previous,month,{timeout:10000});
+assert.notEqual(await p.locator('#view h2').first().textContent(),month);
+await p.getByRole('button',{name:'‹',exact:true}).click();
+await p.waitForFunction(previous=>document.querySelector('#view h2')?.textContent===previous,month,{timeout:10000});
+assert.equal(await p.locator('#view h2').first().textContent(),month);
 const observers=[];
 try{
 for(const role of ['student','teacher']){

@@ -39,7 +39,7 @@ await assertFails(updateDoc(ref('student',progress),{ok:true}));
 await assertFails(deleteDoc(ref('student',progress)));
 await assertFails(setDoc(ref('student','personalProgress/student/answers/bad'),{...answer,mode:'invalid'}));
 await assertSucceeds(setDoc(ref('other','personalProgress/other/answers/event1'),answer));
-for(const mode of ['article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation']){
+for(const mode of ['article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation','context_choice','context_prep','context_case','context_form','context_write']){
  const path='personalProgress/student/answers/new-'+mode;
  const entry={...answer,mode,errorType:mode==='article'?'article_wrong':mode==='reverse_choice'?'meaning':mode};
  await assertSucceeds(setDoc(ref('student',path),entry));

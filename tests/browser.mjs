@@ -413,13 +413,22 @@ assert.equal(await p.evaluate(()=>unreadCalendar()),0);
 await p.reload();await p.waitForFunction(expected=>window.integraticumUser&&window.integraticumCourse?.accountProfile()?.role==='super_admin'&&calendarNotices().some(e=>e.note===expected),'Browser holiday '+name,{timeout:60000});
 assert.equal(await p.evaluate(()=>unreadCalendar()),0);
 const openCalendar=p.getByRole('button',{name:'Открыть календарь',exact:true});
-await openCalendar.scrollIntoViewIfNeeded();
-const openCalendarBox=await openCalendar.boundingBox();
-assert.ok(openCalendarBox,'Calendar navigation button is visible');
-await p.mouse.move(openCalendarBox.x+openCalendarBox.width/2,openCalendarBox.y+openCalendarBox.height/2);
-await p.mouse.down();
-await p.evaluate(()=>backgroundRender());
-await p.mouse.up();
+await openCalendar.waitFor({state:'visible'});
+assert.equal(await p.evaluate(()=>{
+ const button=document.getElementById('notificationCalendarLink');
+ backgroundRender();backgroundRender();
+ return button?.isConnected&&button===document.getElementById('notificationCalendarLink');
+}),true,'Calendar navigation control remains mounted during refresh');
+await p.evaluate(()=>{
+ window.calendarPointerRefreshTest=false;
+ document.addEventListener('pointerdown',event=>{
+  if(!event.target.closest('#notificationCalendarLink'))return;
+  window.calendarPointerRefreshTest=true;
+  backgroundRender();
+ },{once:true,capture:true});
+});
+await openCalendar.click();
+assert.equal(await p.evaluate(()=>window.calendarPointerRefreshTest),true,'Refresh was injected during the actual pointer action');
 try{
  await p.getByRole('heading',{name:'Добавить событие',exact:true}).waitFor({timeout:15000});
 }catch(error){

@@ -173,7 +173,9 @@ service cloud.firestore {
           && member.joinedAt == request.time && exists(application)
           && get(application).data.groupId == member.groupId
           && get(application).data.studentUid == member.uid
-          && get(application).data.status == 'pending';
+          && get(application).data.status == 'pending'
+          && existsAfter(application)
+          && getAfter(application).data.status == 'approved';
       }
     }
     match /courseSets/{id} {

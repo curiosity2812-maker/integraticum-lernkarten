@@ -1100,14 +1100,36 @@ function grammarSupportHtml(w) {
   function officialDictionaryCards(){const index=window.integraticumWordIndex;if(!index)return CATALOG.filter(w=>!w.dictionary_duplicate);if(dictionaryIndex!==index){dictionaryIndex=index;visibleOfficial=CATALOG.filter(w=>!w.dictionary_duplicate);}return visibleOfficial;}
   window.dictionaryCards = () => [...officialDictionaryCards(),...data.custom.filter(w=>!w.dictionary_duplicate)];
   function searchText(w){const build=()=>fold(`${w.de} ${w.lemma||''} ${w.ru} ${w.uk} ${w.equivalent||''} ${w.usageSearch||''}`);if(window.integraticumWordIndex?.get(w.id)!==w)return build();let value=searchTextCache.get(w);if(value===undefined){value=build();searchTextCache.set(w,value);}return value;}
+  let facetSource=null,facetIndex=null;
+  function officialFacets(){
+    const cards=officialDictionaryCards();
+    if(facetSource===cards&&facetIndex)return facetIndex;
+    const levels=new Map(),parts=new Map(),topics=new Map(),swiss=[];
+    const add=(map,key,card)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(card);};
+    for(const w of cards){
+      if(!w.level_verified)add(levels,'unknown',w);
+      else if(w.level_verified===true)add(levels,w.level,w);
+      add(parts,w.part,w);
+      for(const topic of new Set([w.topic,...(w.topics||[])]))add(topics,topic,w);
+      if(w.ch)swiss.push(w);
+    }
+    facetSource=cards;facetIndex={cards,levels,parts,topics,swiss};
+    return facetIndex;
+  }
   window.dictionaryResults = () => {
-    const query = fold(filter.q);
-    return dictionaryCards().filter(w =>
+    const query = fold(filter.q),facets=officialFacets();
+    const buckets=[facets.cards];
+    if(filter.level!=='all')buckets.push(facets.levels.get(filter.level)||[]);
+    if(filter.topic!=='all')buckets.push(facets.topics.get(filter.topic)||[]);
+    if(filter.part!=='all')buckets.push(facets.parts.get(filter.part)||[]);
+    if(filter.ch)buckets.push(facets.swiss);
+    const candidates=buckets.reduce((smallest,bucket)=>bucket.length<smallest.length?bucket:smallest);
+    const matches=w=>
       (filter.level==='all'||(filter.level==='unknown'?!w.level_verified:w.level_verified===true&&w.level===filter.level)) &&
       (filter.topic==='all'||w.topic===filter.topic||w.topics?.includes(filter.topic)) &&
       (filter.part==='all'||w.part===filter.part) && (!filter.ch||w.ch) &&
-      (!query||searchText(w).includes(query))
-    );
+      (!query||searchText(w).includes(query));
+    return [...candidates.filter(matches),...data.custom.filter(w=>!w.dictionary_duplicate&&matches(w))];
   };
   // Keep the prototype's filtering and controls, but never render tens of thousands of DOM nodes.
   window.integraticumResetPage = function(){ dictionaryPage=1; };
@@ -1322,7 +1344,7 @@ function grammarSupportHtml(w) {
   }).finally(() => {
     if (['thematic','thematicSet','plan','home','favorites','mastery','progress'].includes(page)) render();
   });
-  Promise.all([loadingA1, loadingA2]).then(async () => {
+  const loadingB1Rows=(async () => {
     const source = 'data/b1_catalog/';
     const response = await fetch(source + 'manifest.json', {cache:'no-cache'});
     if (!response.ok) throw new Error('B1 catalog manifest could not be loaded');
@@ -1332,6 +1354,9 @@ function grammarSupportHtml(w) {
       throw new Error('Invalid B1 catalog manifest');
     }
     const rows = (await Promise.all(manifest.files.map(file => fetchCards(source + file)))).flat();
+    return {manifest,rows};
+  })();
+  Promise.all([loadingA1,loadingA2,loadingB1Rows]).then(([, , {manifest,rows}])=>{
     const byId = new Map(rows.map(row => [row.id,row]));
     const lowerIds = new Set([...reviewed,...a2Reviewed].map(row => row.id));
     if (rows.length !== manifest.cards || byId.size !== rows.length ||
@@ -1733,7 +1758,25 @@ function masteryModel(cards,sets,records,now=Date.now()){
  });
 }
 function masteryReady(){return window.integraticumMasteryCatalog==='ready'&&reviewedThematicSets.length>0&&thematicSets().length===reviewedThematicSets.length;}
-function masteryData(){return masteryModel(CATALOG,thematicSets(),data.records);}
+let masteryStructureCache=null;
+function masteryData(){
+ const index=window.integraticumWordIndex,sets=thematicSets();
+ if(!index)return masteryModel(CATALOG,sets,data.records);
+ if(!masteryStructureCache||masteryStructureCache.index!==index||masteryStructureCache.sets!==sets){
+   const model=masteryModel(CATALOG,sets,{},0);
+   const structure=model.map(level=>{
+     const topics=level.topics.map(topic=>({...topic,ids:[...new Set(topic.sets.flatMap(set=>set.wordIds))]}));
+     const covered=new Set(topics.flatMap(topic=>topic.ids));
+     return {...level,topics,unassignedIds:level.ids.filter(id=>!covered.has(id))};
+   });
+   masteryStructureCache={index,sets,structure};
+ }
+ const now=Date.now(),records=data.records;
+ return masteryStructureCache.structure.map(({unassignedIds,...level})=>({
+   ...level,stats:masteryStats(level.ids,records,now),unassigned:masteryStats(unassignedIds,records,now),
+   topics:level.topics.map(({ids,...topic})=>({...topic,stats:masteryStats(ids,records,now),sets:topic.sets.map(set=>({...set,stats:masteryStats(set.wordIds,records,now)}))}))
+ }));
+}
 function masteryOpen(level='',topic=''){masteryLevel=['A1','A2','B1'].includes(level)?level:'';masteryTopic=topic;if(page==='mastery'){render();window.scrollTo(0,0);}else go('mastery');}
 function masteryProgress(stats){return '<div class="mastery-progress" role="img" aria-label="'+e(uiText('Закреплено ','Gefestigt ')+stats.mastered+' / '+stats.total+'; '+uiText('В работе ','In Arbeit ')+stats.learning+'; '+uiText('Новые ','Neu ')+stats.newCount)+'"><span class="mastery-complete" style="flex:'+stats.mastered+'"></span><span class="mastery-learning" style="flex:'+stats.learning+'"></span><span class="mastery-new" style="flex:'+(stats.newCount||(!stats.total?1:0))+'"></span></div>';}
 function masteryNumbers(stats){return '<div class="mastery-numbers"><span><i class="mastery-complete"></i><b>'+stats.mastered+'</b> '+uiText('закреплено','gefestigt')+'</span><span><i class="mastery-learning"></i><b>'+stats.learning+'</b> '+uiText('в работе','in Arbeit')+'</span><span><i class="mastery-new"></i><b>'+stats.newCount+'</b> '+uiText('новые','neu')+'</span></div><p class="tiny muted">'+stats.due+' '+uiText('к повторению','zur Wiederholung')+' · '+stats.total+' '+uiText('всего','gesamt')+'</p>';}

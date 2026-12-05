@@ -104,6 +104,38 @@ await p.locator('[data-mastery-level="B1"]').click();await p.locator('[data-mast
 await p.locator('.mastery-actions button').first().click();assert.equal(await p.evaluate(()=>page),'thematicSet');
 await p.evaluate(()=>{masteryOpen();setUiLanguage('de')});await p.getByRole('heading',{name:'Wortschatz-Lernkarte',exact:true}).waitFor();await p.evaluate(()=>setUiLanguage('ru'));
 console.log(name+': mastery map, unique IDs, level partitions, topic drill-down, training links and languages passed');
+const performanceAudit=await p.evaluate(()=>{
+ const saved={...filter},originalCustom=data.custom;
+ const normalize=q=>norm(q).replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/\u0301/g,'').normalize('NFC').replace(/ё/g,'е');
+ const ids=rows=>JSON.stringify(rows.map(w=>w.id));
+ const samples=[
+  {level:'A1',part:'noun',topic:'all',q:'',ch:false},
+  {level:'A2',part:'verb',topic:'all',q:'',ch:false},
+  {level:'B1',part:'all',topic:'all',q:'',ch:false},
+  {level:'unknown',part:'all',topic:'all',q:'дом',ch:false},
+  {level:'all',part:'all',topic:'all',q:'',ch:true},
+  {level:'all',part:'all',topic:CATALOG.find(w=>w.topic)?.topic||'all',q:'',ch:false}
+ ];
+ try{
+  data.custom=[...originalCustom,{id:'perf-custom-check',de:'Testwort',ru:'дом',part:'noun',topic:'Без темы',level:'A1',level_verified:true}];
+  let referenceMs=0,indexedMs=0;
+  for(const f of samples){
+   filter=f;const query=normalize(f.q),start=performance.now();
+   const expected=allWords().filter(w=>!w.dictionary_duplicate&&(f.level==='all'||(f.level==='unknown'?!w.level_verified:w.level_verified===true&&w.level===f.level))&&(f.topic==='all'||w.topic===f.topic||w.topics?.includes(f.topic))&&(f.part==='all'||w.part===f.part)&&(!f.ch||w.ch)&&(!query||normalize(w.de+' '+(w.lemma||'')+' '+w.ru+' '+w.uk+' '+(w.equivalent||'')+' '+(w.usageSearch||'')).includes(query)));
+   referenceMs+=performance.now()-start;
+   const t=performance.now(),actual=dictionaryResults();indexedMs+=performance.now()-t;
+   if(ids(actual)!==ids(expected))throw Error('Facet result/order mismatch: '+JSON.stringify(f));
+  }
+  data.custom[data.custom.length-1].ru='изменённый перевод';
+  filter={level:'all',topic:'all',part:'all',q:'изменённый перевод',ch:false};
+  if(!dictionaryResults().some(w=>w.id==='perf-custom-check'))throw Error('Personal word edit was not indexed live');
+  const expected=masteryModel(CATALOG,thematicSets(),data.records),actual=masteryData();
+  if(JSON.stringify(expected)!==JSON.stringify(actual))throw Error('Mastery cache model mismatch');
+  const t=performance.now();for(let n=0;n<5;n++)masteryData();
+  return {cards:CATALOG.length,filterCases:samples.length,referenceMs,indexedMs,masteryFiveRunsMs:performance.now()-t};
+ }finally{filter=saved;data.custom=originalCustom;}
+});
+console.log(name+': performance parity and timings '+JSON.stringify(performanceAudit));
 await p.evaluate(()=>{setComfort('newGoal',10);setComfort('reviewGoal',20);setComfort('planLevel','A2');openDailyPlan();});
 await p.getByRole('heading',{name:'Персональный план на сегодня',exact:true}).waitFor();
 assert.equal(await p.locator('[data-daily-step]').count(),4);

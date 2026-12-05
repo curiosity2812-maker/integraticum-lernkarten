@@ -498,3 +498,24 @@ button.control-icon { width: var(--control-height); display: inline-grid; place-
 .account-shortcuts .v6-tile{min-height:76px}
 .account-actions-card .actions{margin-bottom:0}
 @media(max-width:480px){.account-avatar{width:48px;height:48px;font-size:1.25rem}.account-profile-card .auth-profile{gap:var(--space-3);padding:var(--space-3)}#thematicBrowse .level-pills button{padding-inline:8px;gap:4px}.thematic-search-row input{font-size:1rem}}
+
+/* Comfort settings and favorites. */
+.favorite-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-2);min-width:0}
+.favorite-heading :is(h1,h3){min-width:0;flex:1;margin-bottom:var(--space-2)}
+button.favorite-button{font-size:1.4rem;flex:none;color:var(--forest)}
+button.favorite-button[aria-pressed="true"]{background:var(--sage);color:#77531c;border-color:#c7cda9}
+.comfort-actions{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
+.comfort-item .comfort-actions{flex:0 1 auto}
+.comfort-toggle{display:flex;align-items:center;gap:var(--space-2);min-height:44px}
+.comfort-toggle input{width:22px;height:22px;flex:none}
+.daily-goal>p{margin:var(--space-2) 0}
+.daily-goal>p b{font-variant-numeric:tabular-nums}
+.focus-toolbar{display:flex;justify-content:flex-end;margin-bottom:var(--space-3)}
+body.training-focus .topbar,body.training-focus .nav,body.training-focus .site-sources,body.training-focus #siteMenu{display:none}
+body.training-focus .app{width:min(100%,850px);margin:0 auto;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+html[data-text-size="large"]{font-size:112.5%}
+html[data-text-size="larger"]{font-size:125%}
+html[data-text-size="large"] .nav button,html[data-text-size="larger"] .nav button{line-height:1.25}
+html[data-text-size="larger"] #view .word{font-size:clamp(1.65rem,4.5vw,2.1rem)}
+html[data-text-size="large"] #view .thematic-secondary-actions,html[data-text-size="larger"] #view .thematic-secondary-actions{grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){.comfort-item{flex-wrap:wrap}.comfort-item>div:first-child{flex:1 1 120px} .comfort-actions{justify-content:flex-end}.favorite-heading h3{font-size:1rem}}

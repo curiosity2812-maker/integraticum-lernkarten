@@ -2,7 +2,7 @@ import {chromium,firefox,webkit} from 'playwright';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const html=readFileSync('index.html','utf8').replace("projectId:'integraticum'","projectId:'demo-integraticum'").replace("import {getAuth,","import {connectAuthEmulator,getAuth,").replace("import {getFirestore,","import {connectFirestoreEmulator,getFirestore,").replace("auth.languageCode=uiLanguage;","connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080);auth.languageCode=uiLanguage;");
@@ -78,7 +78,7 @@ console.log(name+': dictionary quick add, duplicate guard and preserved filters 
 await p.waitForFunction(()=>thematicSets().length===291,{},{timeout:60000});
 await p.evaluate(()=>thematicNavigate('B1','grammar'));
 await p.locator('#view [data-folder="grammar/prep"]').click();
-await p.locator('.thematic-breadcrumbs [aria-current="page"]').getByText('Предлоги и управление',{exact:true}).waitFor();
+assert.equal(await p.locator('.thematic-breadcrumbs [aria-current="page"]').textContent(),'Предлоги и управление');
 const thematicId=await p.locator('.thematic-set-card').first().getAttribute('data-set-design');
 await p.locator('.thematic-set-card').first().getByRole('button',{name:'Список слов',exact:true}).click();
 assert.equal(await p.evaluate(()=>thematicSelected),thematicId);
@@ -88,6 +88,27 @@ assert.equal(await p.evaluate(()=>page),'thematicSet');
 await p.locator('.thematic-breadcrumbs [data-folder-path="grammar"]').click();
 assert.equal(await p.evaluate(()=>thematicFolder),'grammar');
 console.log(name+': full catalog, semantic set colors and nested navigation passed');
+const visualDir='test-visual/'+name;await mkdir(visualDir,{recursive:true});
+for(const [width,height] of [[320,568],[820,1180],[1440,900]]){
+ await p.setViewportSize({width,height});
+ for(const language of ['ru','de']){
+  await p.evaluate(lang=>{setUiLanguage(lang);setComfort('textSize','larger');},language);
+  for(const [label,navigate] of [
+   ['home',()=>go('home')],['favorites',()=>go('favorites')],['notifications',()=>go('notifications')],['review',()=>go('review')],['calendar',()=>go('calendar')],['thematic-topics',()=>thematicNavigate('B1','')],['thematic-prepositions',()=>thematicNavigate('B1','grammar/prep')],['thematic-detail',()=>openThematicSet(thematicSets().find(x=>x.level==='B1'&&x.subgroup==='prep').id)],['word',()=>openWord('browser-test')]
+  ]){
+   await p.evaluate(navigate);
+   await p.waitForTimeout(180);
+   const visual=await p.evaluate(()=>{const view=document.getElementById('view');return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,buttons:[...view.querySelectorAll('button')].filter(x=>x.getBoundingClientRect().width>0).map(x=>({label:x.textContent.trim(),height:x.getBoundingClientRect().height})),page:view.dataset.view};});
+   assert.ok(visual.scroll<=visual.width+2,name+' '+language+' '+width+' '+label+' horizontal overflow '+JSON.stringify(visual));
+   assert.ok(visual.buttons.every(x=>x.height>=43.5),name+' '+language+' '+width+' '+label+' small buttons '+JSON.stringify(visual));
+   if(language==='ru'&&[820,1440].includes(width))await p.screenshot({path:visualDir+'/'+width+'-'+label+'.png',animations:'disabled'});
+  }
+ }
+}
+await p.evaluate(()=>{setUiLanguage('ru');setComfort('textSize','normal');});
+await p.setViewportSize({width:820,height:1180});
+console.log(name+': extended visual audit, Russian/German and large fonts passed');
+
 
 
 

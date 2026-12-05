@@ -412,8 +412,21 @@ await p.getByRole('button',{name:'Отметить прочитанными',exa
 assert.equal(await p.evaluate(()=>unreadCalendar()),0);
 await p.reload();await p.waitForFunction(expected=>window.integraticumUser&&window.integraticumCourse?.accountProfile()?.role==='super_admin'&&calendarNotices().some(e=>e.note===expected),'Browser holiday '+name,{timeout:60000});
 assert.equal(await p.evaluate(()=>unreadCalendar()),0);
-await p.getByRole('button',{name:'Открыть календарь',exact:true}).click();
-await p.getByRole('heading',{name:'Добавить событие',exact:true}).waitFor({timeout:60000});
+const openCalendar=p.getByRole('button',{name:'Открыть календарь',exact:true});
+await openCalendar.scrollIntoViewIfNeeded();
+const openCalendarBox=await openCalendar.boundingBox();
+assert.ok(openCalendarBox,'Calendar navigation button is visible');
+await p.mouse.move(openCalendarBox.x+openCalendarBox.width/2,openCalendarBox.y+openCalendarBox.height/2);
+await p.mouse.down();
+await p.evaluate(()=>backgroundRender());
+await p.mouse.up();
+try{
+ await p.getByRole('heading',{name:'Добавить событие',exact:true}).waitFor({timeout:15000});
+}catch(error){
+ console.log(name+': calendar navigation diagnostic '+JSON.stringify(await p.evaluate(()=>({page,view:document.getElementById('view')?.dataset.view,headings:[...document.querySelectorAll('#view h1,#view h2')].map(node=>node.textContent),role:window.integraticumCourse?.accountProfile(),calendarEdit,language:uiLanguage,authReady:window.integraticumAuthReady}))));
+ throw error;
+}
+console.log(name+': calendar navigation survived a background refresh during pointer interaction');
 const currentHoliday=p.locator('#view .calendar-event').filter({hasText:'Browser holiday '+name});
 await currentHoliday.getByRole('button',{name:'Изменить',exact:true}).click();
 await p.getByRole('heading',{name:'Редактировать событие'}).waitFor();

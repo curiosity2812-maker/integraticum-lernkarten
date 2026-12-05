@@ -336,9 +336,8 @@ function pluralLearningDistractors(singular,correct,excluded,random=Math.random)
  const words=singular.split(' '),head=words.pop(),prefix=words.length?words.join(' ')+' ':'';
  const variants=new Set([head]);
  const umlaut=head.replace(/(au|[aou])(?!.*(?:au|[aou]))/i,m=>({a:'ä',o:'ö',u:'ü',au:'äu',A:'Ä',O:'Ö',U:'Ü',Au:'Äu',AU:'ÄU'})[m]||m);
- variants.add(umlaut);
- const plain=head.replace(/äu|[äöüÄÖÜ]/g,m=>({'äu':'au','ä':'a','ö':'o','ü':'u','Ä':'A','Ö':'O','Ü':'U'})[m]||m);
- variants.add(plain);
+ // Only use an umlaut stem when a reviewed plural actually has it; never umlaut an arbitrary suffix (Wohnung -> Wohnüngen).
+ if(correct.startsWith('die '+prefix+umlaut)&&umlaut!==head)variants.add(umlaut);
  const candidates=new Set();
  for(const base of variants){
   for(const ending of ['','e','en','er','n','s']){

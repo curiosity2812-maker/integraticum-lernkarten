@@ -354,7 +354,7 @@ function qualityConflict(a,b,lang){
  if(a.id===b.id||qualityCore(a.de)===qualityCore(b.de)||lexicalSenseConflict(a,b,lang))return true;
  const x=exerciseGloss(a,lang),y=exerciseGloss(b,lang);
  if(!x||!y)return true;
- const pieces=s=>s.split(/[;,/]/).map(t=>norm(t.replace(/\([^)]*\)/g,''))).filter(Boolean);
+ const pieces=s=>s.split(/[;,/]/).map(norm).filter(Boolean);
  const ax=pieces(x),by=pieces(y);
  if(ax.some(t=>by.includes(t)))return true;
  if(typeof lexicalRelationIndex!=='undefined'&&(lexicalRelationIndex.get('synonyms:'+a.id)||[]).some(r=>r.target===b.id))return true;
@@ -379,10 +379,10 @@ function qualityRank(w,pool,lang,random=Math.random){
  }
  return ranked.sort((a,b)=>b.score-a.score).map(x=>x.w);
 }
-function qualityDistractors(w,pool,lang,random=Math.random,limit=3){
+function qualityDistractors(w,pool,lang,random=Math.random,limit=3,eligible=()=>true){
  const selected=[];
  for(const x of qualityRank(w,pool,lang,random)){
-  if(qualityConflict(w,x,lang)||selected.some(y=>qualityConflict(y,x,lang)))continue;
+  if(!eligible(x)||qualityConflict(w,x,lang)||selected.some(y=>qualityConflict(y,x,lang)))continue;
   selected.push(x);if(selected.length===limit)break;
  }
  return selected;
@@ -468,7 +468,7 @@ function audioLexicalQuestion(mode,w,pool,lang,random){
  const base={version:1,mode,wordId:w.id,lang,prompt:w.de,meaning,errorType:'listening'};
  if(mode==='dictation')return {...base,correct:w.de,options:[w.de],accepted:[w.de]};
  const gloss=exerciseGloss(w,lang);if(!gloss)return null;
- const other=qualityDistractors(w,pool.filter(audioLexeme),lang,random);
+ const other=qualityDistractors(w,pool,lang,random,3,audioLexeme);
  return other.length===3?{...base,meaning:gloss,correct:gloss,options:shuffleLearning([gloss,...other.map(x=>exerciseGloss(x,lang))],random),accepted:[gloss]}:null;
 }
 function matchingCompatible(w,x,lang){

@@ -626,3 +626,16 @@ h3{font-weight:650;line-height:1.4}
 .thematic-breadcrumbs button{min-height:44px;min-width:0;max-width:100%;padding:6px 8px;text-align:left;font-size:inherit;color:var(--forest);white-space:normal}
 .thematic-breadcrumbs [aria-current="page"]{padding:10px 8px;font-weight:650}
 @media(max-width:420px){.thematic-card-header .favorite-heading{gap:6px}.set-topic-icon{width:36px;height:36px}.set-topic-icon .icon{width:22px;height:22px}.thematic-card-header .favorite-heading h3{font-size:.94rem}.thematic-breadcrumbs{padding:4px 6px}}
+
+/* Visual audit: long labels, large text and narrow device widths. */
+#view .word-card-heading{flex-wrap:wrap;justify-content:flex-start}
+#view .word-card-heading .word{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+#view .word-card-heading button{flex:none;min-width:44px}
+#view .thematic-card-header .favorite-heading h3{overflow-wrap:anywhere}
+#view .thematic-detail-heading h1{overflow-wrap:anywhere}
+#view .dictionary-row-actions{max-width:100%}
+#view .thematic-breadcrumbs li{max-width:100%}
+#view .thematic-breadcrumbs li>button,#view .thematic-breadcrumbs li>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){#view .dictionary-row-actions{flex-wrap:wrap;justify-content:flex-end;flex:0 1 auto}.quick-add-dialog{padding:16px}.quick-add-heading h2{overflow-wrap:anywhere;min-width:0}.quick-add-heading button{flex:none}.thematic-detail-heading .set-topic-icon{width:44px;height:44px}}
+html[data-text-size="larger"] #view .thematic-card-header .favorite-heading{flex-wrap:wrap}
+html[data-text-size="larger"] #view .thematic-card-header .favorite-heading h3{flex:1 1 100px}

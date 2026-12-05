@@ -1200,25 +1200,40 @@ function grammarSupportHtml(w) {
     if (at >= 0) html = html.slice(0, at) + injection + html.slice(at);
     return html;
   };
+  const catalogLoadMetrics={requests:[],rebuilds:[],legacyAdaptMs:null,legacyYieldCount:0};
+  window.integraticumCatalogLoadMetrics=catalogLoadMetrics;
   async function fetchCards(source) {
-    const response = await fetch(source, {cache:'no-cache'});
+    const start=performance.now();
+    const response = await fetch(source, {cache:'no-cache',...(source===LEGACY_SOURCE?{priority:'low'}:{})});
     if (!response.ok) throw new Error(`HTTP ${response.status}: ${source}`);
     const rows = await response.json();
     if (!Array.isArray(rows)) throw new Error(`Ожидался массив карточек: ${source}`);
+    catalogLoadMetrics.requests.push({source,rows:rows.length,elapsedMs:performance.now()-start});
     return rows;
   }
 
-  function adaptLegacy(rows) {
-    return rows.map((r, i) => {
+  async function adaptLegacy(rows) {
+    const start=performance.now(),adapted=[];
+    let sliceStart=start;
+    for(let i=0;i<rows.length;i++){
+      const r=rows[i];
       const wordText = String(r.word || '').trim();
       const gender = {masculine:'der',feminine:'die',neuter:'das'}[r.gender];
       const pos = ({adjective:'adj',adverb:'adv',preposition:'prep',pronoun:'pron',conjunction:'conj',numeral:'num',interjection:'intj'}[r.part_of_speech] || r.part_of_speech || 'other');
-      return {id:'dict_'+(r.id || i), legacyLemma:wordText, de:wordText && gender && !/^(der|die|das)\s/i.test(wordText) ? gender+' '+wordText : wordText,
+      const card={id:'dict_'+(r.id || i), legacyLemma:wordText, de:wordText && gender && !/^(der|die|das)\s/i.test(wordText) ? gender+' '+wordText : wordText,
         ru:(r.translation_candidates_ru || []).join('; ') || '—', uk:'', part:pos, level_verified:Boolean(r.translation_verified===true && r.cefr_source?.scope==='sense' && r.cefr_source.name==='Goethe-Institut Wortliste' && !['A1','A2'].includes(r.cefr_source.level)), level:(()=>{const raw=String(r.level ?? r.cefr_level ?? r.cefr ?? r.goethe_level ?? r.language_level ?? '').trim().toUpperCase();return /^(A1|A2|B1|B2|C1)$/.test(raw)?raw:''})(), topic:(Array.isArray(r.topics)&&r.topics.length?r.topics[0]:r.topic)||'Без темы', forms:'',
         example:r.example_de || '', example_ru:r.example_ru || '',
         example_source:/^https:\/\/tatoeba\.org\/en\/sentences\/show\/[0-9]+$/.test(r.example_source) ? r.example_source : '',
         official:true, dictionary_unverified:!r.translation_verified};
-    }).filter(w=>w.de);
+      if(card.de)adapted.push(card);
+      if(i%256===255&&performance.now()-sliceStart>=8&&i+1<rows.length){
+        catalogLoadMetrics.legacyYieldCount++;
+        await new Promise(resolve=>setTimeout(resolve,0));
+        sliceStart=performance.now();
+      }
+    }
+    catalogLoadMetrics.legacyAdaptMs=performance.now()-start;
+    return adapted;
   }
 
   // The latest sense-level review supersedes the original B1 catalog classification.
@@ -1248,6 +1263,7 @@ function grammarSupportHtml(w) {
   }
 
   function refreshCatalog() {
+    const rebuildStart=performance.now();
     const importedById = new Map(imported.map(w => [w.id,w]));
     const a2Cards = a2Reviewed.map(w => { const previous = importedById.get(w.id); return {...previous, ...w, lemma:w.lemma||w.de, part:reviewedParts[w.part]||w.part, ru:w.translations_ru.join('; '), uk:previous?.uk||'', topic:w.topic||previous?.topic||'Без темы', topics:w.topics||previous?.topics||[], official:true, level_verified:true, a2Reviewed:true, dictionary_unverified:false, dictionary_duplicate:false, example_source:''}; });
     const variantsByTarget = new Map();
@@ -1274,7 +1290,7 @@ function grammarSupportHtml(w) {
     });
     const ids = new Set([...confirmedCards, ...b1Cards].map(w => w.id));
     const key = w => `${fold(w.de)}|${w.part}`;
-    const current = new Map();
+    const current = new Map(),confirmedTranslations=new Map();
     for (const card of confirmedCards) {
       const matching = current.get(key(card)) || [];
       matching.push(card);
@@ -1287,7 +1303,9 @@ function grammarSupportHtml(w) {
       const matching = current.get(key(w));
       if (matching?.length !== 1) return w;
       const candidates = w.ru.split(';').map(fold).filter(Boolean);
-      const confirmed = new Set(matching[0].translations_ru.map(fold));
+      const id=matching[0].id;
+      if(!confirmedTranslations.has(id))confirmedTranslations.set(id,new Set(matching[0].translations_ru.map(fold)));
+      const confirmed=confirmedTranslations.get(id);
       if (!candidates.length || !candidates.every(ru => confirmed.has(ru))) return w;
       // Retain the original record and ID for existing sets and progress.
       return {...w, dictionary_duplicate:true};
@@ -1296,12 +1314,14 @@ function grammarSupportHtml(w) {
     window.integraticumWordIndex = new Map(CATALOG.map(w => [w.id,w]));
     window.integraticumDictionaryCount = CATALOG.filter(w => !w.dictionary_duplicate).length;
     window.integraticumMasteryCatalog=[status.reviewed,status.a2,b1State].includes('failed')?'failed':[status.reviewed,status.a2,b1State].every(x=>x==='ready')?'ready':'loading';
+    catalogLoadMetrics.rebuilds.push({cards:CATALOG.length,elapsedMs:performance.now()-rebuildStart,legacy:status.legacy,reviewed:window.integraticumMasteryCatalog});
+    window.integraticumFullCatalog=[status.reviewed,status.a2,status.legacy,b1State].includes('failed')?'failed':[status.reviewed,status.a2,status.legacy,b1State].every(x=>x==='ready')?'ready':'loading';
     if (['library','home','plan','review','word','thematic','thematicSet','favorites','mastery','progress'].includes(page)) render();
   }
 
   async function loadDictionary(source, kind, accept) {
     try {
-      accept(await fetchCards(source));
+      await accept(await fetchCards(source));
       status[kind] = 'ready';
     } catch (error) {
       status[kind] = 'failed';
@@ -1331,7 +1351,7 @@ function grammarSupportHtml(w) {
     }
     a2Reviewed = rows;
   });
-  loadDictionary(LEGACY_SOURCE, 'legacy', rows => { imported = adaptLegacy(rows); });
+  loadDictionary(LEGACY_SOURCE, 'legacy', async rows => { imported = await adaptLegacy(rows); });
   fetchCards('data/context_training/reviewed.json').then(rows => {
     contextTrainingRows = rows.filter(r=>r.id&&typeof r.prompt==='string'&&r.prompt.split('___').length===2&&Array.isArray(r.options)&&r.options.length===4&&new Set(r.options).size===4&&r.options.includes(r.correct));
     if(page==='plan')render();

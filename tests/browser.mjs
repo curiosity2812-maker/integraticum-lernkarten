@@ -136,6 +136,15 @@ const performanceAudit=await p.evaluate(()=>{
  }finally{filter=saved;data.custom=originalCustom;}
 });
 console.log(name+': performance parity and timings '+JSON.stringify(performanceAudit));
+await p.waitForFunction(()=>window.integraticumFullCatalog==='ready',{},{timeout:90000});
+const startupAudit=await p.evaluate(()=>{
+ const metrics=window.integraticumCatalogLoadMetrics;
+ const legacy=metrics.requests.find(r=>r.source==='data/integraticum_dictionary_cards_unverified.json');
+ return {legacyRows:legacy?.rows,legacyLoadMs:legacy?.elapsedMs,legacyAdaptMs:metrics.legacyAdaptMs,yields:metrics.legacyYieldCount,requests:metrics.requests.length,rebuilds:metrics.rebuilds,visibleCount:window.integraticumDictionaryCount,uniqueIds:new Set(CATALOG.map(w=>w.id)).size===CATALOG.length};
+});
+assert.ok(startupAudit.legacyRows>30000&&startupAudit.visibleCount===34418&&startupAudit.uniqueIds);
+assert.ok(Number.isFinite(startupAudit.legacyAdaptMs));
+console.log(name+': startup catalog audit '+JSON.stringify(startupAudit));
 await p.evaluate(()=>{setComfort('newGoal',10);setComfort('reviewGoal',20);setComfort('planLevel','A2');openDailyPlan();});
 await p.getByRole('heading',{name:'Персональный план на сегодня',exact:true}).waitFor();
 assert.equal(await p.locator('[data-daily-step]').count(),4);

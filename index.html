@@ -1065,29 +1065,57 @@ function v6Banner(title, description, action, button) {
     <div class="banner-cards" aria-hidden="true"><span lang="de">die Stadt</span></div></section>`;
 }
 
+function homeLearningSummary(workspace,now=new Date()){
+ const records=Object.values(workspace.records||{}),history=Array.isArray(workspace.history)?workspace.history:[];
+ const pending=(workspace.learningSessions||[]).map((x,i)=>({x,i})).filter(({x})=>Array.isArray(x?.queue)&&Number.isInteger(x.index)&&x.index>=0&&x.index<x.queue.length).pop()||null;
+ const correct=history.filter(x=>x.ok).length;
+ return {studied:records.filter(r=>r?.seen>0).length,mastered:records.filter(r=>r?.streak>=4).length,accuracy:history.length?Math.round(100*correct/history.length):null,pending};
+}
+function homeNextLessons(events,now=new Date()){
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zurich',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(now).map(p=>[p.type,p.value]));
+ const minute=Number(parts.hour)*60+Number(parts.minute), next={};
+ for(let i=0;i<61;i++){
+  const d=new Date(Number(parts.year),Number(parts.month)-1,Number(parts.day)+i,12);
+  const key=calendarDate(d);
+  for(const state of calendarGroupStates(key,d.getDay(),events)){
+   if(next[state.group]||state.type!=='lesson'&&state.type!=='extra')continue;
+   if(state.type==='lesson'&&i===0&&minute>=20*60+30)continue;
+   next[state.group]={group:state.group,type:state.type,date:d};
+  }
+  if(next['1']&&next['2'])break;
+ }
+ return ['1','2'].map(group=>next[group]||{group,date:null});
+}
+function homeCalendarCard(){
+ const api=window.integraticumCourse,allowed=api?.accountProfile?.()?.role==='super_admin'||api?.hasMembership?.();
+ const heading=uiText('Ближайшие занятия','Nächste Unterrichtstermine');
+ const action='<button class="secondary" onclick="go(\'calendar\')">'+uiText('Открыть календарь','Kalender öffnen')+'</button>';
+ if(!allowed)return '<section class="card home-calendar"><div class="home-section-heading"><h2>'+uiIcon('calendar')+uiText('Календарь занятий','Unterrichtskalender')+'</h2></div><p class="muted">'+uiText('Расписание доступно участникам учебных групп.','Der Stundenplan ist für Mitglieder der Lerngruppen verfügbar.')+'</p>'+action+'</section>';
+ if(!api.calendarReady?.())return '<section class="card home-calendar"><div class="home-section-heading"><h2>'+uiIcon('calendar')+heading+'</h2></div><p class="muted">'+uiText('Расписание пока не подтверждено.','Der Stundenplan ist noch nicht bestätigt.')+'</p>'+action+'</section>';
+ const dates=homeNextLessons(api.calendarEvents()||[]);
+ return '<section class="card home-calendar"><div class="home-section-heading"><h2>'+uiIcon('calendar')+heading+'</h2></div><div class="home-calendar-list">'+dates.map(x=>'<div class="home-calendar-row">'+calendarGroupMark(x.group,'lesson',true)+'<div>'+(x.date?'<b>'+e(x.date.toLocaleDateString(uiLanguage==='de'?'de-CH':'ru-RU',{weekday:'short',day:'numeric',month:'long'}))+'</b><small>'+ (x.type==='lesson'?'18:00–20:30':uiText('Дополнительное занятие · время в календаре','Zusätzlicher Unterricht · Zeit im Kalender'))+'</small>':'<span class="muted">'+uiText('Нет занятий в ближайшие 60 дней','Kein Unterricht in den nächsten 60 Tagen')+'</span>')+'</div></div>').join('')+'</div>'+action+'</section>';
+}
 function v6Home() {
-  const studied = Object.keys(data.records).length;
-  const correct = data.history.filter(answer => answer.ok).length;
-  const accuracy = data.history.length ? Math.round(100 * correct / data.history.length) + '%' : '—';
-  const dueCount = countDue();
-  const stats = [
-    ['book',studied,uiText("слов в работе","Wörter in Arbeit")], ['repeat',dueCount,uiText("к повторению","zur Wiederholung")],
-    ['check',correct,uiText("верных ответов","richtige Antworten")], ['progress',accuracy,uiText("точность","Genauigkeit")],
-  ];
-  return `<h1>Guten Tag!</h1>
-    ${v6Banner(uiText("Продолжить заучивание","Weiterlernen"), '', "go('plan')", uiText("Открыть заучивание","Zum Vokabeltraining"))}
-    <div class="v6-stats" aria-label="${uiText("Мой прогресс","Mein Lernfortschritt")}">${stats.map(([icon,value,label]) =>
-      `<div class="v6-stat">${uiIcon(icon)}<div><b>${value}</b><small>${label}</small></div></div>`).join('')}</div>
-    <div class="v6-grid">
-      ${v6Tile('sage','layers',uiText('Наборы','Lernsets'),uiText('Тематическая лексика A1–B1','Thematischer Wortschatz A1–B1'),'thematic')}
-      ${v6Tile('purple','book',uiText("Словарь","Wörterbuch"),uiText("Слова и выражения","Wörter und Ausdrücke"),'library')}
-      ${v6Tile('peach','layers',uiText("Мои наборы","Meine Lernsets"),uiText("Личные карточки","Eigene Lernkarten"),'sets')}
-      ${v6Tile('blue','folder',uiText("Библиотека курса","Kursbibliothek"),uiText("Наборы преподавателей","Lernsets der Lehrpersonen"),'courseMaterials')}
-      ${v6Tile('rose','group',uiText("Группы","Lerngruppen"),uiText("Участие и заявки","Mitgliedschaften und Anträge"),'courses')}
-      ${v6Tile('sage','repeat',uiText('Интервальное повторение','Wiederholung'),uiText('К повторению','Zur Wiederholung')+' · '+dueCount,'review')}
-    </div>
-    <section class="card row"><h2 class="section-title">${uiIcon('calendar')}${uiText('Календарь занятий','Unterrichtskalender')}</h2>
-      <button class="secondary" onclick="go('calendar')">${uiText("Открыть","Öffnen")}</button></section>`;
+ const summary=homeLearningSummary(data),dueCount=countDue(),pending=summary.pending;
+ const name=String(window.integraticumUser?.displayName||'').trim().split(/\s+/)[0].slice(0,60);
+ const date=new Date().toLocaleDateString(uiLanguage==='de'?'de-CH':'ru-RU',{weekday:'long',day:'numeric',month:'long'});
+ const stats=[['book',summary.studied,uiText('В работе','In Arbeit')],['check',summary.mastered,uiText('Закреплено','Gefestigt')],['progress',summary.accuracy===null?'—':summary.accuracy+'%',uiText('Точность ответов','Trefferquote')]];
+ const action=pending?'resumeLearning('+pending.i+')':"chooseLearning('library')";
+ const button=pending?uiText('Продолжить заучивание','Weiterlernen'):uiText('Начать заучивание','Training starten');
+ const progress=pending?'<div class="home-session-progress"><p>'+uiText('Задания выполнены','Aufgaben erledigt')+' · '+pending.x.index+' / '+pending.x.queue.length+'</p><progress max="'+pending.x.queue.length+'" value="'+pending.x.index+'" aria-label="'+uiText('Прогресс занятия','Trainingsfortschritt')+'"></progress></div>':'<p>'+uiText('Выбери слова и начни новую тренировку в своём темпе.','Wähle Wörter und lerne in deinem eigenen Tempo.')+'</p>';
+ return `<header class="home-welcome"><p class="home-date">${e(date)}</p><h1>Guten Tag${name?', '+e(name):''}!</h1><p class="muted">${uiText('Твоё пространство для изучения немецкого.','Dein Raum zum Deutschlernen.')}</p></header>
+ <section class="home-learning-grid"><div class="home-focus"><span class="home-eyebrow">${uiText('Твой следующий шаг','Dein nächster Schritt')}</span><h2>${pending?uiText('Продолжим с того же места','Mach dort weiter, wo du aufgehört hast'):uiText('Готов к новой тренировке?','Bereit für ein neues Training?')}</h2>${progress}<button type="button" onclick="${action}">${button} ${uiIcon('chevron')}</button>${pending?`<button type="button" class="home-focus-link" onclick="chooseLearning('library')">${uiText('Начать новое занятие','Neues Training starten')}</button>`:''}</div>
+ <section class="home-review"><div class="home-review-icon">${uiIcon('repeat')}</div><h2>${uiText('Интервальное повторение','Wiederholung')}</h2><div class="home-review-count">${dueCount}</div><p>${dueCount?uiText('Слов пора повторить','Wörter sind fällig'):uiText('Пока нет слов к повторению','Noch keine fälligen Wörter')}</p><button type="button" class="secondary" onclick="go('review')">${dueCount?uiText('Повторить слова','Wörter wiederholen'):uiText('Открыть повторение','Wiederholung öffnen')}</button></section></section>
+ <section class="card home-progress-card"><div class="home-section-heading"><h2>${uiText('Мой прогресс','Mein Lernfortschritt')}</h2><button class="ghost" onclick="go('progress')">${uiText('Подробнее','Details')} ${uiIcon('chevron')}</button></div><div class="home-metrics">${stats.map(([icon,value,label])=>`<div class="home-metric">${uiIcon(icon)}<div><b>${value}</b><small>${label}</small></div></div>`).join('')}</div><p class="home-metric-note muted">${uiText('Закреплено: четыре последовательных успешных проверки.','Gefestigt: vier richtige Antworten in Folge.')}</p></section>
+ <h2 class="home-navigation-title">${uiText('Разделы обучения','Lernbereiche')}</h2>
+ <div class="v6-grid home-shortcuts">
+ ${v6Tile('sage','layers',uiText('Наборы','Lernsets'),uiText('Тематическая лексика A1–B1','Thematischer Wortschatz A1–B1'),'thematic')}
+ ${v6Tile('purple','book',uiText('Словарь','Wörterbuch'),uiText('Слова и выражения','Wörter und Ausdrücke'),'library')}
+ ${v6Tile('peach','layers',uiText('Мои наборы','Meine Lernsets'),uiText('Личные карточки','Eigene Lernkarten'),'sets')}
+ ${v6Tile('blue','folder',uiText('Библиотека курса','Kursbibliothek'),uiText('Наборы преподавателей','Lernsets der Lehrpersonen'),'courseMaterials')}
+ ${v6Tile('rose','group',uiText('Группы','Lerngruppen'),uiText('Участие и заявки','Mitgliedschaften und Anträge'),'courses')}
+ ${v6Tile('sage','repeat',uiText('Интервальное повторение','Wiederholung'),uiText('К повторению','Zur Wiederholung')+' · '+dueCount,'review')}
+ </div>${homeCalendarCard()}`;
 }
 
 function v6Library() {
@@ -1352,7 +1380,7 @@ try{
  let selectedCourseGroup = null;
  const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const isTeacher=()=>['teacher','super_admin'].includes(course.role);
- let calendarItems=[],calendarStop=null; const refreshCourse=()=>{updateNavigation();if(page.startsWith('admin')||page==='groupActivity'||['courses','notifications','plan','calendar'].includes(page)||(page==='account'&&window.integraticumUser))backgroundRender()};
+ let calendarItems=[],calendarStop=null,calendarReady=false; const refreshCourse=()=>{updateNavigation();if(page.startsWith('admin')||page==='groupActivity'||['home','courses','notifications','plan','calendar'].includes(page)||(page==='account'&&window.integraticumUser))backgroundRender()};
  const courseError=err=>{course.message=uiText("Ошибка: ","Fehler: ")+(err?.message||String(err));refreshCourse()};
  async function loadCourse(user) {
   const request = ++courseLoad;
@@ -1803,7 +1831,7 @@ try{
   }
  };
 
- const actions={...managementActions,calendarEvents:()=>calendarItems,async saveCalendar(){if(course.role!=='super_admin')return;const item={type:document.getElementById('calType').value,start:document.getElementById('calStart').value,end:document.getElementById('calEnd').value,group:document.getElementById('calGroup').value,note:document.getElementById('calNote').value.trim()};if(item.start>item.end)return alert(uiText("Проверьте даты","Überprüfe die Daten."));try{if(calendarEdit)await setDoc(doc(db,'calendarEvents',calendarEdit),item);else await addDoc(collection(db,'calendarEvents'),item);calendarEdit=null;if(page==='calendar')window.render?.();else refreshCourse()}catch(e){alert(uiText("Не удалось сохранить событие","Der Termin konnte nicht gespeichert werden."))}},async deleteCalendar(id){if(course.role!=='super_admin'||!confirm(uiText("Удалить событие?","Termin löschen?")))return;try{await deleteDoc(doc(db,'calendarEvents',id));calendarEdit=null;refreshCourse()}catch(e){alert(uiText("Не удалось удалить событие","Der Termin konnte nicht gelöscht werden."))}},view:courseView,learningSets:()=>course.user?course.published.filter(canSeeSet).map(x=>({id:x.id,name:x.name,visibility:x.visibility,count:(x.words||[]).length})):[],learningWords(id){const x=course.user&&course.published.find(s=>s.id===id&&canSeeSet(s));return x?(x.words||[]).map((w,i)=>({...w,id:'course:'+x.id+':'+i,official:false})):[]},async removeMember(groupId,id){const m=course.groupMembers.find(m=>m.id===id&&m.groupId===groupId);if(!m||!teachingGroups().some(g=>g.id===groupId))return;if(!confirm(uiText("Удалить ученика из группы? Личный аккаунт сохранится.","Lernende Person aus der Gruppe entfernen? Das persönliche Konto bleibt erhalten.")))return;try{await deleteDoc(doc(db,'memberships',id));await loadCourse(auth.currentUser);setMsg(uiText("Ученик удалён из группы.","Die lernende Person wurde aus der Gruppe entfernt."))}catch(e){courseError(e)}},openGroup(id){if(id!==null&&!visibleGroups().some(g=>g.id===id))return;selectedCourseGroup=id;refreshCourse();if(id!==null)requestAnimationFrame(()=>document.getElementById('selectedCourseDetails')?.scrollIntoView({block:'start',behavior:'smooth'}))},accountProfile:()=>({role:course.role,state:course.roleState}),teacherAccessSummary:()=>!courseLoaded?uiText('Загружаем назначения…','Gruppenzuweisungen werden geladen…'):course.message|| (teachingGroups().length?uiText('Назначенные группы: ','Zugewiesene Gruppen: ')+teachingGroups().map(g=>g.name).join(', '):uiText('Нет назначенных групп. Обратитесь к суперадминистратору.','Keine Gruppen zugewiesen. Wende dich an den Superadmin.')),
+ const actions={...managementActions,calendarEvents:()=>calendarItems,calendarReady:()=>calendarReady,async saveCalendar(){if(course.role!=='super_admin')return;const item={type:document.getElementById('calType').value,start:document.getElementById('calStart').value,end:document.getElementById('calEnd').value,group:document.getElementById('calGroup').value,note:document.getElementById('calNote').value.trim()};if(item.start>item.end)return alert(uiText("Проверьте даты","Überprüfe die Daten."));try{if(calendarEdit)await setDoc(doc(db,'calendarEvents',calendarEdit),item);else await addDoc(collection(db,'calendarEvents'),item);calendarEdit=null;if(page==='calendar')window.render?.();else refreshCourse()}catch(e){alert(uiText("Не удалось сохранить событие","Der Termin konnte nicht gespeichert werden."))}},async deleteCalendar(id){if(course.role!=='super_admin'||!confirm(uiText("Удалить событие?","Termin löschen?")))return;try{await deleteDoc(doc(db,'calendarEvents',id));calendarEdit=null;refreshCourse()}catch(e){alert(uiText("Не удалось удалить событие","Der Termin konnte nicht gelöscht werden."))}},view:courseView,learningSets:()=>course.user?course.published.filter(canSeeSet).map(x=>({id:x.id,name:x.name,visibility:x.visibility,count:(x.words||[]).length})):[],learningWords(id){const x=course.user&&course.published.find(s=>s.id===id&&canSeeSet(s));return x?(x.words||[]).map((w,i)=>({...w,id:'course:'+x.id+':'+i,official:false})):[]},async removeMember(groupId,id){const m=course.groupMembers.find(m=>m.id===id&&m.groupId===groupId);if(!m||!teachingGroups().some(g=>g.id===groupId))return;if(!confirm(uiText("Удалить ученика из группы? Личный аккаунт сохранится.","Lernende Person aus der Gruppe entfernen? Das persönliche Konto bleibt erhalten.")))return;try{await deleteDoc(doc(db,'memberships',id));await loadCourse(auth.currentUser);setMsg(uiText("Ученик удалён из группы.","Die lernende Person wurde aus der Gruppe entfernt."))}catch(e){courseError(e)}},openGroup(id){if(id!==null&&!visibleGroups().some(g=>g.id===id))return;selectedCourseGroup=id;refreshCourse();if(id!==null)requestAnimationFrame(()=>document.getElementById('selectedCourseDetails')?.scrollIntoView({block:'start',behavior:'smooth'}))},accountProfile:()=>({role:course.role,state:course.roleState}),teacherAccessSummary:()=>!courseLoaded?uiText('Загружаем назначения…','Gruppenzuweisungen werden geladen…'):course.message|| (teachingGroups().length?uiText('Назначенные группы: ','Zugewiesene Gruppen: ')+teachingGroups().map(g=>g.name).join(', '):uiText('Нет назначенных групп. Обратитесь к суперадминистратору.','Keine Gruppen zugewiesen. Wende dich an den Superadmin.')),
   async createTeacherInvite(groupId){
    if(!course.groups.some(g=>g.id===groupId&&managesTeachers(g)))return;
    const bytes=crypto.getRandomValues(new Uint8Array(12));
@@ -1912,7 +1940,7 @@ try{
  async google(){try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(err){if(['auth/popup-blocked','auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(err.code))return error(uiText("Окно Google закрылось или было заблокировано. Попробуйте ещё раз в Safari либо войдите по электронной почте, если для аккаунта установлен пароль.","Das Google-Fenster wurde geschlossen oder blockiert. Versuche es erneut in Safari oder melde dich per E-Mail an, falls dein Konto ein Passwort hat."));error(readable(err))}},
  async signOut(){try{await signOut(auth)}catch(err){error(readable(err))}}
  };
- onAuthStateChanged(auth,u=>{watchProfile(u);publishedActivity=null;clearTimeout(activityTimer);calendarStop?.();calendarItems=[];calendarEdit=null;if(u)calendarStop=onSnapshot(collection(db,'calendarEvents'),snap=>{if(auth.currentUser?.uid!==u.uid)return;calendarItems=snap.docs.map(d=>({...d.data(),id:d.id}));if(['calendar','notifications'].includes(page))backgroundRender();else updateNavigation()},e=>console.warn('Calendar subscription:',e.code));window.integraticumAuthReady=true;window.integraticumBridge.switchAccount(u?.uid||null);window.integraticumUser=u?{uid:u.uid,email:u.email,displayName:u.displayName}:null;syncWorkspace(u);syncProgress(u);loadCourse(u);status.textContent=u?(u.displayName||u.email||uiText("Вход выполнен","Angemeldet")):uiText("Войти","Anmelden");if(typeof window.render==='function')window.render();else if(document.getElementById('view')&&document.querySelector('h1')?.textContent?.includes('Аккаунт'))window.location.hash='';});
+ onAuthStateChanged(auth,u=>{watchProfile(u);publishedActivity=null;clearTimeout(activityTimer);calendarStop?.();calendarItems=[];calendarReady=false;calendarEdit=null;if(u)calendarStop=onSnapshot(collection(db,'calendarEvents'),snap=>{if(auth.currentUser?.uid!==u.uid)return;calendarItems=snap.docs.map(d=>({...d.data(),id:d.id}));calendarReady=true;if(['home','calendar','notifications'].includes(page))backgroundRender();else updateNavigation()},e=>{calendarReady=false;console.warn('Calendar subscription:',e.code);if(page==='home')backgroundRender()});window.integraticumAuthReady=true;window.integraticumBridge.switchAccount(u?.uid||null);window.integraticumUser=u?{uid:u.uid,email:u.email,displayName:u.displayName}:null;syncWorkspace(u);syncProgress(u);loadCourse(u);status.textContent=u?(u.displayName||u.email||uiText("Вход выполнен","Angemeldet")):uiText("Войти","Anmelden");if(typeof window.render==='function')window.render();else if(document.getElementById('view')&&document.querySelector('h1')?.textContent?.includes('Аккаунт'))window.location.hash='';});
  persistenceReady.then(()=>{if(page==='account')window.render();return getRedirectResult(auth)}).catch(err=>error(readable(err)));
 }catch(err){status.textContent=uiText("Ошибка подключения","Verbindungsfehler");window.integraticumAuth={email(){error(uiText("Firebase не загрузился. Проверьте интернет.","Firebase konnte nicht geladen werden. Prüfe deine Internetverbindung."))},google(){error(uiText("Firebase не загрузился. Проверьте интернет.","Firebase konnte nicht geladen werden. Prüfe deine Internetverbindung."))},signOut(){}};}
 </script></body></html>

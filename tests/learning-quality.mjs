@@ -70,6 +70,23 @@ let checks=0;
 const assert=(ok,message)=>{if(!ok)throw Error(message);checks++};
 const coverage={};
 const seed=()=>.5;
+const reviewedAmbiguityExamples=[
+ ['dict_961db19e767063292466','dict_c4fb7d294eb1dcd206af'],
+ ['dict_f1061c6bc79f3ca0eddb','dict_9936f0644a872fee84dc'],
+ ['b1-einnahme-revenue','b1-einkommen-income'],
+ ['b1-anklopfen-door','b1-klopfen-surface'],
+ ['b1-schliessen-hours','dict_1e78e84cabafea8814a9'],
+ ['b1-gleich-indifferent','a1-268-3'],
+ ['b1-eventuell-possibly','b1-offenbar-apparently'],
+ ['a1-251-4','a1-422-1'],
+ ['a1-251-4','a1-532-1'],
+ ['dict_f99cd1f30038ccbfadd0','dict_f17206340434c44bb501']
+];
+for(const [a,b] of reviewedAmbiguityExamples){
+ const x=byId.get(a),y=byId.get(b);
+ assert(x&&y,'missing reviewed ambiguity example '+a+' '+b);
+ assert(qualityConflict(x,y,'ru')&&qualityConflict(y,x,'ru'),'context-dependent distractor exclusion '+a+' '+b);
+}
 const cached=new Map();
 for(const w of pool){
  const out=qualityDistractors(w,pool,'ru',seed);

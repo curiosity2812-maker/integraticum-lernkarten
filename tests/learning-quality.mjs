@@ -215,3 +215,81 @@ assert(matchingAnswerExplanation(match,match.pairs[0],0)==='','matching correct 
 return {checks,coverage,examples};
 `);
 console.log('LEARNING_QUALITY '+JSON.stringify(run(lists,sets,bank)));
+
+
+// Regression: real legacy rows, noun/verb ambiguity and feedback styling.
+const legacyManifest=JSON.parse(read('data/legacy_compact/manifest.json'));
+const legacyRows=legacyManifest.files.flatMap(p=>JSON.parse(read('data/legacy_compact/'+p)).map(row=>Object.fromEntries(row.map((value,i)=>[legacyManifest.keys[i],value]))));
+const legacyApi=new Function("const uiText=(ru,de)=>ru;const qualityCore=s=>norm(s).replace(/^(der|die|das)\\s+/,'');"+s.slice(s.indexOf('function reviewedLexeme('),s.indexOf('function nounLearningForms('))+'\n'+s.slice(s.indexOf('function lexicalTranslation('),s.indexOf('const qualityPools='))+'\n'+s.slice(s.indexOf('function learningInstruction('),s.indexOf('// Pronunciation inside training'))+'\n'+s.slice(s.indexOf('function norm(s)'),s.indexOf('function checkTyped()'))+'\nreturn {legacyNounCorrections,legacyVerbGlosses,legacyCardPresentation,hasLearningCard,learningInstruction,classifyVocabularyAnswer};')();
+const verbGlosses=legacyApi.legacyVerbGlosses(legacyRows);
+const legacyCards=legacyRows.map(row=>({id:'dict_'+row.id,...legacyApi.legacyCardPresentation(row,verbGlosses),official:true,dictionary_unverified:!row.translation_verified}));
+let legacyChecks=0,removedArticles=0,blocked=0;
+const legacyAssert=(ok,msg)=>{if(!ok)throw Error(msg);legacyChecks++};
+legacyAssert(legacyRows.length===legacyManifest.rows,'legacy manifest row count');
+for(let i=0;i<legacyRows.length;i++){
+ const row=legacyRows[i],card=legacyCards[i];
+ legacyAssert(card.id==='dict_'+row.id,'legacy ID changed');
+ if(card.learningBlocked){blocked++;legacyAssert(!legacyApi.hasLearningCard(card),'ambiguous legacy row admitted to training');}
+ if(row.gender&&['adj','adv','verb','num','pron','intj','conj','prep','adjective','adverb','preposition','pronoun','conjunction','numeral','interjection'].includes(row.part_of_speech)&&!/^(der|die|das)\s/i.test(row.word.trim())){
+  legacyAssert(!/^(der|die|das)\s/i.test(card.de),'article inserted on non-noun '+card.id);removedArticles++;
+ }
+}
+const legacyGet=id=>legacyCards.find(c=>c.id==='dict_'+id);
+const tanken=legacyGet('f9eacca87303ddc01404'),reservation=legacyGet('d82e500edf291a8b62e9'),zukuenftig=legacyGet('8cf7b5ee566ff14c7eb4');
+const legacyAnswer=(input,card)=>legacyApi.classifyVocabularyAnswer(input,card,[],'ru');
+legacyAssert(tanken.de==='das Tanken'&&tanken.ru.includes('заправка')&&legacyApi.hasLearningCard(tanken),'Tanken noun correction');
+legacyAssert(legacyAnswer('das Tanken',tanken).ok,'Tanken correct');
+legacyAssert(!legacyAnswer('tanken',tanken).ok&&legacyAnswer('tanken',tanken).explanation.includes('глагол'),'Tanken verb distinction');
+legacyAssert(legacyAnswer('die Buchung',reservation).ok&&legacyAnswer('die Buchung',reservation).alternative,'Buchung alternative');
+legacyAssert(legacyAnswer('die Reservierung',reservation).ok,'Reservierung exact');
+legacyAssert(!legacyAnswer('die Bestellung',reservation).ok,'unrelated noun');
+legacyAssert(legacyAnswer('Buchung',reservation).errorType==='article_missing','Buchung article');
+legacyAssert(!legacyAnswer('die buchung',reservation).ok,'Buchung capitalization');
+legacyAssert(zukuenftig.de==='zukünftig'&&zukuenftig.part==='adj'&&legacyAnswer('zukünftig',zukuenftig).ok,'zukünftig correction');
+legacyAssert(!legacyAnswer('der zukünftig',zukuenftig).ok&&legacyAnswer('der zukünftig',zukuenftig).explanation.includes('die Zukunft'),'zukünftig explanation');
+legacyAssert(legacyApi.learningInstruction('typing',tanken).includes('существительное'),'noun prompt');
+legacyAssert(legacyApi.learningInstruction('typing',{part:'verb'}).includes('немецкий глагол'),'verb prompt');
+legacyAssert(legacyApi.learningInstruction('recall',zukuenftig).includes('наречном'),'adverbial hint');
+legacyAssert(s.includes('.learning-session-card .learning-feedback')&&s.includes('background:#F0E8DA'),'neutral feedback styling');
+console.log('LEGACY_LINGUISTICS '+JSON.stringify({rows:legacyRows.length,removedArticles,blocked,checks:legacyChecks}));
+
+
+// Stable IDs, corrected senses, examples and learning decisions.
+let nounRestored=0,nounHeld=0,nounSeen=0;
+for(let i=0;i<legacyRows.length;i++){
+ const raw=legacyRows[i],card=legacyCards[i],correction=legacyApi.legacyNounCorrections[raw.id];
+ if(!correction)continue;
+ nounSeen++;
+ legacyAssert(card.languageCorrection==='legacy_noun_sense','noun correction not applied '+raw.id);
+ legacyAssert(card.de==='das '+raw.word&&card.part==='noun'&&card.ru===correction.ru,'noun form or sense '+raw.id);
+ legacyAssert(card.example===(correction.example?.[0]||'')&&card.example_ru===(correction.example?.[1]||''),'unrelated source example retained '+raw.id);
+ if(correction.hold){nounHeld++;legacyAssert(card.learningBlocked&&!legacyApi.hasLearningCard(card),'held register admitted '+raw.id);continue;}
+ nounRestored++;
+ legacyAssert(legacyApi.hasLearningCard(card),'corrected noun not eligible '+raw.id);
+ legacyAssert(legacyAnswer(card.de,card).ok,'correct noun rejected '+raw.id);
+ const bare=legacyAnswer(raw.word.toLocaleLowerCase('de'),card);
+ legacyAssert(!bare.ok&&bare.partial&&bare.errorType==='article_missing'&&bare.explanation.includes(card.de),'noun/verb feedback '+raw.id);
+ legacyAssert(legacyApi.learningInstruction('typing',card).includes('существительное'),'missing noun cue '+raw.id);
+ if(correction.kind==='process')legacyAssert(legacyApi.learningInstruction('typing',card).includes('инфинитива'),'missing nominalization cue '+raw.id);
+}
+legacyAssert(nounSeen===342&&nounRestored===331&&nounHeld===11,'unexpected noun review coverage');
+console.log('LEGACY_NOUN_REVIEW '+JSON.stringify({seen:nounSeen,restored:nounRestored,held:nounHeld,checks:legacyChecks}));
+
+
+// Expanded noun/verb homograph audit on the actual compact production dictionary.
+const otherMap=parseInlineConstant('legacyOtherNounCorrections','{','}');
+let otherFixed=0,otherHeld=0;
+for(const [id,correction] of Object.entries(otherMap)){
+ const raw=legacyRows.find(r=>r.id===id);
+ const card=legacyGet(id);
+ legacyAssert(raw?.word===correction.word&&raw.part_of_speech==='noun'&&card?.part==='noun','source identity '+id);
+ legacyAssert(card.languageCorrection==='legacy_other_noun_sense'&&!card.example&&!card.example_ru,'presentation '+id);
+ legacyAssert(card.learningBlocked===!!correction.hold,'hold state '+id);
+ if(correction.hold){otherHeld++;legacyAssert(!legacyApi.hasLearningCard(card),'held card trainable '+id);legacyAssert(card.ru===correction.ru,'unreviewed translation still visible '+id);}
+ else{otherFixed++;legacyAssert(card.ru===correction.ru&&legacyApi.hasLearningCard(card),'corrected translation '+id);}
+}
+legacyAssert(otherFixed===134&&otherHeld===136,'expanded review coverage');
+const overlapApi=new Function("const norm=s=>String(s||'').normalize('NFC').trim().toLocaleLowerCase('de').replace(/\\s+/g,' ');"+s.slice(s.indexOf('function lexicalTranslation('),s.indexOf('const qualityPools='))+'\nreturn {lexicalSenseConflict};')();
+legacyAssert(overlapApi.lexicalSenseConflict({ru:'по́ездка'},{ru:'поездка'},'ru'),'accented translation overlap');
+legacyAssert(overlapApi.lexicalSenseConflict({ru:'приём'},{ru:'прием'},'ru'),'yo/e translation overlap');
+console.log('LEGACY_OTHER_NOUN_REVIEW '+JSON.stringify({fixed:otherFixed,held:otherHeld,checks:legacyChecks}));

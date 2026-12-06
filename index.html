@@ -385,7 +385,7 @@ function qualityCore(s){return norm(s).replace(/^(der|die|das)\s+/,'');}
 function qualityGrams(s){const t=qualityCore(s).replace(/[^\p{L}]/gu,'');return new Set(Array.from({length:Math.max(0,t.length-1)},(_,i)=>t.slice(i,i+2)));}
 function qualitySimilarity(a,b){let hits=0;for(const g of a)if(b.has(g))hits++;return a.size+b.size?2*hits/(a.size+b.size):0;}
 function qualityTopics(w){return new Set([w.topic,...(Array.isArray(w.topics)?w.topics:[])].filter(Boolean));}
-const pedagogicalQualityRevision=203;
+const pedagogicalQualityRevision=204;
 // Internal contrast classes are intentionally narrower than lesson topics.
 // A homonym is classified by sense ID where the bare spelling is insufficient.
 const pedagogicalContrastClasses=[
@@ -683,6 +683,14 @@ function qualityConflict(a,b,lang){
 }
 function learningLevelRank(level){return ['A1','A2','B1','B2','C1','C2'].indexOf(level);}
 function withinLearningLevel(source,target){const a=learningLevelRank(source?.level),b=learningLevelRank(target?.level);return a<0||b>=0&&b<=a;}
+function qualityArticle(w){return /^(der|die|das) /u.exec(norm(w?.de))?.[1]||'';}
+function qualityFormationClose(a,b){
+ const x=qualityCore(a.de),y=qualityCore(b.de);
+ if(Math.min(x.length,y.length)<4||x.includes(' ')||y.includes(' '))return false;
+ const prefixes=['zurück','weiter','unter','über','ver','ent','emp','auf','aus','ein','mit','vor','nach','ab','an','be','er','zu'];
+ const suffixes=['lichkeit','igkeit','schaft','heit','keit','tion','ung','nis','erei','chen','ieren','ern','ler','er','end'];
+ return prefixes.some(p=>x.startsWith(p)&&y.startsWith(p)&&Math.min(x.length,y.length)>=p.length+3)||suffixes.some(p=>x.endsWith(p)&&y.endsWith(p)&&Math.min(x.length,y.length)>=p.length+2)||qualitySimilarity(qualityGrams(x),qualityGrams(y))>=.48;
+}
 function qualityRank(w,pool,lang,random=Math.random,mode='translation'){
  const a=qualityEntry(w,lang);if(!a.gloss)return [];
  const levels=['A1','A2','B1','B2','C1','C2'],level=levels.indexOf(w.level);
@@ -696,19 +704,28 @@ function qualityRank(w,pool,lang,random=Math.random,mode='translation'){
   // A broad theme or shared set alone is NOT evidence of a plausible distractor.
   // German spellings can help only if German is visible or is being heard.
   const spellingAllowed=['reverse_choice','listening','word_formation'].includes(mode);
-  const formClose=similar>=.55&&Math.min(a.core.length,b.core.length)>=4;
-  if(!group&&!(spellingAllowed&&formClose))continue;
+  const formClose=similar>=.55&&Math.min(a.core.length,b.core.length)>=5&&a.shape===b.shape;
+  if(mode==='word_formation'){if(!qualityFormationClose(w,b.w))continue;}
+  else if(!group&&!(spellingAllowed&&formClose))continue;
   const shape=a.shape===b.shape;
-  const score=(group?50:0)+(sameSet?4:0)+(topic?2:0)+similar*(mode==='translation'?0:25)+(otherLevel===level?8:0)+(shape?5:-8)+(a.article&&a.article===b.article?1:0)-Math.min(5,Math.abs(a.core.length-b.core.length)*.5);
-  ranked.push({w:b.w,score:score+random()*1.5});
+  const score=(group?50:0)+(sameSet?4:0)+(topic?2:0)+similar*(mode==='translation'?0:25)+(otherLevel===level?8:0)+(shape?5:-8)+(a.article&&a.article===b.article?(mode==='reverse_choice'||mode==='word_formation'?12:1):0)-Math.min(5,Math.abs(a.core.length-b.core.length)*.5);
+  ranked.push({w:b.w,score:score+random()*3});
  }
  return ranked.sort((a,b)=>b.score-a.score).map(x=>x.w);
 }
 function qualityDistractors(w,pool,lang,random=Math.random,limit=3,eligible=()=>true,mode='translation'){
  const selected=[];
- for(const x of qualityRank(w,pool,lang,random,mode)){
-  if(!eligible(x)||qualityConflict(w,x,lang)||selected.some(y=>qualityConflict(y,x,lang)))continue;
-  selected.push(x);if(selected.length===limit)break;
+ const ranked=qualityRank(w,pool,lang,random,mode).filter(x=>eligible(x)&&!qualityConflict(w,x,lang));
+ const article=mode==='reverse_choice'&&limit===3?qualityArticle(w):'';
+ if(article){
+  const same=ranked.find(x=>qualityArticle(x)===article);
+  if(!same)return [];
+  selected.push(same);
+ }
+ for(const x of ranked){
+  if(selected.length===limit)break;
+  if(selected.some(y=>qualityConflict(y,x,lang)))continue;
+  selected.push(x);
  }
  return selected;
 }
@@ -834,7 +851,7 @@ function audioLexicalQuestion(mode,w,pool,lang,random){
  if(!audioLexeme(w)||!meaning)return null;
  const base={version:1,mode,wordId:w.id,lang,prompt:w.de,meaning,errorType:'listening'};
  if(mode==='dictation')return {...base,correct:w.de,options:[w.de],accepted:[w.de]};
- const gloss=exerciseGloss(w,lang);if(!gloss)return null;
+ const gloss=exerciseGloss(w,lang);if(!gloss||qualityHasMultipleSenses(w,pool,lang))return null;
  const other=qualityDistractors(w,pool,lang,random,3,audioLexeme,'listening');
  return other.length===3?{...base,meaning:gloss,correct:gloss,options:shuffleLearning([gloss,...other.map(x=>exerciseGloss(x,lang))],random),accepted:[gloss],optionDetails:dynamicOptionDetails([w,...other],lang)}:null;
 }
@@ -854,7 +871,7 @@ function groupMatchingQueue(queue,mode,pool,lang,random=Math.random){
   }
   if(words.length===1){
    const source=pool.find(w=>w.id===words[0].id)||words[0];
-   const extra=qualityDistractors(source,pool,lang,random,1)[0];
+   const extra=qualityDistractors(source,pool,lang,random,1,x=>!qualityHasMultipleSenses(x,pool,lang))[0];
    if(extra)words.push({id:extra.id,de:extra.de,part:extra.part,level:extra.level,topic:extra.topic,topics:extra.topics,[lang]:exerciseGloss(extra,lang)});
   }
   for(const t of targets)remaining.delete(t.i);
@@ -1147,6 +1164,7 @@ function relationLexicalQuestion(mode,w,pool,lang,random){
   seen.add(norm(x.de));options.push(x.de);optionWords.push(x);if(options.length===4)break;
  }
  if(options.length!==4)return null;
+ if(qualityArticle(target)&&!optionWords.slice(1).some(x=>qualityArticle(x)===qualityArticle(target)))return null;
  const cue=selected.reverseFormation?reverseFormationCues[w.id]:relationPromptCue(mode,w,selected,lang);
  if((mode==='word_formation'||mode==='synonyms')&&!cue)return null;
  return {version:1,mode,wordId:w.id,lang,prompt:w.de,meaning:exerciseGloss(w,lang)||lexicalTranslation(w,lang),...(selected.reverseFormation?{formationDirection:'noun_to_verb'}:{}),...(cue?{relationCue:{ru:cue[0],de:cue[1]}}:{}),options:shuffleLearning(options,random),correct:target.de,accepted:[target.de],errorType:mode,optionDetails:dynamicOptionDetails(optionWords,lang),relation:{targetId:target.id,targetMeaning:lexicalTranslation(target,lang),ru:selected.ru,de:selected.de}};
@@ -1199,7 +1217,7 @@ function lexicalQuestion(mode,w,pool,lang='ru',random=Math.random){
  if(contextModes.includes(mode))return contextualQuestion(mode,w,lang,random);
  if(['synonyms','antonyms','word_formation'].includes(mode))return relationLexicalQuestion(mode,w,pool,lang,random);
  if(['listening','dictation'].includes(mode))return audioLexicalQuestion(mode,w,pool,lang,random);
- if(mode==='matching'){const meaning=exerciseGloss(w,lang);return meaning?{version:1,mode,wordId:w.id,pair:{id:w.id,de:w.de,part:w.part,level:w.level,topic:w.topic,topics:w.topics,[lang]:meaning}}:null;}
+ if(mode==='matching'){const meaning=exerciseGloss(w,lang);return meaning&&!qualityHasMultipleSenses(w,pool,lang)?{version:1,mode,wordId:w.id,pair:{id:w.id,de:w.de,part:w.part,level:w.level,topic:w.topic,topics:w.topics,[lang]:meaning}}:null;}
  if(['verb_forms','conjugation','verb_government'].includes(mode))return verbLexicalQuestion(mode,w,pool,lang,random);
  let prompt='',correct='',options=[],errorType='',accepted=[],optionDetails;
  const meaning=lexicalTranslation(w,lang);
@@ -1274,13 +1292,14 @@ const sessionQualityPools=new WeakMap();
 function choices(w){
  if(!reviewedLexeme(w))return [w];
  const item=session.queue[session.index];
+ let pool=sessionQualityPools.get(session);if(!pool){pool=reviewedLearningPool();sessionQualityPools.set(session,pool);}
+ if(pedagogicalSenseCue(w,pool,data.lang)===null)return [w];
  if(item.choiceIds&&item.pedagogicalRevision!==pedagogicalQualityRevision)delete item.choiceIds;
  if(item.choiceIds){
   const restored=item.choiceIds.map(id=>id===w.id?w:word(id));
   if(restored.length===4&&restored.filter(x=>x?.id===w.id).length===1&&restored.every(x=>x&&x.part===w.part&&withinLearningLevel(w,x)&&exerciseGloss(x,data.lang)&&(x.id===w.id||reviewedLexeme(x)))&&restored.every((x,i)=>restored.slice(i+1).every(y=>!qualityConflict(x,y,data.lang))))return restored;
   delete item.choiceIds;
  }
- let pool=sessionQualityPools.get(session);if(!pool){pool=allWords().filter(reviewedLexeme);sessionQualityPools.set(session,pool);}
  const other=qualityDistractors(w,pool,data.lang);
  if(other.length!==3)return [w];
  const options=shuffleLearning([w,...other]);item.choiceIds=options.map(x=>x.id);item.pedagogicalRevision=pedagogicalQualityRevision;return options;
@@ -1393,8 +1412,18 @@ function dynamicTranslationExplanation(w,chosen,lang,details=[]){
  const sense=w.id==='bank-seat'?uiText('В этом значении речь о предмете для сидения; во множественном числе — Bänke.','Hier geht es um eine Sitzgelegenheit; Plural: Bänke.'):w.id==='bank-finance'?uiText('В этом значении речь о финансовом учреждении; во множественном числе — Banken.','Hier geht es um ein Geldinstitut; Plural: Banken.'):'';
  return [w.de+' — '+right+'.',wrong?uiText('Твой ответ: '+chosen.de+' — '+wrong+'.','Deine Wahl: '+chosen.de+' — '+wrong+'.'):'',sense,contrast?uiText('Сравни значения: ','Vergleiche die Bedeutungen: ')+contrast+'.':'',example?uiText('Пример: ','Beispiel: ')+example:''].filter(Boolean).join(' ');
 }
-function pedagogicalSenseCue(w){
- return w.id==='bank-seat'?'Im Park kann man dort sitzen.':w.id==='bank-finance'?'Dort kann man Geld abheben.':'';
+function qualityHasMultipleSenses(w,pool,lang){
+ return lexicalSame(pool,w.de).some(x=>x.id!==w.id&&x.part===w.part&&exerciseGloss(x,lang)&&norm(exerciseGloss(x,lang))!==norm(exerciseGloss(w,lang)));
+}
+function pedagogicalSenseCue(w,pool=[],lang='ru'){
+ if(w.id==='bank-seat')return 'Im Park kann man dort sitzen.';
+ if(w.id==='bank-finance')return 'Dort kann man Geld abheben.';
+ if(!qualityHasMultipleSenses(w,pool,lang))return '';
+ return typeof w.example==='string'&&w.example.trim()?w.example.trim():null;
+}
+function choiceSenseCue(w){
+ const pool=sessionQualityPools.get(session)||reviewedLearningPool();
+ return pedagogicalSenseCue(w,pool,data.lang);
 }
 function learningAnswerExplanationBase(q,w,selected){
  if(!q)return '';
@@ -1512,7 +1541,7 @@ function checkContextWrite(){
 }
 function pickLexical(i){if(feedback)return;const q=session?.queue[session.index]?.question;if(q?.options[i]!==undefined){answer=q.options[i];render()}}
 function checkLexical(){if(feedback)return;const q=session?.queue[session.index]?.question;const result=validateLexicalAnswer(q,answer);if(result){feedback=result;render()}}
-function sessionView(){if(!session)return '<p>'+uiText("Нет активного занятия.","Kein aktives Training.")+'</p>';if(session.index>=session.queue.length)return `<h1>Gut gemacht!</h1><section class="card center"><h2>${uiText("Занятие завершено","Training abgeschlossen")}</h2><p>${session.results.length}${uiText(" проверок · "," Antworten · ")}${session.correct}${uiText(" успешных"," richtig")}</p><p class="foot">${uiText("Ошибки учтены в следующем повторении.","Fehler werden bei der nächsten Wiederholung berücksichtigt.")}</p>${btn(uiText("На главную","Zum Lernplan"),"endSession()",'')}</section>`;let item=session.queue[session.index],w=word(item.id);if(w?.learningBlocked)return '<section class="card"><p>'+e(cardSourceNote(w))+'</p>'+btn(uiText('Пропустить без оценки','Ohne Bewertung überspringen'),'skipQuestion()','wide')+btn(uiText('Пауза','Pause'),'pauseSession()','ghost')+'</section>';let mode=exerciseMode(item),pct=Math.round(100*session.index/session.queue.length),controls='';const grammar=((mode==='cards'||mode==='recall')?revealed:!!feedback)?grammarSupportHtml(w):'';if(isLexicalMode(mode)){controls=lexicalControls(item,w)}else if(mode==='cards'||mode==='recall'){controls=`<div class="center"><p class="muted">${learningInstruction(mode,w)}</p><div class="word">${e(mode==='cards'?w.de:exerciseGloss(w,data.lang)||translation(w))}</div>${revealed?`<div class="note learning-feedback"><b>${e(w.de)}</b> — ${e(translation(w))}${w.forms?`<br><small>${e(w.forms)}</small>`:''}${w.example?`<br><small>${e(w.example)}</small>`:''}</div>${grammar}<div class="grid">${btn(uiText("Не вспомнил","Nicht gewusst"),"finishRecall(false)","danger recall-missed")}${btn(uiText("Вспомнил","Gewusst"),"finishRecall(true)",'')}</div>`:btn(uiText("Показать ответ","Antwort anzeigen"),"revealed=true;render()",'')}</div>`}else if(mode==='typing'){controls=`<p class="muted">${learningInstruction('typing',w)}${w.part==='noun'&&/^(der|die|das) /i.test(w.de)?uiText(" с артиклем"," mit Artikel"):optionalPhraseArticle(w)?uiText(" (артикль необязателен)"," (Artikel optional)"):''}:</p><div class="word center">${e(exerciseGloss(w,data.lang)||translation(w))}</div><input id="typed" type="text" autocomplete="off" autocapitalize="off" placeholder="${uiText("Введите ответ","Antwort eingeben")}" value="${e(answer)}" oninput="answer=this.value" ${feedback?'disabled':''}>${feedback?`<div class="note learning-feedback">${feedback.ok?(feedback.alternative?uiText("✓ Допустимый перевод","✓ Gültige Übersetzung"):reviewedLexeme(w)||w.languageCorrection?uiText("✓ Правильно","✓ Richtig"):uiText("✓ Совпадает с карточкой","✓ Stimmt mit der Lernkarte überein")):`${reviewedLexeme(w)||w.languageCorrection?uiText("Правильный ответ:","Richtige Antwort:"):uiText("Не совпадает с карточкой. В карточке записано:","Stimmt nicht mit der Lernkarte überein. Eintrag:")} <b>${e(w.de)}</b>`}<br>${e(feedback.explanation||'')}</div>${grammar}${btn(uiText("Далее","Weiter"),"nextQuestion()",'wide')}`:btn(uiText("Проверить","Prüfen"),"checkTyped()",'wide')}`}else{controls=`<p class="muted">${learningInstruction('choice',w)}</p><div class="word center">${e(w.de)}</div>${pedagogicalSenseCue(w)?`<p class="center muted">${e(pedagogicalSenseCue(w))}</p>`:''}${choices(w).map(o=>`<button class="choice ${learningChoiceState(o.id,w.id,answer,!!feedback)}" onclick="pick('${o.id}')" ${feedback?'disabled':''}>${e(exerciseGloss(o,data.lang))}</button>`).join('')}${feedback?`<div class="note learning-feedback">${feedback.ok?'✓ Richtig!':`${uiText("Правильно: ","Richtig: ")}${e(translation(w))}`}<br>${e(feedback.explanation||'')}</div>${grammar}${btn(uiText("Далее","Weiter"),"nextQuestion()",'wide')}`:btn(uiText("Проверить","Prüfen"),"checkChoice()",'wide')}`};return `<div class="row">${btn(uiText("← Пауза","← Pause"),"pauseSession()")}<span class="tag">${e(({cards:'Lernkarten',recall:'Erinnern',typing:'Schreiben',choice:'Auswahl'})[mode]||exerciseRegistry[mode]?.de||mode)}</span></div><p class="tiny muted">${uiText("Задание ","Aufgabe ")}${session.index+1}${uiText(" из "," von ")}${session.queue.length}</p><div class="progress"><div style="width:${pct}%"></div></div><section class="card learning-session-card">${cardSourceNote(w)?`<p class="foot">${e(cardSourceNote(w))}</p>`:''}${controls}</section>${feedback?'':btn(uiText('Пропустить вопрос','Frage überspringen'),'skipQuestion()','ghost')}<p class="foot">${mode==='cards'||mode==='recall'?uiText("Самооценка не проверяется автоматически.","Die Selbstkontrolle wird nicht automatisch bewertet."):uiText("Результат сохраняется после подтверждения ответа.","Das Ergebnis wird nach Bestätigung der Antwort gespeichert.")}</p>`}
+function sessionView(){if(!session)return '<p>'+uiText("Нет активного занятия.","Kein aktives Training.")+'</p>';if(session.index>=session.queue.length)return `<h1>Gut gemacht!</h1><section class="card center"><h2>${uiText("Занятие завершено","Training abgeschlossen")}</h2><p>${session.results.length}${uiText(" проверок · "," Antworten · ")}${session.correct}${uiText(" успешных"," richtig")}</p><p class="foot">${uiText("Ошибки учтены в следующем повторении.","Fehler werden bei der nächsten Wiederholung berücksichtigt.")}</p>${btn(uiText("На главную","Zum Lernplan"),"endSession()",'')}</section>`;let item=session.queue[session.index],w=word(item.id);if(w?.learningBlocked)return '<section class="card"><p>'+e(cardSourceNote(w))+'</p>'+btn(uiText('Пропустить без оценки','Ohne Bewertung überspringen'),'skipQuestion()','wide')+btn(uiText('Пауза','Pause'),'pauseSession()','ghost')+'</section>';let mode=exerciseMode(item),pct=Math.round(100*session.index/session.queue.length),controls='';const grammar=((mode==='cards'||mode==='recall')?revealed:!!feedback)?grammarSupportHtml(w):'';if(isLexicalMode(mode)){controls=lexicalControls(item,w)}else if(mode==='cards'||mode==='recall'){controls=`<div class="center"><p class="muted">${learningInstruction(mode,w)}</p><div class="word">${e(mode==='cards'?w.de:exerciseGloss(w,data.lang)||translation(w))}</div>${revealed?`<div class="note learning-feedback"><b>${e(w.de)}</b> — ${e(translation(w))}${w.forms?`<br><small>${e(w.forms)}</small>`:''}${w.example?`<br><small>${e(w.example)}</small>`:''}</div>${grammar}<div class="grid">${btn(uiText("Не вспомнил","Nicht gewusst"),"finishRecall(false)","danger recall-missed")}${btn(uiText("Вспомнил","Gewusst"),"finishRecall(true)",'')}</div>`:btn(uiText("Показать ответ","Antwort anzeigen"),"revealed=true;render()",'')}</div>`}else if(mode==='typing'){controls=`<p class="muted">${learningInstruction('typing',w)}${w.part==='noun'&&/^(der|die|das) /i.test(w.de)?uiText(" с артиклем"," mit Artikel"):optionalPhraseArticle(w)?uiText(" (артикль необязателен)"," (Artikel optional)"):''}:</p><div class="word center">${e(exerciseGloss(w,data.lang)||translation(w))}</div><input id="typed" type="text" autocomplete="off" autocapitalize="off" placeholder="${uiText("Введите ответ","Antwort eingeben")}" value="${e(answer)}" oninput="answer=this.value" ${feedback?'disabled':''}>${feedback?`<div class="note learning-feedback">${feedback.ok?(feedback.alternative?uiText("✓ Допустимый перевод","✓ Gültige Übersetzung"):reviewedLexeme(w)||w.languageCorrection?uiText("✓ Правильно","✓ Richtig"):uiText("✓ Совпадает с карточкой","✓ Stimmt mit der Lernkarte überein")):`${reviewedLexeme(w)||w.languageCorrection?uiText("Правильный ответ:","Richtige Antwort:"):uiText("Не совпадает с карточкой. В карточке записано:","Stimmt nicht mit der Lernkarte überein. Eintrag:")} <b>${e(w.de)}</b>`}<br>${e(feedback.explanation||'')}</div>${grammar}${btn(uiText("Далее","Weiter"),"nextQuestion()",'wide')}`:btn(uiText("Проверить","Prüfen"),"checkTyped()",'wide')}`}else{controls=`<p class="muted">${learningInstruction('choice',w)}</p><div class="word center">${e(w.de)}</div>${choiceSenseCue(w)?`<p class="center muted">${e(choiceSenseCue(w))}</p>`:''}${choices(w).map(o=>`<button class="choice ${learningChoiceState(o.id,w.id,answer,!!feedback)}" onclick="pick('${o.id}')" ${feedback?'disabled':''}>${e(exerciseGloss(o,data.lang))}</button>`).join('')}${feedback?`<div class="note learning-feedback">${feedback.ok?'✓ Richtig!':`${uiText("Правильно: ","Richtig: ")}${e(translation(w))}`}<br>${e(feedback.explanation||'')}</div>${grammar}${btn(uiText("Далее","Weiter"),"nextQuestion()",'wide')}`:btn(uiText("Проверить","Prüfen"),"checkChoice()",'wide')}`};return `<div class="row">${btn(uiText("← Пауза","← Pause"),"pauseSession()")}<span class="tag">${e(({cards:'Lernkarten',recall:'Erinnern',typing:'Schreiben',choice:'Auswahl'})[mode]||exerciseRegistry[mode]?.de||mode)}</span></div><p class="tiny muted">${uiText("Задание ","Aufgabe ")}${session.index+1}${uiText(" из "," von ")}${session.queue.length}</p><div class="progress"><div style="width:${pct}%"></div></div><section class="card learning-session-card">${cardSourceNote(w)?`<p class="foot">${e(cardSourceNote(w))}</p>`:''}${controls}</section>${feedback?'':btn(uiText('Пропустить вопрос','Frage überspringen'),'skipQuestion()','ghost')}<p class="foot">${mode==='cards'||mode==='recall'?uiText("Самооценка не проверяется автоматически.","Die Selbstkontrolle wird nicht automatisch bewertet."):uiText("Результат сохраняется после подтверждения ответа.","Das Ergebnis wird nach Bestätigung der Antwort gespeichert.")}</p>`}
 function speakWord(value){window.integraticumSpeakText(value)}
 function pick(id){answer=id;render()}function checkChoice(){if(!answer)return;const w=word(session.queue[session.index].id),options=choices(w),chosen=options.find(x=>x.id===answer);if(options.length!==4||!chosen)return;const ok=chosen.id===w.id;feedback={ok,partial:false,errorType:ok?'correct':'meaning',explanation:dynamicTranslationExplanation(w,chosen,data.lang,dynamicOptionDetails(options,data.lang))};render()}function norm(s){return String(s||'').normalize('NFC').trim().toLocaleLowerCase('de').replace(/\s+/g,' ')}
 function spellingDistance(a,b){let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let row=[i];for(let j=1;j<=b.length;j++)row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=row}return prev[b.length]}

@@ -573,6 +573,36 @@ for(const row of lexicalRelationRows){
  const add=(a,b)=>{const key=mode+':'+a;const items=lexicalRelationIndex.get(key)||[];items.push({target:b,ru,de});lexicalRelationIndex.set(key,items)};
  add(from,to);if(mode!=='word_formation')add(to,from);
 }
+// Prompt cues are separate from explanations: never reveal the target before answering.
+const formationPromptCues=Object.freeze({
+ 'c16':['место, где живут','Ort, an dem man wohnt'],
+ 'c15':['работа, труд','berufliche Tätigkeit'],
+ 'goethe-eb6910259852eac75a7b-1':['результат ответа на вопрос','Reaktion auf eine Frage'],
+ 'a1-227-1':['то, о чём спрашивают','etwas, das man wissen möchte'],
+ 'a1-p13-einladen-1':['приглашение на встречу или праздник','Bitte, zu einem Treffen oder Fest zu kommen'],
+ 'a1-300-1':['помощь как действие','Handlung, mit der man jemandem hilft'],
+ 'a1-474-1':['поездка','Fahrt an einen anderen Ort'],
+ 'a1-591-1':['мужчина, который продаёт товары','Mann, der Waren verkauft'],
+ 'besuchen-person':['сам факт посещения, не человек','das Aufsuchen einer Person, nicht die Person selbst'],
+ 'health-krank':['состояние болезни','Zustand, in dem man krank ist'],
+ 'dict_6c88899caac6ddaeef99':['состояние здоровья','Zustand, in dem man gesund ist'],
+ 'goethe-03059c4b1e8e5aa180a7-1':['отсутствие работы','Zustand ohne Arbeitsstelle'],
+ 'b1-entscheiden-decide':['результат принятия решения','Ergebnis einer Wahl'],
+ 'erklaeren-explain':['разъяснение, которое помогает понять что-либо','Darstellung, die etwas verständlich macht'],
+ 'b1-interessieren-interest':['интерес к чему-либо','Aufmerksamkeit für ein Thema'],
+ 'b1-zahlen-obligation':['действие по уплате денег','Vorgang, bei dem Geld gezahlt wird'],
+ 'b1-entwickeln-product':['процесс создания или изменения','Prozess des Entstehens oder Veränderns']
+});
+function relationPromptCue(mode,w,selected,lang){
+ if(mode==='word_formation')return formationPromptCues[w.id]||null;
+ if(mode==='antonyms'){
+  if(selected.ru.includes('/'))return ['действие с дверью или другим предметом','Handlung an einer Tür oder einem anderen Gegenstand'];
+  if(selected.ru.includes('принять или отклонить'))return ['реакция на предложение','Reaktion auf ein Angebot'];
+  return [selected.ru,selected.de];
+ }
+ // Some explanations contain the answer or a related inflected form; use the source sense instead.
+ return null;
+}
 const relationPoolIndexes=new WeakMap();
 function relationLexicalQuestion(mode,w,pool,lang,random){
  if(!reviewedLexeme(w)||!lexicalTranslation(w,lang))return null;
@@ -590,14 +620,16 @@ function relationLexicalQuestion(mode,w,pool,lang,random){
  const ranked=qualityRank(target,pool,lang,random);
  for(const x of ranked){
   const id=x.id;
-  if(!x||!withinLearningLevel(w,x)||blocked.has(id)||seen.has(norm(x.de))||x.part!==target.part||qualityConflict(target,x,lang)||qualityConflict(w,x,lang))continue;
+  if(!reviewedLexeme(x)||!withinLearningLevel(w,x)||blocked.has(id)||seen.has(norm(x.de))||x.part!==target.part||qualityConflict(target,x,lang)||qualityConflict(w,x,lang))continue;
   // Do not show another member of the same obvious word family as an incorrect formation.
   if(mode==='word_formation'&&[formKey(w),formKey(target)].some(k=>{const t=formKey(x);return k.length>=4&&t.startsWith(k.slice(0,Math.min(5,k.length)));}))continue;
   if(optionWords.some(y=>qualityConflict(y,x,lang)))continue;
   seen.add(norm(x.de));options.push(x.de);optionWords.push(x);if(options.length===4)break;
  }
  if(options.length!==4)return null;
- return {version:1,mode,wordId:w.id,lang,prompt:w.de,meaning:exerciseGloss(w,lang)||lexicalTranslation(w,lang),options:shuffleLearning(options,random),correct:target.de,accepted:[target.de],errorType:mode,optionDetails:dynamicOptionDetails(optionWords,lang),relation:{targetId:target.id,targetMeaning:lexicalTranslation(target,lang),ru:selected.ru,de:selected.de}};
+ const cue=relationPromptCue(mode,w,selected,lang);
+ if(mode==='word_formation'&&!cue)return null;
+ return {version:1,mode,wordId:w.id,lang,prompt:w.de,meaning:exerciseGloss(w,lang)||lexicalTranslation(w,lang),...(cue?{relationCue:{ru:cue[0],de:cue[1]}}:{}),options:shuffleLearning(options,random),correct:target.de,accepted:[target.de],errorType:mode,optionDetails:dynamicOptionDetails(optionWords,lang),relation:{targetId:target.id,targetMeaning:lexicalTranslation(target,lang),ru:selected.ru,de:selected.de}};
 }
 
 function pluralLearningDistractors(singular,correct,excluded,random=Math.random){
@@ -720,10 +752,10 @@ function choices(w){
  const item=session.queue[session.index];
  if(item.choiceIds){
   const restored=item.choiceIds.map(id=>id===w.id?w:word(id));
-  if(restored.length===4&&restored.filter(x=>x?.id===w.id).length===1&&restored.every(x=>x&&x.part===w.part&&withinLearningLevel(w,x)&&exerciseGloss(x,data.lang)&&(reviewedLexeme(x)||x.official!==true))&&restored.every((x,i)=>restored.slice(i+1).every(y=>!qualityConflict(x,y,data.lang))))return restored;
+  if(restored.length===4&&restored.filter(x=>x?.id===w.id).length===1&&restored.every(x=>x&&x.part===w.part&&withinLearningLevel(w,x)&&exerciseGloss(x,data.lang)&&(x.id===w.id||reviewedLexeme(x)))&&restored.every((x,i)=>restored.slice(i+1).every(y=>!qualityConflict(x,y,data.lang))))return restored;
   delete item.choiceIds;
  }
- let pool=sessionQualityPools.get(session);if(!pool){pool=allWords().filter(x=>reviewedLexeme(x)||x.official!==true);sessionQualityPools.set(session,pool);}
+ let pool=sessionQualityPools.get(session);if(!pool){pool=allWords().filter(reviewedLexeme);sessionQualityPools.set(session,pool);}
  const other=qualityDistractors(w,pool,data.lang);
  if(other.length!==3)return [w];
  const options=shuffleLearning([w,...other]);item.choiceIds=options.map(x=>x.id);return options;
@@ -829,7 +861,8 @@ function learningAnswerExplanation(q,w,selected){
   const rightMeaning=q.relation.targetMeaning;
   const relation=q.mode==='synonyms'?ruDe('Близкие по значению слова','Wörter mit ähnlicher Bedeutung'):q.mode==='antonyms'?ruDe('Противоположные по значению слова','Wörter mit entgegengesetzter Bedeutung'):ruDe('Слова одной словообразовательной семьи','Wörter derselben Wortfamilie');
   const summary=relation+': '+q.prompt+' — '+q.correct+' ('+rightMeaning+'). '+ruDe(q.relation.ru,q.relation.de)+'.';
-  return summary+(wrong?ruDe(' Выбранное «'+wrong.de+'» означает «'+wrong.gloss+'» и не подходит к этой проверяемой связи.',' Die gewählte Antwort „'+wrong.de+'“ bedeutet „'+wrong.gloss+'“ und passt nicht zu dieser geprüften Beziehung.'):'');
+  const other=(q.optionDetails||[]).filter(x=>x.de!==q.correct);
+  return summary+(other.length?ruDe(' Другие варианты: ',' Andere Antwortmöglichkeiten: ')+other.map(x=>x.de+' — '+x.gloss).join('; ')+'.':'')+(wrong?ruDe(' Выбранный вариант не подходит к указанному значению.',' Die gewählte Antwort passt nicht zur angegebenen Lesart.'):'');
  }
  const currentRow=contextModes.includes(q.mode)&&q.contextSentence?contextTrainingRows.find(r=>r.id===q.wordId&&r.prompt.replace('___',r.correct)===q.contextSentence&&(q.mode==='context_case'?r.kasus===q.correct:r.correct===q.correct)):null;
  const customExplanation=currentRow?.explanation||q.explanation;
@@ -875,7 +908,7 @@ function lexicalControls(item,w){
  if(!q||q.wordId!==item.id||q.mode!==exerciseMode(item)||!Array.isArray(q.options)||!q.options.includes(q.correct))return '<p>'+uiText('Задание недоступно.','Aufgabe nicht verfügbar.')+'</p>'+btn(uiText('На главную','Zum Lernplan'),'endSession()','wide');
  if(q.mode==='context_write')return contextWriteControls(q,w);
  const instruction=learningInstruction(q.mode,w,q);
- return '<p class="muted">'+instruction+'</p>'+(q.mode==='listening'?'<button class="secondary speak" onclick="playExerciseAudio()">'+uiIcon('sound')+' '+uiText('Слушать слово','Wort anhören')+'</button>':'<div class="word center">'+e((q.mode==='article'?'___ ':'')+q.prompt)+'</div>')+(['reverse_choice','listening',...contextModes].includes(q.mode)?'':'<p class="center muted">'+e(q.meaning)+'</p>')+(q.detail?'<p class="center"><b>'+e(q.detail)+'</b></p>':'')+
+ return '<p class="muted">'+instruction+'</p>'+(q.mode==='listening'?'<button class="secondary speak" onclick="playExerciseAudio()">'+uiIcon('sound')+' '+uiText('Слушать слово','Wort anhören')+'</button>':'<div class="word center">'+e((q.mode==='article'?'___ ':'')+q.prompt)+'</div>')+(['reverse_choice','listening',...contextModes].includes(q.mode)?'':'<p class="center muted">'+e(q.meaning)+'</p>')+(q.detail?'<p class="center"><b>'+e(q.detail)+'</b></p>':'')+(q.relationCue?'<p class="center"><b>'+e(uiText(q.relationCue.ru,q.relationCue.de))+'</b></p>':'')+
  q.options.map((v,i)=>'<button class="choice '+(feedback?(v===q.correct?'right':v===answer?'wrong':''):v===answer?'picked':'')+'" onclick="pickLexical('+i+')" '+(feedback?'disabled':'')+'>'+e(v)+'</button>').join('')+
  (feedback?'<div class="note">'+(feedback.ok?uiText('✓ Правильно','✓ Richtig'):uiText('Правильный ответ: ','Richtige Antwort: ')+e(q.correct))+'<br><b>'+e(w.de)+'</b> — '+e(q.meaning)+(q.contextRule?'<br>'+e(q.contextSentence)+'<br><b>'+e(q.contextRule)+'</b>':'')+(q.relation?'<br><b>'+e(q.correct)+'</b> — '+e(q.relation.targetMeaning)+'<br>'+e(uiText(q.relation.ru,q.relation.de)):'')+(q.accepted?.length>1?'<br>'+uiText('Допустимые формы: ','Gültige Formen: ')+e(q.accepted.join(' / ')):'')+'</div>'+learningExplanationHtml(q,w,answer)+grammarSupportHtml(w)+btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkLexical()','wide'));
 }

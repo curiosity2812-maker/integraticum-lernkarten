@@ -385,7 +385,7 @@ function qualityCore(s){return norm(s).replace(/^(der|die|das)\s+/,'');}
 function qualityGrams(s){const t=qualityCore(s).replace(/[^\p{L}]/gu,'');return new Set(Array.from({length:Math.max(0,t.length-1)},(_,i)=>t.slice(i,i+2)));}
 function qualitySimilarity(a,b){let hits=0;for(const g of a)if(b.has(g))hits++;return a.size+b.size?2*hits/(a.size+b.size):0;}
 function qualityTopics(w){return new Set([w.topic,...(Array.isArray(w.topics)?w.topics:[])].filter(Boolean));}
-const pedagogicalQualityRevision=205;
+const pedagogicalQualityRevision=206;
 // Internal contrast classes are intentionally narrower than lesson topics.
 // A homonym is classified by sense ID where the bare spelling is insufficient.
 const pedagogicalContrastClasses=[
@@ -646,7 +646,7 @@ const a2ContrastSpecs=Object.freeze({
  "roads": "kreuzung|brücke|ampel|straße|autobahn|weg",
  "vehicle-parts": "motor|reifen",
  "vehicle-types": "motorroller|schiff|verkehrsmittel|bus|zug|fahrrad|flugzeug|auto",
- "travel-maps": "stadtplan|fahrplan|plan|kalender",
+ "travel-maps": "stadtplan|fahrplan|@a1-453-1",
  "air-travel": "flug|abflug|abfahrt|ankunft|verspätung",
  "transport-actions": "umsteigen|einsteigen|aussteigen|abfahren|verpassen|ankommen",
  "trip-actions": "verreisen|reisen|ausgehen|spazieren gehen|wandern|reiten",
@@ -663,7 +663,7 @@ const a2ContrastSpecs=Object.freeze({
  "household-tasks": "haushalt|reinigung|wäsche|ordnung",
  "home-cleaning": "aufräumen|putzen|waschen",
  "tools": "schere|messer|stift|kugelschreiber",
- "device-electronics": "tablet|radio|fernseher|computer|handy|mobiltelefon",
+ "device-electronics": "tablet|radio|fernseher|computer|handy|mobiltelefon|gerät|apparat|@b1-schalter-switch",
  "camera-equipment": "fotoapparat|kamera",
  "digital-files": "datei|link|passwort",
  "digital-actions": "herunterladen|speichern|markieren|anklicken|drucken",
@@ -681,7 +681,7 @@ const a2ContrastSpecs=Object.freeze({
  "kitchen-equipment": "pfanne|topf|teller",
  "food-vegetables": "bohne|kartoffel|gemüse|tomate|salat",
  "food-fruit": "zitrone|orange|apfel|birne|banane",
- "food-meat": "wurst|fleisch|rind|schwein|schinken|hähnchen",
+ "food-meat": "wurst|fleisch|schinken|hähnchen",
  "food-sweets": "schokolade|torte|kuchen|@a2-creme-food-reviewed",
  "food-dishes": "suppe|pizza|hamburger|gericht|nudel",
  "food-ingredients": "zucker|salz|käse|öl|butter",
@@ -691,7 +691,7 @@ const a2ContrastSpecs=Object.freeze({
  "cooking-documents": "@dict_1222775efb369844871e|speisekarte",
  "health-conditions": "grippe|krankheit|schmerz|halsschmerzen|fieber",
  "health-parts": "körper|magen|zahn|ohr|@dict_5ba3426b9f2e8bb0d99e|kopf|mund",
- "health-medicine": "tablette|medikament|@dict_1222775efb369844871e-medical",
+ "health-medicine": "tablette|medikament|@dict_1222775efb369844871e-medical|@dict_a73efc03e968305a96f9",
  "health-services": "sprechstunde|krankenhaus|praxis|apotheke|krankenkasse",
  "health-staff": "krankenpfleger|krankenschwester|arzt|doktor",
  "health-actions": "untersuchen|sich verletzen|sich schneiden|husten|erkältet sein|@b1-nehmen-medicine",
@@ -724,7 +724,6 @@ const a2ContrastSpecs=Object.freeze({
  "writing-actions": "notieren|eintragen|beschreiben|übersetzen|aussprechen|nennen",
  "speech-actions": "berichten|diskutieren|zuhören|sich unterhalten|beantworten|zeigen",
  "opinion-actions": "meinen|denken|begründen|vergleichen",
- "advice-actions": "beraten|@dict_ba2aa69649374fca8e4f|empfehlen",
  "conflict-actions": "streiten|schimpfen|sich ärgern|beschweren|stören",
  "polite-actions": "bedanken|sich entschuldigen|wünschen|schenken",
  "plan-actions": "planen|organisieren|vorbereiten|verschieben|vereinbaren",
@@ -754,7 +753,7 @@ const a2ContrastSpecs=Object.freeze({
  "media-programs": "programm|sendung|interview|film|krimi",
  "music-instruments": "gitarre|klavier|instrument",
  "music-types": "musik|lied|band",
- "cultural-events": "konzert|festival|ausstellung|messe|veranstaltung",
+ "cultural-events": "konzert|festival|ausstellung|messe|veranstaltung|rundgang",
  "holidays": "ostern|neujahr|weihnachten|karneval|feiertag",
  "celebrations": "feier|fest|party|hochzeit",
  "sport-types": "tennis|basketball|volleyball|fußball|ski",
@@ -767,7 +766,7 @@ const a2ContrastSpecs=Object.freeze({
  "wishes": "traum|wunsch|lust|interesse",
  "emotions-nouns": "angst|stress|spaß|@dict_a538d1f862567fbcc6ef|@dict_a538d1f862567fbcc6ef-rest",
  "social-contact": "kontakt|besuch|gespräch|einladung",
- "language-units": "geschichte|@b1-geschichte-history|wort|satz|text",
+ "language-units": "@dict_e761ae0672be842439a2|wort|satz|text",
  "plans-goals": "@a2-plan-intention-reviewed|@b1-ziel-goal|projekt",
  "parts-sequence": "@dict_92f04bb26938b6d3f3b3|reihe|teil|@b1-rest-remainder",
  "contrast-nouns": "unterschied|gegenteil",
@@ -780,7 +779,7 @@ const a2ContrastSpecs=Object.freeze({
  "free-time": "ferien|urlaub|freizeit|pause",
  "lighting": "@dict_506024344073c1f12e19|hell",
  "color-shades": "@a2-dunkel-colour-reviewed|@b1-hell-color|bunt|orange|weiß|rot",
- "taste": "süß|bitter|sauer|@dict_f7631b489f7b5607df6a",
+ "taste": "süß|bitter|@dict_f7631b489f7b5607df6a",
  "surface-texture": "weich|hart|glatt|rau",
  "cleanliness": "sauber|schmutzig",
  "strength": "stark|@dict_4eac4ab10d4e808dc1e5",
@@ -798,7 +797,7 @@ const a2ContrastSpecs=Object.freeze({
  "price": "preiswert|kostenlos|teuer|billig|günstig|@dict_37e3c530f81885f4b520-free",
  "appearance": "hässlich|schön|@b1-huebsch-object|blond",
  "quality-judgment": "super|toll|fantastisch|furchtbar|schrecklich|schlimm|blöd",
- "feelings": "froh|verliebt|@dict_f19ef7735a009ae28665|glücklich|zufrieden",
+ "feelings": "froh|verliebt|glücklich|zufrieden",
  "marital-status": "geschieden|verheiratet|ledig",
  "age-style": "modern|alt|neu",
  "certainty-adj": "wahr|@dict_e5737d2af31657c7bc30|richtig|falsch",
@@ -829,15 +828,56 @@ const a2ContrastSpecs=Object.freeze({
  "greeting-formulas": "hey|hallo",
  "health-formulas": "es geht. / geht so.|gesundheit!|es geht jemandem schlecht.",
  "apology-formulas": "es tut mir leid.|entschuldigung!",
- "holiday-wishes": "frohes fest!|viel spaß!",
  "leisure-phrases": "schwimmen gehen|ski fahren / ski laufen|sport machen / treiben",
  "amount-phrases": "so viel|wie viele|wie viel",
- "appointment-phrases": "verabredet sein|an der reihe sein|dabei sein"
+ "outdoor-places": "park|garten|wald",
+ "workplace-rooms": "büro|werkstatt|arbeitsplatz",
+ "transport-nouns": "verkehr|@b1-parken-nominal|unfall",
+ "travel-destination": "@dict_59b8823a12af6f150c23|wohnort|ort",
+ "retail-products": "produkt|angebot|lebensmittel",
+ "moving-nouns": "umzug|@b1-wohnort-residence|unterkunft",
+ "people-general": "person|mensch|leute",
+ "rental-roles": "vermieterin|vermieter",
+ "school-pupils": "schülerin|schüler|studentin|student",
+ "fame-nouns": "star|schauspieler / die schauspielerin|sänger / die sängerin",
+ "work-days": "arbeitstag|feiertag|feierabend",
+ "medical-health": "gesundheit|krankheit",
+ "music-media": "@b1-stueck-play|theaterstück|film",
+ "sports-groups": "mannschaft|klub|verein",
+ "game-types": "rätsel|quiz|spiel",
+ "shipping-actions": "austragen|liefern|schicken",
+ "digital-communication": "chatten|surfen|telefonieren",
+ "position-actions": "sich setzen|sitzen|stehen|liegen",
+ "clothing-fit": "@dict_8ec4c275fbd83beb27f3|@dict_66b9c928071962b406a3-shoes",
+ "pain-actions": "wehtun|sich verletzen|sich schneiden",
+ "school-difficulty": "schwierig|schwer|leicht|einfach",
+ "agreement-actions": "dagegen sein|dafür sein|recht haben",
+ "social-verbs": "vorstellen|kennenlernen|sich vorstellen",
+ "thinking-verbs": "@a2-raten-guess-reviewed|denken|glauben",
+ "feelings-verbs": "sich fühlen|sich freuen|sich ärgern",
+ "sleep-verbs": "@b1-traeumen-sleep|schlafen|wecken",
+ "truthfulness": "lügen|behaupten|bestätigen",
+ "travel-parking": "parken|halten|fahren",
+ "object-search": "verlieren|finden|suchen",
+ "opinions-adj": "einverstanden|egal",
+ "freshness": "frisch|alt",
+ "availability-adj": "offen|geschlossen|geöffnet",
+ "equality-adj": "verschieden|gleich",
+ "possession-adj": "eigen|privat",
+ "free-time-actions": "unternehmen|spazieren gehen|ausgehen",
+ "leisure-nouns": "spaziergang|ausflug|reise",
+ "temporal-preps": "@b1-nach-after-event|@b1-von-date|seit|ab",
+ "grammar-pronouns": "selbst|sich",
+ "food-sharing": "sich etwas teilen|teilen",
+ "appliance-state": "an / aus sein|geöffnet sein|geschlossen sein",
+ "advice-actions": "beraten|@dict_ba2aa69649374fca8e4f|empfehlen"
 });
 const a2ContrastIndex=new Map();
 for(const [group,members] of Object.entries(a2ContrastSpecs))for(const member of members.split('|')){const keys=a2ContrastIndex.get(member)||[];keys.push('a2:'+group);a2ContrastIndex.set(member,keys);}
 function a2ContrastGroups(w){return [...(a2ContrastIndex.get(qualityCore(w.de))||[]),...(a2ContrastIndex.get('@'+w.id)||[])];}
+const a2SenseGroupOverrides=Object.freeze({"dict_1222775efb369844871e":["cooking-documents"],"dict_1222775efb369844871e-medical":["health-medicine"],"dict_ed6a73d23a2869705d34":["building-landmarks"],"a2-schloss-lock-reviewed":["security-items"],"dict_c4fb7d294eb1dcd206af":["school-materials"],"dict_c4fb7d294eb1dcd206af-leaf":["plant-types"],"dict_6ee39f61981a72bc6c0d":["cosmetics"],"a2-creme-food-reviewed":["food-sweets"],"dict_506024344073c1f12e19":["lighting"],"a2-dunkel-colour-reviewed":["color-shades"],"b1-hell-color":["color-shades"],"dict_72523ca98e9eb9366f2e":["education-actions"],"dict_72523ca98e9eb9366f2e-compose":[],"dict_ba2aa69649374fca8e4f":["advice-actions"],"a2-raten-guess-reviewed":["thinking-verbs"],"dict_8471c265339e0e29c0dc":["care-actions"],"a2-aufpassen-attention-reviewed":["attention-actions"],"dict_6b1af126f61ba98e4307":["humor"],"a2-komisch-strange-reviewed":["unusualness"],"dict_e5737d2af31657c7bc30":["certainty-adj"],"dict_e5737d2af31657c7bc30-intensifier":["emphasis-adverbs"],"dict_37e3c530f81885f4b520-free":["price"],"dict_37e3c530f81885f4b520-off":[],"a2-laufen-film-reviewed":[],"a2-laufen-run-reviewed":["trip-actions"],"dict_59b8823a12af6f150c23":["travel-destination"],"b1-ziel-goal":["plans-goals"],"dict_92f04bb26938b6d3f3b3":["food-portions","parts-sequence"],"b1-stueck-play":["music-media"],"b1-geschichte-history":[],"b1-gesicht-expression":[],"b1-schalter-switch":["device-electronics"],"dict_f19ef7735a009ae28665":[],"b1-sauer-angry":[],"dict_f7631b489f7b5607df6a":["taste"],"b1-scharf-blade":[],"b1-traeumen-sleep":["sleep-verbs"],"dict_a7344c19454b3938c250":["object-search"],"b1-verlieren-game":["success-actions"],"b1-karte-admission":[],"dict_8ec4c275fbd83beb27f3":["clothing-fit"],"a2-passen-suitable-reviewed":[],"dict_2ac31b7311892b60dacb":["safety"],"dict_2ac31b7311892b60dacb-surely":["certainty-adverbs"],"dict_f6dfa6391c24a6032116":["shape-adj"],"dict_72e34c760fa2db2ae2c8":["quantity-adverbs"],"b1-gegen-remedy":[],"b1-in-situation":[],"a2-auf-event-reviewed":[]});
 function qualityGroups(w){
+ if(Object.hasOwn(a2SenseGroupOverrides,w.id))return a2SenseGroupOverrides[w.id].map(g=>'a2:'+g);
  if(Object.hasOwn(a1SenseGroupOverrides,w.id))return a1SenseGroupOverrides[w.id].map(g=>'a1:'+g);
  const d=qualityCore(w.de);
  const curated=a1LegacySenseExclusions.has(w.id)?[]:pedagogicalContrastClasses.filter(([,r])=>r.test(d)).map(([name])=>name);

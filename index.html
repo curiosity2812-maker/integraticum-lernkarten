@@ -385,7 +385,7 @@ function qualityCore(s){return norm(s).replace(/^(der|die|das)\s+/,'');}
 function qualityGrams(s){const t=qualityCore(s).replace(/[^\p{L}]/gu,'');return new Set(Array.from({length:Math.max(0,t.length-1)},(_,i)=>t.slice(i,i+2)));}
 function qualitySimilarity(a,b){let hits=0;for(const g of a)if(b.has(g))hits++;return a.size+b.size?2*hits/(a.size+b.size):0;}
 function qualityTopics(w){return new Set([w.topic,...(Array.isArray(w.topics)?w.topics:[])].filter(Boolean));}
-const pedagogicalQualityRevision=201;
+const pedagogicalQualityRevision=202;
 // Internal contrast classes are intentionally narrower than lesson topics.
 // A homonym is classified by sense ID where the bare spelling is insufficient.
 const pedagogicalContrastClasses=[
@@ -444,7 +444,7 @@ const a1ContrastSpecs=Object.freeze({
  "food-containers": "glas|tasse|flasche",
  "restaurant-service": "speisekarte|@a1-333-3|rechnung|kasse",
  "food-and-meal": "essen|frühstück|halbpension|lebensmittel",
- "family-roles": "mutter|vater|bruder|schwester|sohn|tochter|oma|opa|großmutter|großvater|ehemann|ehefrau|@a1-frau-spouse-reviewed|eltern|geschwister|großeltern|verwandte|verwandte / die verwandte|partnerin|partner / die partnerin",
+ "family-roles": "mutter|vater|bruder|schwester|sohn|tochter|oma|opa|großmutter|großvater|ehemann|ehefrau|@a1-frau-spouse-reviewed|eltern|geschwister|großeltern|verwandte|verwandte / die verwandte|partnerin|partner / die partnerin|@c13|@a1-398-1|@c10|@c11|@c12",
  "human-age": "baby|kind|jugendliche|jugendliche / die jugendliche|junge|mädchen|der/die erwachsene",
  "human-social-role": "bekannte|freund|freundin|kollege|gast|kunde",
  "human-profession": "arzt|doktor|lehrer|lehrer / die lehrerin|fahrer|verkäufer|beamte|hausmann|hausfrau|ober|vermieter|chef|@a1-477-2",
@@ -521,7 +521,7 @@ const a1ContrastSpecs=Object.freeze({
  "temporal-prep": "@goethe-3327d40084105406532f-2|@bis-time|@a1-320-3|@a1-424-2|@a1-600-2|@a1-579-1|@a1-p27-zwischen-2|seit|ab|im|von … bis",
  "greetings": "hallo|tschüss|auf wiedersehen!|auf wiederhören!|guten morgen!|willkommen",
  "warnings": "achtung|vorsicht!|hilfe!",
- "apologies": "entschuldigung!|das macht nichts!|das macht nichts.",
+ "apologies": "entschuldigung!|das macht nichts!|das macht nichts.|@a1-das-macht-nichts-reviewed|@b1-machen-apology|@b1-macht-nichts",
  "home-location-phrases": "nach hause|zu hause|von zu hause",
  "state-phrases": "an sein|auf sein|@goethe-b17fe3b7cf8aa381c399-1|weg sein|zu sein|geöffnet sein|geschlossen sein",
  "transport-movement": "abfahren|ankommen|einsteigen|aussteigen|abfliegen|fliegen|fahren|rad fahren|@a1-426-2|mitkommen|zurückkommen",
@@ -549,14 +549,95 @@ const a1ContrastSpecs=Object.freeze({
  "begin-end-actions": "@anfangen-begin|beginnen|aufhören|enden|dauern",
  "possession-transfer": "haben|gehören|geben|@a1-426-1|bekommen|kriegen",
  "feeling-verbs": "lieben|mögen|gefallen|sich freuen|lachen",
- "work-actions": "arbeiten|verdienen|lernen|studieren"
+ "work-actions": "arbeiten|verdienen|lernen|studieren",
+ "lodging": "@travel-hotel|@a1-481-1|@a1-645-1|doppelzimmer|einzelzimmer",
+ "companionship": "@grammar-mit|@grammar-ohne",
+ "temporal-continuity": "@adverb-schon-time|@adverb-noch-more|@a1-431-1|@a1-431-2|@a1-254-1|@a1-370-1|@b1-gerade-now",
+ "social-company": "@goethe-be0aa2c29e8e9cf20082-1|@a1-p27-zusammen-1",
+ "discourse-opening": "@goethe-d3cf2bec33254940a5e6-2|@a1-528-4",
+ "age-expression": "@goethe-27a869abd7522838d91f-2|@a1-517-2|alter",
+ "registration-verbs": "@goethe-612b1fa28f15e71f8513-1|ausfüllen|unterschreiben",
+ "registration-documents": "@goethe-b8ccc5b0d9b17d4431f3-1|formular|ausweis|pass|unterschrift",
+ "communications-connection": "@goethe-26d99f07e2a56d957617-2|@a1-558-2|@dict_b4d168a8417e6ef2bac2",
+ "social-wishes": "@goethe-92747a48830545f363df-1|@a1-285-4|@a1-505-2|@b1-schoen-wish",
+ "nationality-person": "@goethe-b92c0104d0775e6cf1c4-1|@dict_095bda5d0fead44bf2e0|@dict_1c5aa6096d51a6e738ae",
+ "completion-phrases": "@goethe-b17fe3b7cf8aa381c399-2|@a1-500-2",
+ "payment-method": "@goethe-afe846121ee8385199e8-1|@a1-334-2",
+ "plants": "@goethe-d7fb049d8cc7c2ebfd98-1|@blume-flower",
+ "travel-visiting": "@besichtigen-visit|besuchen|reisen",
+ "staying": "@bleiben-stay|übernachten|wohnen",
+ "postal-items": "@briefmarke-post|brief|@a1-333-1|@a1-457-2",
+ "transport-accompany": "@bringen-accompany|mitkommen|abholen",
+ "recorded-media": "@cd-disc|film|lied",
+ "presence-phrases": "@da-present|weg sein|@b1-haben-time|@b1-haben-to-do",
+ "presentation-phrases": "@da-arrival|@b1-hier-present|@a1-306-2",
+ "thanks": "@danke-thanks|@a1-516-2",
+ "determiner-types": "@definite-article|@indefinite-article|@dies-determiner|@a1-338-1|@a1-325-1|@a1-616-1",
+ "demonstrative-pronouns": "@definite-demonstrative|@es-referential",
+ "relative-interrogative-pronouns": "@definite-relative|@b1-welcher-choice",
+ "possessive-pronouns": "@deins-pronoun|@dict_c624becfba54c6507467",
+ "equipment-actions": "@druecken-press|anklicken|anmachen|ausmachen",
+ "bathroom-fixtures": "@dusche-fixture|bad|toilette",
+ "time-pressure": "@eilig-hurry|@b1-spaet-too-late|@b1-haben-time",
+ "availability-verbs": "@a1-210-1|@b1-fehlen-missing-item",
+ "completion-adjectives": "@a1-213-1|@a1-213-2",
+ "forms-of-address": "@a1-229-2|@a1-303-1|@dict_30156833c72b0a15479c|@a1-387-1",
+ "purpose-prep": "@a1-239-1|@a1-239-2",
+ "outdoor-places": "@a1-242-1|@a1-454-3",
+ "life-events": "@a1-245-1|heiraten|sterben",
+ "opposition-prep": "@a1-250-2|@a1-250-3",
+ "functioning-verbs": "@a1-251-3|kaputtgehen|reparieren",
+ "possibility-verbs": "@a1-251-4|können|dürfen",
+ "wellbeing-phrases": "@a1-251-5|@a1-497-2|@a1-497-3|@b1-haben-feeling",
+ "competition-actions": "@a1-265-1|spielen|mitmachen",
+ "indifference-phrases": "@a1-268-3|@b1-gleich-indifferent",
+ "letter-formulas": "@a1-282-2|@a1-387-1",
+ "agreement-phrases": "@a1-285-2|@a1-345-1|@a1-445-1",
+ "human-general": "@a1-385-2|@a1-404-2|@a1-229-1|@b1-mann-man",
+ "help-care-verbs": "@a1-300-1|@a1-362-1|@b1-kuemmern-care",
+ "help-nouns": "@a1-307-1|auskunft",
+ "illumination": "@a1-386-1|sonne",
+ "spatial-position-nouns": "@a1-413-1|ecke",
+ "navigation-material": "@a1-453-1|@a1-477-1",
+ "seating": "@a1-454-1|@bank-seat",
+ "service-desks": "@a1-481-1|@a1-491-1|@a1-321-2|kasse",
+ "clock-and-duration": "@a1-578-1|stunde|minute|sekunde",
+ "world-geography": "@a1-617-1|land|ausland",
+ "smoking": "@a1-644-1|@b1-rauchen-nominal|@a1-467-1|@a1-214-1",
+ "border-travel": "@a1-646-1|pass|ausweis",
+ "origin-phrases": "@a1-352-2|@b1-kommen-origin",
+ "confirmation-questions": "@a1-429-2|@b1-wie-pardon",
+ "weather-verbs": "@a1-492-1|regnen",
+ "sending-verbs": "@a1-493-1|abgeben|bringen",
+ "manner-adverbs": "@a1-528-1|@b1-gut-skill",
+ "numeric-threshold-prep": "@a1-575-3|@a1-unter-threshold-reviewed",
+ "introducing-verb": "@a1-603-1|kennenlernen",
+ "waiting-verbs": "@a1-607-1|bleiben",
+ "question-phrases": "@a1-610-1|@b1-was-fuer-ein",
+ "health-verbs": "@a1-613-1|@a1-210-2",
+ "building-types": "@a1-507-2|haus|hotel",
+ "leisure-phrases": "@a1-537-2|@b1-sport-activity",
+ "number": "@a1-ein-number-reviewed|@dict_deb1be6cf759f53fbb12",
+ "price-verbs": "@a1-machen-price-reviewed|kosten",
+ "telephone-state": "@b1-besetzen-phone-line-busy|@besetzt-line",
+ "politeness-particles": "@b1-einmal-polite-particle|bitte",
+ "request-phrases": "@b1-haben-request|@a1-415-1",
+ "care-actions": "@b1-holen-summon|@b1-waschen-bodypart",
+ "buying-verbs": "@b1-kaufen-self|kaufen|einkaufen",
+ "time-phrases": "@b1-moment-current|@b1-stunde-duration-since|@b1-noch-erst|@b1-nur-noch-remaining",
+ "holiday-phrases": "@b1-nehmen-leave|@b1-reise-during",
+ "condition-phrases": "@b1-ordnung-all-right|@b1-vermietet-state",
+ "conversation-phrases": "@b1-sagen-conversation|@b1-sprechen-about|@b1-sprechen-contact",
+ "taste-verbs": "@b1-schmecken-taste-good|schmecken"
 });
 const a1ContrastIndex=new Map();
 for(const [group,members] of Object.entries(a1ContrastSpecs))for(const member of members.split('|')){const keys=a1ContrastIndex.get(member)||[];keys.push('a1:'+group);a1ContrastIndex.set(member,keys);}
 // Exclude unrelated senses from older lemma-only groups.
 const a1LegacySenseExclusions=new Set(['goethe-4f1d834edd0c274ec66b-1','a1-251-3','a1-251-4','a1-390-2','a1-426-2','goethe-27a869abd7522838d91f-2']);
 function a1ContrastGroups(w){return [...(a1ContrastIndex.get(qualityCore(w.de))||[]),...(a1ContrastIndex.get('@'+w.id)||[])];}
+const a1SenseGroupOverrides=Object.freeze({"a1-398-1":["family-roles"],"b1-mann-man":["human-general"],"a1-229-1":["human-general"],"a1-frau-spouse-reviewed":["family-roles"],"a1-374-1":["life-state"],"a1-374-2":["life-state"],"b1-sein-profession":[],"b1-sein-identification":[],"b1-sein-weekday":[],"b1-sein-appointment":[],"b1-sein-event":[],"goethe-4f1d834edd0c274ec66b-1":[],"a1-251-3":["functioning-verbs"],"a1-251-4":["possibility-verbs"],"a1-390-2":[],"a1-426-2":["transport-movement"],"goethe-27a869abd7522838d91f-2":["age-expression"],"bank-seat":["seating"],"bank-finance":["payment-tools"],"a1-454-1":["seating"],"a1-454-3":["road-infrastructure","outdoor-places"],"a1-429-1":[],"particle-ja-answer":[],"dict_105ede09f0e248499831":[],"a1-361-1":[]});
 function qualityGroups(w){
+ if(Object.hasOwn(a1SenseGroupOverrides,w.id))return a1SenseGroupOverrides[w.id].map(g=>'a1:'+g);
  const d=qualityCore(w.de);
  const curated=a1LegacySenseExclusions.has(w.id)?[]:pedagogicalContrastClasses.filter(([,r])=>r.test(d)).map(([name])=>name);
  curated.push(...a1ContrastGroups(w));

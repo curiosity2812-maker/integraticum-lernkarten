@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const source=read('index.html');
-const helpers=source.slice(source.indexOf('const exerciseRegistry='),source.indexOf('function startSession('));
+const helpers=source.slice(source.indexOf('const exerciseRegistry='),source.indexOf('function startSession('))+'\n'+source.slice(source.indexOf('function qualityHasMultipleSenses('),source.indexOf('function choiceSenseCue('));
 const typed=source.slice(source.indexOf('function norm(s)'),source.indexOf('function checkTyped()'));
 const start=source.indexOf('function reviewedCatalogLevel(');
 const level=source.slice(start,source.indexOf('\n  }',start)+4);

@@ -1181,6 +1181,562 @@ const b1ContrastSpecs=Object.freeze({
     "b1-begeistert-enthusiastic",
     "b1-beleidigt-offended",
     "b1-erschoepft-exhausted"
+  ],
+  "decision-verbs": [
+    "b1-ablehnen-reject",
+    "b1-akzeptieren-accept-terms",
+    "b1-entscheiden-choose",
+    "b1-beschliessen-decide",
+    "b1-zustimmen-agree",
+    "b1-widersprechen-person",
+    "b1-weigern-refuse",
+    "b1-vorschlagen-suggest"
+  ],
+  "agreement-verbs": [
+    "b1-abmachen-agree",
+    "b1-einigen-agree",
+    "b1-zusagen-accept",
+    "b1-absagen-cancel",
+    "b1-versprechen-promise",
+    "b1-verabreden-meet"
+  ],
+  "communication-intent": [
+    "b1-ankuendigen-announce-in-advance",
+    "b1-behaupten-assert",
+    "b1-warnen-warning",
+    "b1-versprechen-promise",
+    "b1-vorschlagen-suggest",
+    "b1-ueberreden-persuade",
+    "b1-ueberzeugen-persuade",
+    "b1-widersprechen-person"
+  ],
+  "social-speech": [
+    "b1-beleidigen-insult",
+    "b1-loben-praise",
+    "b1-kritisieren-criticize",
+    "b1-begruessen-greet",
+    "b1-verabschieden-reflexive",
+    "b1-verzeihen-forgive",
+    "b1-schimpfen-scold"
+  ],
+  "reporting-verbs": [
+    "b1-angeben-state-information",
+    "b1-ausrichten-pass-on-message",
+    "b1-bekannt-geben-announce-publicly",
+    "b1-melden-report",
+    "b1-mitteilen-notify",
+    "b1-informieren-notify"
+  ],
+  "discussion-verbs": [
+    "b1-besprechen-discuss",
+    "b1-nachdenken-reflect",
+    "b1-ueberlegen-think",
+    "b1-zweifeln-doubt",
+    "b1-vermuten-assume",
+    "b1-fragen-wonder",
+    "b1-erkundigen-inquire"
+  ],
+  "perception-verbs": [
+    "b1-bemerken-notice",
+    "b1-beobachten-observe",
+    "b1-spueren-feel",
+    "b1-riechen-perceive",
+    "b1-hoeren-learn-news",
+    "b1-fuehlen-touch"
+  ],
+  "cognitive-verbs": [
+    "b1-analysieren-analyze",
+    "b1-berechnen-calculate",
+    "b1-unterscheiden-distinguish",
+    "b1-verwechseln-confuse",
+    "b1-missverstehen-misunderstand",
+    "b1-nachschlagen-lookup",
+    "b1-korrigieren-correct"
+  ],
+  "learning-verbs": [
+    "b1-unterrichten-teach",
+    "b1-erziehen-raise",
+    "b1-konzentrieren-focus",
+    "b1-unterstreichen-underline",
+    "b1-aufschreiben-note",
+    "b1-vorlesen-read",
+    "b1-zusammenfassen-summarize"
+  ],
+  "effort-verbs": [
+    "b1-bemuehen-make-an-effort",
+    "b1-anstrengen-make-effort",
+    "b1-versuchen-taste",
+    "b1-gelingen-succeed",
+    "b1-aufgeben-give-up",
+    "b1-behaupten-hold-ones-own"
+  ],
+  "planning-verbs": [
+    "b1-vorhaben-intend",
+    "b1-festlegen-determine",
+    "b1-fortsetzen-continue",
+    "b1-unterbrechen-activity",
+    "b1-versaeumen-miss",
+    "b1-verhindern-prevent"
+  ],
+  "help-verbs": [
+    "b1-betreuen-care-for-children",
+    "b1-unterstuetzen-help",
+    "b1-schuetzen-protect",
+    "b1-retten-save",
+    "b1-schaden-harm",
+    "b1-sorgen-care"
+  ],
+  "emotional-reaction-verbs": [
+    "b1-enttaeuschen-disappoint",
+    "b1-ueberraschen-surprise",
+    "b1-beruhigen-reassure",
+    "b1-aufregen-agitate-someone",
+    "b1-beleidigen-insult"
+  ],
+  "emotional-reflexive-verbs": [
+    "b1-beruhigen-calm-down",
+    "b1-aufregen-get-worked-up",
+    "b1-langweilen-reflexive",
+    "b1-fuerchten-reflexive",
+    "b1-wundern-reflexive",
+    "b1-vergnuegen-reflexive"
+  ],
+  "relationships-verbs": [
+    "b1-trennen-reflexive",
+    "b1-verstehen-reflexive",
+    "b1-vertrauen-trust",
+    "b1-vermissen-miss",
+    "b1-kennenlernen-experience",
+    "b1-verlassen-rely"
+  ],
+  "social-gestures": [
+    "b1-laecheln-smile",
+    "b1-winken-wave",
+    "b1-umarmen-hug",
+    "b1-kuessen-kiss",
+    "b1-schweigen-silent",
+    "b1-kuessen-reciprocal"
+  ],
+  "office-admin-verbs": [
+    "b1-beantragen-apply-officially",
+    "b1-anerkennen-recognize-qualification",
+    "b1-genehmigen-approve",
+    "b1-ausstellen-issue-document",
+    "b1-verlaengern-duration",
+    "b1-ueberpruefen-check"
+  ],
+  "work-process-verbs": [
+    "b1-leiten-manage",
+    "b1-beteiligen-take-part",
+    "b1-uebernehmen-takeover",
+    "b1-vertreten-substitute",
+    "b1-erledigen-complete-task",
+    "b1-erstellen-create"
+  ],
+  "staffing-verbs": [
+    "b1-anstellen-hire",
+    "b1-einstellen-hire",
+    "b1-entlassen-dismiss",
+    "b1-streiken-strike",
+    "b1-einsetzen-advocate"
+  ],
+  "financial-transaction-verbs": [
+    "b1-abheben-withdraw-cash",
+    "b1-einzahlen-deposit",
+    "b1-ueberweisen-medical",
+    "b1-finanzieren-fund",
+    "b1-umtauschen-money",
+    "b1-verdienen-deserve"
+  ],
+  "purchase-verbs": [
+    "b1-anschaffen-acquire",
+    "b1-besorgen-get-something",
+    "b1-bestellen-call-someone-in",
+    "b1-anprobieren-clothing",
+    "b1-umtauschen-goods",
+    "b1-leisten-afford"
+  ],
+  "quantity-change-verbs": [
+    "b1-erhoehen-increase",
+    "b1-reduzieren-decrease",
+    "b1-beschraenken-limit",
+    "b1-steigen-price",
+    "b1-sinken-decrease",
+    "b1-vergroessern-expand"
+  ],
+  "equipment-verbs": [
+    "b1-anschliessen-connect-device",
+    "b1-aufladen-charge-device",
+    "b1-einschalten-switch-on",
+    "b1-ausschalten-off",
+    "b1-einstellen-adjust",
+    "b1-bedienen-operate-device"
+  ],
+  "data-verbs": [
+    "b1-aufnehmen-record-media",
+    "b1-ausdrucken-print",
+    "b1-sichern-backup",
+    "b1-loeschen-delete",
+    "b1-einfuegen-paste",
+    "b1-kopieren-digital"
+  ],
+  "physical-handling-verbs": [
+    "b1-heben-lift",
+    "b1-schieben-push-vehicle",
+    "b1-schuetteln-shake",
+    "b1-werfen-throw",
+    "b1-drehen-turn-object",
+    "b1-ziehen-pull",
+    "b1-stecken-insert"
+  ],
+  "body-movement-verbs": [
+    "b1-klettern-climb",
+    "b1-springen-water",
+    "b1-rennen-run",
+    "b1-bewegen-move-oneself",
+    "b1-umdrehen-reflexive",
+    "b1-tauchen-dive"
+  ],
+  "travel-movement-verbs": [
+    "b1-ueberholen-pass",
+    "b1-ueberqueren-cross",
+    "b1-ueberfahren-hit",
+    "b1-landen-aircraft",
+    "b1-starten-takeoff",
+    "b1-verlaufen-lost"
+  ],
+  "household-repair-verbs": [
+    "b1-kleben-attach",
+    "b1-naehen-sew",
+    "b1-beschaedigen-cause-damage",
+    "b1-zerstoeren-destroy",
+    "b1-verpacken-pack",
+    "b1-trocknen-transitive"
+  ],
+  "health-treatment-verbs": [
+    "b1-behandeln-provide-treatment",
+    "b1-anwenden-apply-medication",
+    "b1-einnehmen-medication",
+    "b1-operieren-medical",
+    "b1-verschreiben-prescribe",
+    "b1-verbinden-bandage"
+  ],
+  "body-reaction-verbs": [
+    "b1-bluten-bleed",
+    "b1-frieren-feel-cold",
+    "b1-schwitzen-sweat",
+    "b1-atmen-breathe",
+    "b1-erkaelten-catch-cold",
+    "b1-verbrennen-reflexive"
+  ],
+  "health-weight-verbs": [
+    "b1-abnehmen-lose-weight",
+    "b1-zunehmen-weight",
+    "b1-ernaehren-reflexive-diet",
+    "b1-wiegen-weight",
+    "b1-erholen-recover"
+  ],
+  "food-preparation-verbs": [
+    "b1-zubereiten-prepare",
+    "b1-aufloesen-dissolve-in-liquid",
+    "b1-giessen-water",
+    "b1-kosten-taste",
+    "b1-verpflegen-food",
+    "b1-konsumieren-consume"
+  ],
+  "gardening-animal-verbs": [
+    "b1-bluehen-bloom",
+    "b1-pflanzen-plant",
+    "b1-fuettern-feed",
+    "b1-fressen-animal-eat",
+    "b1-giessen-water"
+  ],
+  "resource-environment-verbs": [
+    "b1-verbrauchen-consume",
+    "b1-verschmutzen-pollute",
+    "b1-entsorgen-dispose",
+    "b1-schuetzen-protect",
+    "b1-trennen-separate"
+  ],
+  "rules-obligation-verbs": [
+    "b1-gelten-valid",
+    "b1-halten-follow-rules",
+    "b1-unterlassen-refrain",
+    "b1-zwingen-force",
+    "b1-verlangen-demand"
+  ],
+  "cause-effect-verbs": [
+    "b1-verursachen-cause",
+    "b1-beeinflussen-affect",
+    "b1-erfordern-require",
+    "b1-erleichtern-make-easier",
+    "b1-behindern-obstruct",
+    "b1-wirken-effect"
+  ],
+  "employment-adj": [
+    "b1-ausgebildet-trained",
+    "b1-berufstaetig-in-employment",
+    "b1-abwesend-absent",
+    "b1-anwesend-present",
+    "b1-selbststaendig-independent",
+    "b1-beruflich-work-related"
+  ],
+  "assessment-adj": [
+    "b1-ausgezeichnet-excellent",
+    "b1-befriedigend-satisfactory",
+    "b1-ausreichend-sufficient",
+    "b1-ideal-perfect",
+    "b1-kompliziert-difficult",
+    "b1-sinnvoll-reasonable",
+    "b1-sinnlos-pointless"
+  ],
+  "emotional-adj": [
+    "b1-enttaeuscht-disappointed",
+    "b1-erleichtert-relieved",
+    "b1-einsam-lonely",
+    "b1-gespannt-expectant",
+    "b1-froehlich-cheerful",
+    "b1-neugierig-curious",
+    "b1-dankbar-grateful"
+  ],
+  "personality-adj": [
+    "b1-ehrlich-honest",
+    "b1-frech-impudent",
+    "b1-hoeflich-polite",
+    "b1-mutig-brave",
+    "b1-faul-rotten",
+    "b1-kritisch-questioning",
+    "b1-aufmerksam-attentive"
+  ],
+  "certainty-adj": [
+    "b1-eindeutig-unambiguous",
+    "b1-bestimmt-specific",
+    "b1-entschlossen-determined",
+    "b1-unentschieden-indecisive",
+    "b1-offen-unresolved",
+    "b1-endgueltig-final"
+  ],
+  "appearance-adj": [
+    "b1-schick-stylish",
+    "b1-elegant-stylish",
+    "b1-blass-pale-complexion",
+    "b1-schlank-slim",
+    "b1-dick-thickness",
+    "b1-sportlich-clothes"
+  ],
+  "shape-adj": [
+    "b1-flach-flat-shoes",
+    "b1-senkrecht-vertical",
+    "b1-parallel-spatial",
+    "b1-steil-slope",
+    "b1-schief-crooked",
+    "b1-eckig-angular",
+    "b1-spitz-pointed"
+  ],
+  "dimensions-adj": [
+    "b1-eng-close-cooperation",
+    "b1-schmal-narrow",
+    "b1-gross-intensity",
+    "b1-klein-scope",
+    "b1-riesig-huge",
+    "b1-hoch-location",
+    "b1-niedrig-height"
+  ],
+  "quantity-adj": [
+    "b1-gering-small",
+    "b1-minimal-small",
+    "b1-doppelt-twice",
+    "b1-begrenzt-limited",
+    "b1-knapp-scarce",
+    "b1-gesamt-whole",
+    "b1-durchschnittlich-average"
+  ],
+  "technology-adj": [
+    "b1-digital-electronic",
+    "b1-elektrisch-powered",
+    "b1-elektronisch-electronic",
+    "b1-technisch-problem",
+    "b1-kuenstlich-artificial",
+    "b1-biologisch-organic-food"
+  ],
+  "formal-status-adj": [
+    "b1-offiziell-official",
+    "b1-oeffentlich-transport",
+    "b1-geheim-confidential",
+    "b1-illegal-unlawful",
+    "b1-strafbar-punishable",
+    "b1-rechtlich-legal"
+  ],
+  "social-adj": [
+    "b1-gerecht-fair",
+    "b1-fair-fairly",
+    "b1-gleichberechtigt-equal-rights",
+    "b1-sozial-fair",
+    "b1-politisch-political",
+    "b1-menschlich-human"
+  ],
+  "study-style-adj": [
+    "b1-muendlich-oral",
+    "b1-theoretisch-theory",
+    "b1-praktisch-applied",
+    "b1-fliessend-language",
+    "b1-statistisch-data",
+    "b1-stilistisch-language"
+  ],
+  "time-adj": [
+    "b1-heutig-current",
+    "b1-ewig-very-long",
+    "b1-gleichzeitig-simultaneous",
+    "b1-rechtzeitig-in-time",
+    "b1-regelmaessig-regular",
+    "b1-haeufig-often"
+  ],
+  "taste-adj": [
+    "b1-lecker-tasty",
+    "b1-mild-taste",
+    "b1-salzig-salty",
+    "b1-roh-uncooked",
+    "b1-gar-cooked",
+    "b1-reif-ripe"
+  ],
+  "degree-adj": [
+    "b1-extrem-intensity",
+    "b1-intensiv-intensive",
+    "b1-kraeftig-strong",
+    "b1-minimal-small",
+    "b1-gering-small",
+    "b1-durchschnittlich-average"
+  ],
+  "spatial-adverbs": [
+    "b1-abwaerts-downward",
+    "b1-aufwaerts-upward-direction",
+    "b1-rueckwaerts-backwards",
+    "b1-quer-across",
+    "b1-rauf-up",
+    "b1-hierher-direction",
+    "b1-her-time-ago"
+  ],
+  "time-sequence-adverbs": [
+    "b1-anfangs-at-first",
+    "b1-bisher-until-now",
+    "b1-inzwischen-meantime",
+    "b1-nachher-later",
+    "b1-bereits-already",
+    "b1-laengst-already",
+    "b1-schliesslich-finally"
+  ],
+  "time-frequency-adverbs": [
+    "b1-dauernd-continually",
+    "b1-gewoehnlich-usually",
+    "b1-selten-frequency",
+    "b1-staendig-continuous",
+    "b1-normalerweise-usually",
+    "b1-jemals-ever",
+    "b1-jeweils-recurring"
+  ],
+  "time-indefinite-adverbs": [
+    "b1-kuerzlich-recently",
+    "b1-neulich-recently",
+    "b1-irgendwann-time",
+    "b1-jederzeit-anytime",
+    "b1-diesmal-this-time",
+    "b1-spaetestens-deadline",
+    "b1-bisher-until-now"
+  ],
+  "quantity-adverbs": [
+    "b1-hoechstens-maximum",
+    "b1-maximal-upper-limit",
+    "b1-insgesamt-total",
+    "b1-halb-degree",
+    "b1-etwa-approx",
+    "b1-knapp-just-under"
+  ],
+  "certainty-adverbs": [
+    "b1-bestimmt-surely",
+    "b1-eventuell-possibly",
+    "b1-offenbar-apparently",
+    "b1-tatsaechlich-really",
+    "b1-selbstverstaendlich-of-course",
+    "b1-eindeutig-clearly"
+  ],
+  "argument-adverbs": [
+    "b1-allerdings-however",
+    "b1-andererseits-on-other-hand",
+    "b1-jedoch-contrast",
+    "b1-daher-therefore",
+    "b1-deswegen-for-that-reason",
+    "b1-naemlich-reason",
+    "b1-dagegen-against-an-object",
+    "b1-dafuer-for-it-reference"
+  ],
+  "degree-adverbs": [
+    "b1-absolut-completely",
+    "b1-beinahe-almost",
+    "b1-relativ-fairly",
+    "b1-komplett-entirely",
+    "b1-kaum-quantity",
+    "b1-riesig-intensity"
+  ],
+  "temporal-conjunctions": [
+    "b1-bevor-before-event",
+    "b1-nachdem-after-clause",
+    "b1-seit-conjunction",
+    "b1-sobald-conjunction",
+    "b1-solange-duration"
+  ],
+  "subordinate-relation-conjunctions": [
+    "b1-da-because-clause",
+    "b1-falls-condition",
+    "b1-obwohl-concession",
+    "b1-indem-method",
+    "b1-ohne-dass-clause",
+    "b1-sodass-consequence",
+    "b1-als-ob-unreal-comparison"
+  ],
+  "temporal-expressions": [
+    "b1-dahin-until-that-time",
+    "b1-dauer-in-the-long-run",
+    "b1-kurz-vor",
+    "b1-kurz-nach",
+    "b1-kurz-vor-kurzem",
+    "b1-kurz-seit-kurzem",
+    "b1-voraus-advance"
+  ],
+  "opinion-expressions": [
+    "b1-dagegen-have-no-objection",
+    "b1-recht-convenient",
+    "b1-im-gegensatz-zu",
+    "b1-im-gegenteil",
+    "b1-je-nachdem-depends",
+    "b1-stelle-advice"
+  ],
+  "polite-expressions": [
+    "b1-gern-geschehen-thanks",
+    "b1-keine-ursache-thanks",
+    "b1-verzeihung-apology",
+    "b1-entschuldigen-send-apologies",
+    "b1-bestellen-pass-on-greetings"
+  ],
+  "emotion-expressions": [
+    "b1-machen-worry",
+    "b1-nerv-annoy",
+    "b1-pech-badluck",
+    "b1-stolz-proud",
+    "b1-erwarten-cant-wait"
+  ],
+  "purpose-expressions": [
+    "b1-absicht-on-purpose",
+    "b1-auftrag-on-behalf",
+    "b1-gewalt-force",
+    "b1-liebe-care",
+    "b1-schritt-by-step"
+  ],
+  "topic-expressions": [
+    "b1-gehen-about",
+    "b1-handeln-about",
+    "b1-rolle-importance",
+    "b1-stellen-question",
+    "b1-kommen-idea"
   ]
 });
 const b1ContrastIndex=new Map();
@@ -1215,7 +1771,9 @@ function qualityIndex(pool,lang){
 // Near-equivalents that are unsafe as mutually exclusive answers without sentence context.
 // This is a distractor exclusion only, not a declaration of interchangeable synonyms.
 const qualityAmbiguousPairs=new Set([["der Zettel","das Blatt"],["der Traum","der Wunsch"],["die Einnahme / die Einnahmen","das Einkommen"],["anklopfen","klopfen"],["schließen","abschließen"],["jemandem gleich sein","Das ist mir gleich."],["eventuell","offenbar"],["planen","organisieren"],["die Reservierung","die Buchung"],["die Fahrkarte","das Ticket"],["bekommen","kriegen"],["bekommen","erhalten"],["erhalten","kriegen"],["glatt","rutschig"],["der Moment","der Augenblick"],["der Moment","der Zeitpunkt"],["ein bisschen","ein wenig"],["ein bisschen","etwas"],["ein bisschen","wenig"],["der Anfang","der Beginn"],["der Schluss","das Ende"],["die Aufgabe","die Übung"],["die Stelle","der Arbeitsplatz"],["die Reise","die Fahrt"],["die Anmeldung","die Registrierung"],["ansehen","anschauen"],["ansehen","schauen"],["anschauen","schauen"]].map(pair=>pair.map(qualityCore).sort().join('\u0000')));
-function qualityAmbiguousPair(a,b){return qualityAmbiguousPairs.has([qualityCore(a.de),qualityCore(b.de)].sort().join('\u0000'))||[a,b].some((w,i)=>w.id==='a1-251-4'&&['müssen','sollen'].includes(qualityCore([a,b][1-i].de)));}
+// B1 pass 2: close alternatives need contextual cues, not mutually exclusive isolated choices.
+const b1AmbiguousPairs=new Set([["abmachen","ausmachen"],["sich einigen","sich verständigen"],["bekannt geben","ankündigen"],["jemandem etwas mitteilen","jemanden informieren"],["jemandem etwas melden","jemandem etwas mitteilen"],["nachdenken","überlegen"],["sich bemühen","sich anstrengen"],["unterstützen","helfen"],["überreden","überzeugen"],["überprüfen","prüfen"],["anstellen","einstellen"],["anschaffen","besorgen"],["einschalten","anstellen"],["einnehmen","anwenden"],["anheben","erhöhen"],["dick","kräftig"],["schick","elegant"],["ausgezeichnet","ideal"],["gerecht","fair"],["gering","minimal"],["dauernd","ständig"],["gewöhnlich","normalerweise"],["kürzlich","neulich"],["höchstens","maximal"],["allerdings","jedoch"],["daher","deswegen"],["es geht um","es handelt sich um"],["Gern geschehen!","Keine Ursache!"],["sich entscheiden","beschließen"],["aufnehmen","aufzeichnen"],["vermuten","annehmen"],["kritisieren","beanstanden"],["anwesend","da sein"],["entlassen","kündigen"],["schützen","bewahren"],["sich verlaufen","sich verirren"],["steigern","erhöhen"],["schauen","gucken"],["merken","bemerken"],["spüren","fühlen"],["schweigen","still sein"],["beinahe","fast"],["bestimmt","sicher"],["eventuell","vielleicht"],["tatsächlich","wirklich"],["kurz vor","kurz zuvor"]].map(pair=>pair.map(qualityCore).sort().join('\u0000')));
+function qualityAmbiguousPair(a,b){if((a.level==='B1'||b.level==='B1')&&b1AmbiguousPairs.has([qualityCore(a.de),qualityCore(b.de)].sort().join('\u0000')))return true;return qualityAmbiguousPairs.has([qualityCore(a.de),qualityCore(b.de)].sort().join('\u0000'))||[a,b].some((w,i)=>w.id==='a1-251-4'&&['müssen','sollen'].includes(qualityCore([a,b][1-i].de)));}
 function qualityConflict(a,b,lang){
  if(a.id===b.id||qualityCore(a.de)===qualityCore(b.de)||qualityAmbiguousPair(a,b)||lexicalSenseConflict(a,b,lang))return true;
  const x=exerciseGloss(a,lang),y=exerciseGloss(b,lang);

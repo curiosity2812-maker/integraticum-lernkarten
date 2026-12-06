@@ -232,7 +232,13 @@ for(const w of pool){
  }
  if(qualityHasMultipleSenses(w,pool,'ru'))assert(!lexicalQuestion('listening',w,pool,'ru',seed)&&!lexicalQuestion('matching',w,pool,'ru',seed),'B1 ambiguous isolated prompt '+w.id);
 }
-console.log('B1_CONTRAST_PASS1 '+JSON.stringify(b1Audit));
+// B1 pass 2: contextual equivalents must never be alternative isolated answers.
+assert(b1Audit.cards===2080,'B1 verified catalogue count changed');
+for(const key of b1AmbiguousPairs){
+ const [x,y]=key.split('\u0000');const left=pool.filter(w=>qualityCore(w.de)===x),right=pool.filter(w=>qualityCore(w.de)===y);
+ for(const a of left)for(const b of right)if(a.level==='B1'||b.level==='B1')assert(qualityConflict(a,b,'ru')&&qualityConflict(b,a,'ru'),'B1 ambiguous alternative '+key);
+}
+console.log('B1_CONTRAST_PASS2 '+JSON.stringify({...b1Audit,groups:Object.keys(b1ContrastSpecs).length,ambiguityPairs:b1AmbiguousPairs.size}));
 for(const set of reviewedThematicSets){
  const stat=coverage[set.level];if(!stat)continue;
  stat.sets++;for(const id of set.wordIds)if(byId.has(id)){stat.setCards++;assert(cached.has(id),'missing coverage '+id);}

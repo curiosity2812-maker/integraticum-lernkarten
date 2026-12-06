@@ -8,6 +8,32 @@ const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.ind
 const lists=['data/integraticum_a1_reviewed.json','data/integraticum_a2_reviewed.json',...Array.from({length:11},(_,i)=>'data/b1_catalog/cards_'+String(i+1).padStart(2,'0')+'.json')].map(p=>JSON.parse(read(p)));
 const sets=JSON.parse(read('data/thematic_sets/reviewed.json'));
 const bank=JSON.parse(read('data/context_training/reviewed.json'));
+// Every reviewed synonym pair needs a bilingual, answer-independent sense cue.
+const parseInlineConstant=(name,open,close)=>{
+ const line=s.split('\n').find(row=>row.startsWith('const '+name+'=Object.freeze('));
+ if(!line)throw Error('Missing constant '+name);
+ return JSON.parse(line.slice(line.indexOf(open),line.lastIndexOf(close)+1));
+};
+const synonymRows=parseInlineConstant('lexicalRelationRows','[',']').filter(row=>row[0]==='synonyms');
+const synonymCues=parseInlineConstant('synonymPromptCues','{','}');
+const reviewedById=new Map(lists.flat().map(w=>[w.id,w]));
+const wordTokens=value=>String(value||'').toLowerCase().normalize('NFC').match(/[\p{L}]+/gu)||[];
+const containsLemma=(cue,lemma)=>{
+ const words=wordTokens(lemma.replace(/^(der|die|das|sich)\s+/i,''));
+ const tokens=wordTokens(cue);
+ return words.length>0&&tokens.some((_,i)=>words.every((word,j)=>tokens[i+j]===word));
+};
+for(const [,from,to,ru,de] of synonymRows){
+ const cue=synonymCues[ru+'\u0000'+de];
+ if(!Array.isArray(cue)||cue.length!==2||cue.some(t=>typeof t!=='string'||!t.trim()))throw Error('Missing bilingual synonym context '+from+' '+to);
+ if(/[A-Za-zÄÖÜäöüß]/.test(cue[0]))throw Error('German text exposed in Russian context '+from+' '+to);
+ for(const id of [from,to]){
+  const word=reviewedById.get(id);
+  if(!word)throw Error('Unknown synonym ID '+id);
+  if(containsLemma(cue[1],word.de))throw Error('Synonym context exposes lemma '+id+': '+cue[1]);
+ }
+}
+console.log('SYNONYM_CONTEXT_CHECK '+JSON.stringify({pairs:synonymRows.length,uniqueContexts:Object.keys(synonymCues).length}));
 const run=new Function('lists','reviewedThematicSets','bank',code+'\n'+String.raw`
 const uiText=(ru,de)=>ru;
 const pool=lists.flatMap((rows,i)=>rows.map(w=>({...w,part:({adjective:'adj',adverb:'adv',conjunction:'conj',expression:'phrase'})[w.part]||w.part,official:true,level:i<2?w.level:reviewedCatalogLevel(w),level_verified:i<2||!!reviewedCatalogLevel(w),a1Reviewed:i===0,a2Reviewed:i===1,b1Reviewed:i>=2,dictionary_duplicate:!!w.combined_into,ru:w.translations_ru.join('; '),uk:w.uk||''}))).filter(reviewedLexeme);

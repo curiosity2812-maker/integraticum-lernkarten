@@ -90,7 +90,7 @@ for(const [a,b] of reviewedAmbiguityExamples){
 // Regression fixtures based on the actual update 19 screenshots.
 // A valid fallback is preferable to three unrelated distractors.
 const screenshotCases=[
- ['bank-seat',['das Schwimmbad','das Kino','das Lokal','die Tür','die Tasche','die Lampe']],
+ ['bank-seat',['das Schwimmbad','das Kino','das Lokal','die Tür','die Tasche','die Lampe','der Dank']],
  ['moment-time',['der Regen']],
  ['ein-bisschen-amount',['das Glas','am besten','wie viel']]
 ];
@@ -123,12 +123,15 @@ for(const w of pool){
  assert(out.every(x=>x.part===w.part&&!qualityConflict(w,x,'ru')),'invalid distractor '+w.id);
  assert(new Set([w,...out].map(x=>x.id)).size===out.length+1,'duplicate '+w.id);
  assert(out.every(x=>!/[A-Za-zÄÖÜäöüß]/.test(exerciseGloss(x,'ru'))),'German answer leak '+w.id);
- if(out.length===3){
-  const reverse=lexicalQuestion('reverse_choice',w,pool,'ru',seed);
-  assert(reverse?.options.length===4&&reverse.options.includes(w.de),'reverse '+w.id);
+ const reverse=lexicalQuestion('reverse_choice',w,pool,'ru',seed);
+ if(reverse){
+  assert(reverse.options.length===4&&reverse.options.includes(w.de),'reverse '+w.id);
+  const article=qualityArticle(w);
+  assert(!article||reverse.optionDetails.some(x=>x.id!==w.id&&qualityArticle(x)===article),'unique correct gender '+w.id);
  }
 }
 const a1Audit={cards:0,classified:0,unclassified:0,translationFour:0,reverseFour:0,byPart:{},unclassifiedIds:[]};
+const actualAudit={seededQuestions:0,genderLeaks:0,formationQuestions:0,ambiguousListening:0,ambiguousMatching:0,examples:[]};
 for(const w of pool.filter(x=>x.level==='A1')){
  const groups=qualityGroups(w),out=cached.get(w.id);
  const rev=qualityDistractors(w,pool,'ru',seed,3,()=>true,'reverse_choice');
@@ -139,11 +142,35 @@ for(const w of pool.filter(x=>x.level==='A1')){
  if(rev.length===3){a1Audit.reverseFour++;part.reverseFour++;}
  assert(out.every(x=>x.level==='A1'&&qualityGroups(x).some(g=>groups.includes(g))),'A1 translation without semantic evidence '+w.id);
  assert(rev.every(x=>x.level==='A1'&&!qualityConflict(w,x,'ru')),'A1 invalid reverse choice '+w.id);
+ for(const value of [.13,.51,.89]){
+  const rng=()=>value;
+  const q=lexicalQuestion('reverse_choice',w,pool,'ru',rng);
+  if(q){
+   actualAudit.seededQuestions++;
+   const article=qualityArticle(w);
+   const leak=article&&!q.optionDetails.some(x=>x.id!==w.id&&qualityArticle(x)===article);
+   if(leak)actualAudit.genderLeaks++;
+   assert(!leak,'unique correct gender '+w.id);
+  }
+  const formation=lexicalQuestion('word_formation',w,pool,'ru',rng);
+  if(formation){
+   actualAudit.formationQuestions++;
+   const target=byId.get(formation.relation.targetId);
+   assert(formation.optionDetails.filter(x=>x.id!==target.id).every(x=>qualityFormationClose(target,x)),'formation lacks morphological evidence '+w.id);
+  }
+ }
+ if(qualityHasMultipleSenses(w,pool,'ru')){
+  if(lexicalQuestion('listening',w,pool,'ru',seed))actualAudit.ambiguousListening++;
+  if(lexicalQuestion('matching',w,pool,'ru',seed))actualAudit.ambiguousMatching++;
+  assert(!lexicalQuestion('listening',w,pool,'ru',seed)&&!lexicalQuestion('matching',w,pool,'ru',seed),'ambiguous isolated prompt '+w.id);
+ }
+ if(['bank-seat','bank-finance','moment-time','ein-bisschen-amount','anfangen-begin'].includes(w.id))actualAudit.examples.push({id:w.id,de:w.de,translation:out.map(x=>x.de),reverse:rev.map(x=>x.de),formation:lexicalQuestion('word_formation',w,pool,'ru',seed)?.options||[]});
 }
 assert(a1Audit.cards===a1Audit.classified+a1Audit.unclassified,'A1 classification accounting');
 assert(!qualityGroups(byId.get('goethe-4f1d834edd0c274ec66b-1')).includes('phase-verbs'),'place-specific anfangen conflated');
 assert(!qualityGroups(byId.get('a1-251-3')).includes('movement'),'gehen functioning conflated');
 console.log('A1_CONTRAST_AUDIT '+JSON.stringify({...a1Audit,unclassifiedIds:a1Audit.unclassifiedIds.slice(0,25)}));
+console.log('A1_ACTUAL_QUESTIONS '+JSON.stringify(actualAudit));
 for(const set of reviewedThematicSets){
  const stat=coverage[set.level];if(!stat)continue;
  stat.sets++;for(const id of set.wordIds)if(byId.has(id)){stat.setCards++;assert(cached.has(id),'missing coverage '+id);}

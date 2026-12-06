@@ -185,8 +185,8 @@ for(const mode of Object.keys(exerciseRegistry)){
 for(const mode of ['typing','recall','reverse_choice','context_write'])assert(!canHearLearningWord(mode,false,false),'answer exposed by audio '+mode);
 for(const tense of ['Präsens','Perfekt','Präteritum'])assert(learningInstruction('verb_forms',{}, {detail:'er / sie / es · '+tense}).includes(tense),'missing tense '+tense);
 
-for(const row of bank.filter(r=>r.level==='A1')){
- assert(!!row.explanation?.ru?.trim()&&!!row.explanation?.de?.trim(),'missing A1 explanation '+row.id);
+for(const row of bank){
+ assert(!!row.explanation?.ru?.trim()&&!!row.explanation?.de?.trim(),'missing bilingual explanation '+row.level+' '+row.id);
 }
 const feedbackFixtures=[
  [{mode:'article',correct:'der',prompt:'Tisch'},'die','Tisch'],

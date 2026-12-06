@@ -385,7 +385,7 @@ function qualityCore(s){return norm(s).replace(/^(der|die|das)\s+/,'');}
 function qualityGrams(s){const t=qualityCore(s).replace(/[^\p{L}]/gu,'');return new Set(Array.from({length:Math.max(0,t.length-1)},(_,i)=>t.slice(i,i+2)));}
 function qualitySimilarity(a,b){let hits=0;for(const g of a)if(b.has(g))hits++;return a.size+b.size?2*hits/(a.size+b.size):0;}
 function qualityTopics(w){return new Set([w.topic,...(Array.isArray(w.topics)?w.topics:[])].filter(Boolean));}
-const pedagogicalQualityRevision=202;
+const pedagogicalQualityRevision=203;
 // Internal contrast classes are intentionally narrower than lesson topics.
 // A homonym is classified by sense ID where the bare spelling is insufficient.
 const pedagogicalContrastClasses=[
@@ -512,19 +512,19 @@ const a1ContrastSpecs=Object.freeze({
  "question-adverbs": "wann|warum|wie|wo|woher|wohin",
  "personal-pronouns-nominative": "ich|du|er|@es-referential|sie|wir|ihr",
  "personal-pronouns-oblique": "dich|dir|ihm|ihn|sich",
- "indefinite-pronouns": "alle|alles|beide|ander-|die meisten|nichts|man|@b1-was-indefinite",
+ "indefinite-pronouns": "alle|alles|beide|ander-|die meisten|nichts|man|@b1-was-indefinite|@a1-404-1|@eins-pronoun",
  "interrogative-pronouns": "@a1-609-1|wer|welcher / welche / welches",
  "possessive-determiners": "mein|dein|euer|unser",
  "conjunction-coordination": "aber|denn|oder|und",
- "spatial-prep-location": "@goethe-3327d40084105406532f-1|@goethe-2684fb7445be6d49b5b8-1|@a1-320-1|@a1-p27-zwischen-1|@a1-581-1|@a1-600-1|@a1-575-2",
+ "spatial-prep-location": "@goethe-3327d40084105406532f-1|@goethe-2684fb7445be6d49b5b8-1|@a1-320-1|@a1-p27-zwischen-1|@a1-581-1|@a1-600-1|@a1-575-2|@goethe-d9c549cbe6ee8d1882b8-1",
  "spatial-prep-direction": "@goethe-3327d40084105406532f-3|@a1-320-2|@a1-424-1|@a1-647-1|@a1-599-2|@a1-575-1|@a1-579-2|durch|aus|@bis-place",
- "temporal-prep": "@goethe-3327d40084105406532f-2|@bis-time|@a1-320-3|@a1-424-2|@a1-600-2|@a1-579-1|@a1-p27-zwischen-2|seit|ab|im|von … bis",
+ "temporal-prep": "@goethe-3327d40084105406532f-2|@bis-time|@a1-320-3|@a1-424-2|@a1-600-2|@a1-579-1|@a1-p27-zwischen-2|seit|ab|im|von … bis|@a1-239-3",
  "greetings": "hallo|tschüss|auf wiedersehen!|auf wiederhören!|guten morgen!|willkommen",
  "warnings": "achtung|vorsicht!|hilfe!",
  "apologies": "entschuldigung!|das macht nichts!|das macht nichts.|@a1-das-macht-nichts-reviewed|@b1-machen-apology|@b1-macht-nichts",
  "home-location-phrases": "nach hause|zu hause|von zu hause",
  "state-phrases": "an sein|auf sein|@goethe-b17fe3b7cf8aa381c399-1|weg sein|zu sein|geöffnet sein|geschlossen sein",
- "transport-movement": "abfahren|ankommen|einsteigen|aussteigen|abfliegen|fliegen|fahren|rad fahren|@a1-426-2|mitkommen|zurückkommen",
+ "transport-movement": "abfahren|ankommen|einsteigen|aussteigen|abfliegen|fliegen|fahren|rad fahren|@a1-426-2|mitkommen|zurückkommen|@a1-290-1",
  "walking-motion": "@a1-251-1|@a1-251-2|laufen|wandern|kommen|zurückkommen",
  "carrying": "@bringen-bring|holen|abholen|mitbringen|mitnehmen|abgeben|geben",
  "commercial-actions": "kaufen|einkaufen|verkaufen|bestellen|bezahlen|zahlen|kosten|überweisen",
@@ -540,7 +540,7 @@ const a1ContrastSpecs=Object.freeze({
  "form-actions": "ankreuzen|ausfüllen|unterschreiben|anklicken|drucken",
  "search-and-find": "suchen|finden|kennen",
  "opening-closing": "öffnen|schließen|anmachen|ausmachen",
- "personal-care": "baden|duschen|sich waschen|waschen|sich anziehen|sich ausziehen",
+ "personal-care": "baden|duschen|sich waschen|waschen|sich anziehen|sich ausziehen|@goethe-0fc7aa5b2c374821ac3c-1",
  "day-routine": "schlafen|aufstehen|frühstücken",
  "leisure-verbs": "spielen|tanzen|schwimmen|wandern|feiern|fernsehen",
  "life-state": "@a1-374-2|sterben|@a1-374-1",
@@ -569,7 +569,7 @@ const a1ContrastSpecs=Object.freeze({
  "postal-items": "@briefmarke-post|brief|@a1-333-1|@a1-457-2",
  "transport-accompany": "@bringen-accompany|mitkommen|abholen",
  "recorded-media": "@cd-disc|film|lied",
- "presence-phrases": "@da-present|weg sein|@b1-haben-time|@b1-haben-to-do",
+ "presence-phrases": "@da-present|weg sein",
  "presentation-phrases": "@da-arrival|@b1-hier-present|@a1-306-2",
  "thanks": "@danke-thanks|@a1-516-2",
  "determiner-types": "@definite-article|@indefinite-article|@dies-determiner|@a1-338-1|@a1-325-1|@a1-616-1",
@@ -578,7 +578,7 @@ const a1ContrastSpecs=Object.freeze({
  "possessive-pronouns": "@deins-pronoun|@dict_c624becfba54c6507467",
  "equipment-actions": "@druecken-press|anklicken|anmachen|ausmachen",
  "bathroom-fixtures": "@dusche-fixture|bad|toilette",
- "time-pressure": "@eilig-hurry|@b1-spaet-too-late|@b1-haben-time",
+ "time-pressure": "@eilig-hurry|@b1-spaet-too-late",
  "availability-verbs": "@a1-210-1|@b1-fehlen-missing-item",
  "completion-adjectives": "@a1-213-1|@a1-213-2",
  "forms-of-address": "@a1-229-2|@a1-303-1|@dict_30156833c72b0a15479c|@a1-387-1",
@@ -599,7 +599,7 @@ const a1ContrastSpecs=Object.freeze({
  "illumination": "@a1-386-1|sonne",
  "spatial-position-nouns": "@a1-413-1|ecke",
  "navigation-material": "@a1-453-1|@a1-477-1",
- "seating": "@a1-454-1|@bank-seat",
+ "seating": "@a1-454-1|@bank-seat|sofa|stuhl|sessel|hocker|liege|sitzbank",
  "service-desks": "@a1-481-1|@a1-491-1|@a1-321-2|kasse",
  "clock-and-duration": "@a1-578-1|stunde|minute|sekunde",
  "world-geography": "@a1-617-1|land|ausland",
@@ -624,11 +624,14 @@ const a1ContrastSpecs=Object.freeze({
  "request-phrases": "@b1-haben-request|@a1-415-1",
  "care-actions": "@b1-holen-summon|@b1-waschen-bodypart",
  "buying-verbs": "@b1-kaufen-self|kaufen|einkaufen",
- "time-phrases": "@b1-moment-current|@b1-stunde-duration-since|@b1-noch-erst|@b1-nur-noch-remaining",
+ "time-phrases": "@b1-moment-current|@b1-stunde-duration-since",
  "holiday-phrases": "@b1-nehmen-leave|@b1-reise-during",
  "condition-phrases": "@b1-ordnung-all-right|@b1-vermietet-state",
  "conversation-phrases": "@b1-sagen-conversation|@b1-sprechen-about|@b1-sprechen-contact",
- "taste-verbs": "@b1-schmecken-taste-good|schmecken"
+ "taste-verbs": "@b1-schmecken-taste-good|schmecken",
+ "naming-verbs": "@a1-299-1|@a1-299-2|@goethe-4d35ce0305032259eab3-1",
+ "gender-adjectives": "@a1-399-1|@a1-614-1",
+ "sandwich-food": "@brot-sandwich|brötchen"
 });
 const a1ContrastIndex=new Map();
 for(const [group,members] of Object.entries(a1ContrastSpecs))for(const member of members.split('|')){const keys=a1ContrastIndex.get(member)||[];keys.push('a1:'+group);a1ContrastIndex.set(member,keys);}

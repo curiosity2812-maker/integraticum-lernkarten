@@ -128,6 +128,22 @@ for(const w of pool){
   assert(reverse?.options.length===4&&reverse.options.includes(w.de),'reverse '+w.id);
  }
 }
+const a1Audit={cards:0,classified:0,unclassified:0,translationFour:0,reverseFour:0,byPart:{},unclassifiedIds:[]};
+for(const w of pool.filter(x=>x.level==='A1')){
+ const groups=qualityGroups(w),out=cached.get(w.id);
+ const rev=qualityDistractors(w,pool,'ru',seed,3,()=>true,'reverse_choice');
+ const part=a1Audit.byPart[w.part]??={cards:0,classified:0,translationFour:0,reverseFour:0};
+ a1Audit.cards++;part.cards++;
+ if(groups.length){a1Audit.classified++;part.classified++;}else{a1Audit.unclassified++;a1Audit.unclassifiedIds.push(w.id);}
+ if(out.length===3){a1Audit.translationFour++;part.translationFour++;}
+ if(rev.length===3){a1Audit.reverseFour++;part.reverseFour++;}
+ assert(out.every(x=>x.level==='A1'&&qualityGroups(x).some(g=>groups.includes(g))),'A1 translation without semantic evidence '+w.id);
+ assert(rev.every(x=>x.level==='A1'&&!qualityConflict(w,x,'ru')),'A1 invalid reverse choice '+w.id);
+}
+assert(a1Audit.cards===a1Audit.classified+a1Audit.unclassified,'A1 classification accounting');
+assert(!qualityGroups(byId.get('goethe-4f1d834edd0c274ec66b-1')).includes('phase-verbs'),'place-specific anfangen conflated');
+assert(!qualityGroups(byId.get('a1-251-3')).includes('movement'),'gehen functioning conflated');
+console.log('A1_CONTRAST_AUDIT '+JSON.stringify({...a1Audit,unclassifiedIds:a1Audit.unclassifiedIds.slice(0,25)}));
 for(const set of reviewedThematicSets){
  const stat=coverage[set.level];if(!stat)continue;
  stat.sets++;for(const id of set.wordIds)if(byId.has(id)){stat.setCards++;assert(cached.has(id),'missing coverage '+id);}

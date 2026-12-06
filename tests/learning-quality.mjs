@@ -34,6 +34,34 @@ for(const [,from,to,ru,de] of synonymRows){
  }
 }
 console.log('SYNONYM_CONTEXT_CHECK '+JSON.stringify({pairs:synonymRows.length,uniqueContexts:Object.keys(synonymCues).length}));
+// Exercise the actual cue function in both directions, not just the stored explanations.
+const cueStart=s.indexOf('const formationPromptCues=');
+const cueEnd=s.indexOf('for(const [mode,from,to,ru,de] of lexicalRelationRows)',cueStart);
+if(cueStart<0||cueEnd<=cueStart)throw Error('Relation cue implementation missing');
+const cueApi=new Function(s.slice(cueStart,cueEnd)+'\nreturn {relationPromptCue,reverseFormationCues};')();
+let antonymCount=0,formationCount=0,reverseCount=0;
+const checkCue=(cue,targets,label)=>{
+ if(!Array.isArray(cue)||cue.length!==2||cue.some(t=>typeof t!=='string'||!t.trim()))throw Error('Missing bilingual relation context '+label);
+ if(/[A-Za-zÄÖÜäöüß]/.test(cue[0]))throw Error('German text exposed in Russian context '+label);
+ for(const word of targets)if(containsLemma(cue[1],word.de))throw Error('Relation context exposes answer '+label+': '+cue[1]);
+};
+for(const [mode,from,to,ru,de] of parseInlineConstant('lexicalRelationRows','[',']')){
+ if(mode==='synonyms')continue;
+ const a=reviewedById.get(from),b=reviewedById.get(to);
+ if(!a||!b)throw Error('Unknown relation card '+from+' '+to);
+ if(mode==='antonyms'){
+  antonymCount++;
+  checkCue(cueApi.relationPromptCue(mode,a,{ru,de},'de'),[a,b],from+' '+to);
+ }else if(mode==='word_formation'){
+  formationCount++;
+  checkCue(cueApi.relationPromptCue(mode,a,{ru,de},'de'),[b],from+' '+to);
+  if(cueApi.reverseFormationCues[to]){
+   reverseCount++;
+   checkCue(cueApi.reverseFormationCues[to],[a],to+' '+from);
+  }
+ }
+}
+console.log('OTHER_RELATION_CONTEXT_CHECK '+JSON.stringify({antonyms:antonymCount,formations:formationCount,reverseFormations:reverseCount}));
 const run=new Function('lists','reviewedThematicSets','bank',code+'\n'+String.raw`
 const uiText=(ru,de)=>ru;
 const pool=lists.flatMap((rows,i)=>rows.map(w=>({...w,part:({adjective:'adj',adverb:'adv',conjunction:'conj',expression:'phrase'})[w.part]||w.part,official:true,level:i<2?w.level:reviewedCatalogLevel(w),level_verified:i<2||!!reviewedCatalogLevel(w),a1Reviewed:i===0,a2Reviewed:i===1,b1Reviewed:i>=2,dictionary_duplicate:!!w.combined_into,ru:w.translations_ru.join('; '),uk:w.uk||''}))).filter(reviewedLexeme);

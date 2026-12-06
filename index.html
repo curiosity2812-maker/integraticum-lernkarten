@@ -360,8 +360,12 @@ function qualityIndex(pool,lang){
  }
  return byLang.get(lang);
 }
+// Near-equivalents that are unsafe as mutually exclusive answers without sentence context.
+// This is a distractor exclusion only, not a declaration of interchangeable synonyms.
+const qualityAmbiguousPairs=new Set([["der Zettel","das Blatt"],["der Traum","der Wunsch"],["die Einnahme / die Einnahmen","das Einkommen"],["anklopfen","klopfen"],["schließen","abschließen"],["jemandem gleich sein","Das ist mir gleich."],["eventuell","offenbar"],["planen","organisieren"]].map(pair=>pair.map(qualityCore).sort().join('\u0000')));
+function qualityAmbiguousPair(a,b){return qualityAmbiguousPairs.has([qualityCore(a.de),qualityCore(b.de)].sort().join('\u0000'))||[a,b].some((w,i)=>w.id==='a1-251-4'&&['müssen','sollen'].includes(qualityCore([a,b][1-i].de)));}
 function qualityConflict(a,b,lang){
- if(a.id===b.id||qualityCore(a.de)===qualityCore(b.de)||lexicalSenseConflict(a,b,lang))return true;
+ if(a.id===b.id||qualityCore(a.de)===qualityCore(b.de)||qualityAmbiguousPair(a,b)||lexicalSenseConflict(a,b,lang))return true;
  const x=exerciseGloss(a,lang),y=exerciseGloss(b,lang);
  if(!x||!y)return true;
  const pieces=s=>s.split(/[;,/]/).map(norm).filter(Boolean);

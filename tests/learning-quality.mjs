@@ -285,10 +285,10 @@ for(const [id,correction] of Object.entries(otherMap)){
  legacyAssert(raw?.word===correction.word&&raw.part_of_speech==='noun'&&card?.part==='noun','source identity '+id);
  legacyAssert(card.languageCorrection==='legacy_other_noun_sense'&&!card.example&&!card.example_ru,'presentation '+id);
  legacyAssert(card.learningBlocked===!!correction.hold,'hold state '+id);
- if(correction.hold){otherHeld++;legacyAssert(!legacyApi.hasLearningCard(card),'held card trainable '+id);}
+ if(correction.hold){otherHeld++;legacyAssert(!legacyApi.hasLearningCard(card),'held card trainable '+id);legacyAssert(card.ru===correction.ru,'unreviewed translation still visible '+id);}
  else{otherFixed++;legacyAssert(card.ru===correction.ru&&legacyApi.hasLearningCard(card),'corrected translation '+id);}
 }
-legacyAssert(otherFixed===65&&otherHeld===14,'expanded review coverage');
+legacyAssert(otherFixed===134&&otherHeld===136,'expanded review coverage');
 const overlapApi=new Function("const norm=s=>String(s||'').normalize('NFC').trim().toLocaleLowerCase('de').replace(/\\s+/g,' ');"+s.slice(s.indexOf('function lexicalTranslation('),s.indexOf('const qualityPools='))+'\nreturn {lexicalSenseConflict};')();
 legacyAssert(overlapApi.lexicalSenseConflict({ru:'по́ездка'},{ru:'поездка'},'ru'),'accented translation overlap');
 legacyAssert(overlapApi.lexicalSenseConflict({ru:'приём'},{ru:'прием'},'ru'),'yo/e translation overlap');

@@ -258,6 +258,53 @@ const examples=['b1-glatt-slippery','b1-hageln-weather','b1-frieren-weather-fros
  assert(out.every(x=>x.topic===w.topic||qualityGroups(w).some(g=>qualityGroups(x).includes(g))),'unrelated screenshot option '+id);
  return {id,prompt:exerciseGloss(w,'ru'),options:[w,...out].map(x=>x.de)};
 });
+
+const senseFixtures=[
+ ['moment-time',['a1-559-1','a1-500-1']],
+ ['b1-glatt-slippery',['b1-feucht-humid','b1-rein-clean','b1-dicht-tightly-sealed','b1-trocken-wine','b1-fest-belief']],
+ ['b1-nebel-fog',['b1-stern-star','b1-mond-moon','b1-schatten-shade']],
+ ['b1-hageln-weather',['b1-frieren-feel-cold','b1-ziehen-draught','b1-blitzen-sparkle-eyes','b1-donnern-loud-motion']],
+ ['b1-tropfen-liquid',['b1-tropfen-medicine','b1-donner-thunder','b1-stern-star']],
+ ['b1-eis-frozen-water',['dict_e87bd3277e0afc756882','b1-donner-thunder','b1-stern-star']]
+];
+for(const [id,bad] of senseFixtures){
+ const w=byId.get(id);
+ for(const mode of ['translation','reverse_choice','listening']){
+  for(const x of qualityDistractors(w,pool,'ru',seed,3,()=>true,mode))assert(!bad.includes(x.id),'wrong sense in '+id+' '+mode+' '+x.id);
+ }
+}
+const randomFrom=n=>()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+const fullAudit={};
+for(const w of pool){
+ const stat=fullAudit[w.level]??={cards:0,translation:0,reverse:0,listening:0,formation:0,synonyms:0,antonyms:0,shapeLeaks:0};
+ stat.cards++;
+ for(const key of [17,901]){
+  const rng=randomFrom(key);
+  const other=qualityDistractors(w,pool,'ru',rng);
+  if(other.length===3){
+   stat.translation++;
+   const words=[w,...other];
+   assert(words.every((x,i)=>words.slice(i+1).every(y=>!qualityConflict(x,y,'ru'))),'seeded translation overlap '+w.id);
+   assert(other.every(x=>withinLearningLevel(w,x)&&x.part===w.part&&qualityGroups(w).some(g=>qualityGroups(x).includes(g))),'seeded semantic mismatch '+w.id);
+  }
+  for(const mode of ['reverse_choice','listening','word_formation','synonyms','antonyms']){
+   const q=lexicalQuestion(mode,w,pool,'ru',randomFrom(key));if(!q)continue;
+   stat[mode==='reverse_choice'?'reverse':mode==='word_formation'?'formation':mode]++;
+   assert(q.options.length===4&&new Set(q.options).size===4&&q.options.includes(q.correct),'seeded options '+w.id+' '+mode);
+   const details=q.optionDetails.map(x=>byId.get(x.id));
+   assert(details.every(Boolean)&&details.every((x,i)=>details.slice(i+1).every(y=>!qualityConflict(x,y,'ru'))),'seeded conflicting alternatives '+w.id+' '+mode);
+   assert(details.every(x=>withinLearningLevel(w,x)),'seeded higher level '+w.id+' '+mode);
+   if(mode!=='listening'){
+    const target=mode==='reverse_choice'?w:byId.get(q.relation.targetId);
+    const compatible=details.some(x=>x.id!==target.id&&(!qualityArticle(target)||qualityArticle(x)===qualityArticle(target))&&qualityDisplayPattern(x)===qualityDisplayPattern(target));
+    if(!compatible)stat.shapeLeaks++;
+    assert(compatible,'seeded unique visual format '+w.id+' '+mode);
+   }
+  }
+ }
+}
+console.log('PEDAGOGICAL_SEEDED_AUDIT '+JSON.stringify(fullAudit));
+
 const air=byId.get('b1-frisch-air');
 assert(classifyTyped('frische Luft',air).ok,'bare phrase');
 assert(classifyTyped('die frische Luft',air).ok,'valid optional article');

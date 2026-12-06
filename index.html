@@ -385,7 +385,7 @@ function qualityCore(s){return norm(s).replace(/^(der|die|das)\s+/,'');}
 function qualityGrams(s){const t=qualityCore(s).replace(/[^\p{L}]/gu,'');return new Set(Array.from({length:Math.max(0,t.length-1)},(_,i)=>t.slice(i,i+2)));}
 function qualitySimilarity(a,b){let hits=0;for(const g of a)if(b.has(g))hits++;return a.size+b.size?2*hits/(a.size+b.size):0;}
 function qualityTopics(w){return new Set([w.topic,...(Array.isArray(w.topics)?w.topics:[])].filter(Boolean));}
-const pedagogicalQualityRevision=206;
+const pedagogicalQualityRevision=207;
 // Internal contrast classes are intentionally narrower than lesson topics.
 // A homonym is classified by sense ID where the bare spelling is insufficient.
 const pedagogicalContrastClasses=[
@@ -3528,7 +3528,13 @@ const b1ContrastSpecs=Object.freeze({
 const b1ContrastIndex=new Map();
 for(const [group,ids] of Object.entries(b1ContrastSpecs))for(const id of ids){const keys=b1ContrastIndex.get(id)||[];keys.push('b1:'+group);b1ContrastIndex.set(id,keys);}
 function b1ContrastGroups(w){return w.level==='B1'?(b1ContrastIndex.get(w.id)||[]):[];}
+const qualitySenseRefinements=Object.freeze({"moment-time":["sense:short-duration"],"b1-glatt-slippery":["sense:surface-moisture"],"b1-feucht-damp":["sense:surface-moisture"],"b1-feucht-humid":["b1:humidity-air"],"b1-trocken-wine":["b1:wine-taste"],"b1-fest-belief":["b1:belief-certainty"],"b1-fest-sleep":["b1:sleep-quality"],"b1-locker-relaxed":["b1:emotional-adj","b1:adj-character-feeling"],"b1-rein-clean":["sense:surface-cleanliness"],"b1-frieren-feel-cold":["b1:body-reaction-verbs"],"b1-ziehen-draught":["b1:air-movement"],"b1-blitzen-sparkle-eyes":["b1:visual-expression"],"b1-donnern-loud-motion":["b1:verb-physical-sounds"],"b1-hageln-weather":["sense:weather-verbs-narrow"],"b1-frieren-weather-frost":["sense:weather-verbs-narrow"],"b1-blitzen-lightning":["sense:weather-verbs-narrow"],"b1-donnern-thunder":["sense:weather-verbs-narrow"],"b1-nebel-fog":["sense:atmospheric-weather"],"b1-sturm-weather":["sense:atmospheric-weather"],"b1-donner-thunder":["sense:atmospheric-weather"],"b1-eis-frozen-water":["sense:water-forms"],"b1-tropfen-liquid":["sense:water-forms"],"b1-tropfen-medicine":["b1:medical-preparations"],"b1-stern-star":["b1:earth-environment","b1:astronomical-objects"],"b1-mond-moon":["b1:astronomical-objects"],"b1-schatten-shade":["b1:light-and-shade"]});
+const qualitySenseAdditions=Object.freeze({"a1-550-1":["sense:short-duration"],"a1-641-1":["sense:short-duration"],"dict_34ca2b092c0eea109d04":["sense:short-duration"],"dict_876532253f1ed85b5e76":["sense:short-duration"],"dict_a637ee54feb81ea0ad40":["sense:surface-moisture"],"dict_a4a588eb60fd97729d3d":["sense:surface-moisture"],"dict_4cb087b85a324f4db296":["sense:surface-cleanliness"],"dict_11b982a723050d7b2276":["sense:surface-moisture","sense:surface-cleanliness"],"a1-471-1":["sense:weather-verbs-narrow"],"dict_85644b6f9891ff2262e5":["sense:weather-verbs-narrow"],"a1-472-1":["sense:atmospheric-weather","sense:water-forms"],"a1-629-1":["sense:atmospheric-weather"],"dict_a5320922cd88a3713745":["sense:atmospheric-weather"],"dict_2755ff457878a85b79d6":["sense:atmospheric-weather"],"dict_080ec6ecfe8eeeffc130":["sense:atmospheric-weather","sense:water-forms"],"food-wasser":["sense:water-forms"],"b1-blitz-lightning-flash":["sense:atmospheric-weather"]});
 function qualityGroups(w){
+ const groups=Object.hasOwn(qualitySenseRefinements,w.id)?qualitySenseRefinements[w.id]:qualityGroupsBase(w);
+ return [...new Set([...groups,...(qualitySenseAdditions[w.id]||[])])];
+}
+function qualityGroupsBase(w){
  if(Object.hasOwn(a2SenseGroupOverrides,w.id))return a2SenseGroupOverrides[w.id].map(g=>'a2:'+g);
  if(Object.hasOwn(a1SenseGroupOverrides,w.id))return a1SenseGroupOverrides[w.id].map(g=>'a1:'+g);
  const d=qualityCore(w.de);
@@ -3560,7 +3566,9 @@ const qualityAmbiguousPairs=new Set([["der Zettel","das Blatt"],["der Traum","de
 // B1 pass 2: close alternatives need contextual cues, not mutually exclusive isolated choices.
 const b1AmbiguousPairs=new Set([["abmachen","ausmachen"],["sich einigen","sich verständigen"],["bekannt geben","ankündigen"],["jemandem etwas mitteilen","jemanden informieren"],["jemandem etwas melden","jemandem etwas mitteilen"],["nachdenken","überlegen"],["sich bemühen","sich anstrengen"],["unterstützen","helfen"],["überreden","überzeugen"],["überprüfen","prüfen"],["anstellen","einstellen"],["anschaffen","besorgen"],["einschalten","anstellen"],["einnehmen","anwenden"],["anheben","erhöhen"],["dick","kräftig"],["schick","elegant"],["ausgezeichnet","ideal"],["gerecht","fair"],["gering","minimal"],["dauernd","ständig"],["gewöhnlich","normalerweise"],["kürzlich","neulich"],["höchstens","maximal"],["allerdings","jedoch"],["daher","deswegen"],["es geht um","es handelt sich um"],["Gern geschehen!","Keine Ursache!"],["sich entscheiden","beschließen"],["aufnehmen","aufzeichnen"],["vermuten","annehmen"],["kritisieren","beanstanden"],["anwesend","da sein"],["entlassen","kündigen"],["schützen","bewahren"],["sich verlaufen","sich verirren"],["steigern","erhöhen"],["schauen","gucken"],["merken","bemerken"],["spüren","fühlen"],["schweigen","still sein"],["beinahe","fast"],["bestimmt","sicher"],["eventuell","vielleicht"],["tatsächlich","wirklich"],["kurz vor","kurz zuvor"],["der Rat","der Ratschlag"],["die Realität","die Wirklichkeit"],["die Distanz","die Entfernung"],["die Konfitüre","die Marmelade"],["die Karotte","die Möhre"],["die Karotte","das Rüebli"],["die Möhre","das Rüebli"],["der Kloß","der Knödel"],["das Gasthaus","die Gaststätte"],["der Kunststoff","das Plastik"],["der Coiffeur / die Coiffeuse","der Friseur / die Friseurin"],["der Beleg","die Quittung"],["die Rente","die Pension"],["der Geldautomat","der Bankomat / der Bancomat"],["der Gehsteig","das Trottoir"],["die Klassenarbeit","die Schularbeit"],["die Anleitung","die Gebrauchsanweisung"],["die Anleitung","die Bedienungsanleitung"],["die Gebrauchsanweisung","die Bedienungsanleitung"],["die Umwelt","die Umgebung"],["der Schmutz","der Dreck"],["die Büchse","die Dose"],["der Grund","die Ursache"],["die Wahl","die Auswahl"],["die Zahl","die Anzahl"],["der Rechner","der Computer"],["die Schlagsahne","die Sahne"],["der Backofen","der Ofen"],["der Umfang","die Größe"],["die Reklame","die Werbung"],["die Steuern","die Steuer"],["die Kündigung","die Entlassung"],["das Einkommen","der Lohn"],["die Abgase","die Auspuffgase"],["der Aufenthalt","die Übernachtung"],["die Technik","die Technologie"],["der Spezialist / die Spezialistin","der Experte / die Expertin"],["der Mangel","der Defekt"],["die Kosten","die Ausgabe"],["die Angst","die Sorge / sich Sorgen machen"],["die Richtung","der Weg"],["die Führung","die Leitung"],["die Strecke","die Entfernung"],["der Gewinn","der Erfolg"],["der Empfänger","der Adressat"],["auswählen","aussuchen"],["auswählen","wählen"],["benötigen","brauchen"],["ausreichen","genügen"],["ausreichen","reichen"],["genügen","reichen"],["sich etwas leihen","sich etwas ausleihen"],["entdecken","finden"],["herausfinden / rausfinden","erfahren"],["sich bemühen","sich um etwas bemühen"],["entwickeln","erfinden"],["sich aufhalten","sich befinden"],["sich melden","sich bei jemandem melden"],["sich unterhalten","sprechen"],["grüßen","begrüßen"],["nach jemandem / etwas sehen","achten"],["achten","beachten"],["gebrauchen","verwenden"],["gebrauchen","nutzen"],["nutzen","nützen"],["einsetzen","verwenden"],["messen","ausmessen"],["an etwas leiden","unter etwas leiden"],["vergnügen","amüsieren"],["siegen","gewinnen"],["siegen","schlagen"],["erforderlich","nötig"],["korrekt","richtig"],["merkwürdig","seltsam"],["ungewöhnlich","seltsam"],["verantwortlich","zuständig"],["weltweit","international"],["üblich","gewöhnlich"],["vorhin","eben"],["mittlerweile","inzwischen"],["vermutlich","wahrscheinlich"],["vermutlich","voraussichtlich"],["völlig","komplett"],["furchtbar","schrecklich"],["ausschließlich","bloß"],["umsonst","vergeblich"],["umsonst","gratis"],["Erste Hilfe","Hilfe leisten"],["das Stiegenhaus","das Treppenhaus"],["die Zahncreme / die Zahnpasta","die Zahnpasta"],["das Faschierte / Faschiertes","das Hackfleisch"],["der Wetterbericht","die Wettervorhersage"],["die Weiterbildung","die Fortbildung"],["die Geschwindigkeit","das Tempo"],["die Betreuung","die Unterstützung"],["die Ware","das Produkt"],["der Ausdruck","die Kopie"],["die Stimme","der Ton"],["annehmen","scheinen"],["ausmachen","entscheiden"],["entscheiden","sich entschließen"],["entscheiden","sich festlegen"],["sich entschließen","sich festlegen"],["ebenfalls","ebenso"],["der Kakao","die Schokolade"],["gemischt","vegetarisch"],["klasse","prima"],["sitzen","jemandem stehen"],["sich eignen","passen"],["mehrere","sämtliche"],["in Pension gehen","pensioniert werden"],["sondern","während"],["weshalb","wieso"],["worüber","worum"],["verrückt","wahnsinnig"],["bloß","doch"]].map(pair=>pair.map(qualityCore).sort().join('\u0000')));
 function qualityAmbiguousPair(a,b){if((a.level==='B1'||b.level==='B1')&&b1AmbiguousPairs.has([qualityCore(a.de),qualityCore(b.de)].sort().join('\u0000')))return true;return qualityAmbiguousPairs.has([qualityCore(a.de),qualityCore(b.de)].sort().join('\u0000'))||[a,b].some((w,i)=>w.id==='a1-251-4'&&['müssen','sollen'].includes(qualityCore([a,b][1-i].de)));}
+const qualitySenseExclusions=new Set([["b1-erkennen-realize","b1-realisieren-realize"],["b1-frieren-weather-frost","b1-frieren-feel-cold"],["b1-fabrik-factory","b1-werk-factory"],["b1-bereich-field-of-work","b1-gebiet-field"],["b1-feucht-damp","b1-feucht-humid"]].map(p=>p.sort().join('\u0000')));
 function qualityConflict(a,b,lang){
+ if(qualitySenseExclusions.has([a.id,b.id].sort().join('\u0000')))return true;
  if(a.id===b.id||qualityCore(a.de)===qualityCore(b.de)||qualityAmbiguousPair(a,b)||lexicalSenseConflict(a,b,lang))return true;
  const x=exerciseGloss(a,lang),y=exerciseGloss(b,lang);
  if(!x||!y)return true;
@@ -3575,6 +3583,7 @@ function qualityConflict(a,b,lang){
 }
 function learningLevelRank(level){return ['A1','A2','B1','B2','C1','C2'].indexOf(level);}
 function withinLearningLevel(source,target){const a=learningLevelRank(source?.level),b=learningLevelRank(target?.level);return a<0||b>=0&&b<=a;}
+function qualityDisplayPattern(w){const d=String(w?.de||'');return [d.includes(' / '),/…|\.\.\./u.test(d),/\b(?:jemandem|jemanden|etwas|jdn\.|jdm\.)\b/u.test(d),/^es\s/u.test(d)].join(':');}
 function qualityArticle(w){return /^(der|die|das) /u.exec(norm(w?.de))?.[1]||'';}
 function qualityFormationClose(a,b){
  const x=qualityCore(a.de),y=qualityCore(b.de);
@@ -3608,9 +3617,10 @@ function qualityRank(w,pool,lang,random=Math.random,mode='translation'){
 function qualityDistractors(w,pool,lang,random=Math.random,limit=3,eligible=()=>true,mode='translation'){
  const selected=[];
  const ranked=qualityRank(w,pool,lang,random,mode).filter(x=>eligible(x)&&!qualityConflict(w,x,lang));
- const article=mode==='reverse_choice'&&limit===3?qualityArticle(w):'';
- if(article){
-  const same=ranked.find(x=>qualityArticle(x)===article);
+ const visible=mode==='reverse_choice'&&limit===3;
+ const article=visible?qualityArticle(w):'';
+ if(visible){
+  const same=ranked.find(x=>(!article||qualityArticle(x)===article)&&qualityDisplayPattern(x)===qualityDisplayPattern(w));
   if(!same)return [];
   selected.push(same);
  }
@@ -4056,7 +4066,7 @@ function relationLexicalQuestion(mode,w,pool,lang,random){
   seen.add(norm(x.de));options.push(x.de);optionWords.push(x);if(options.length===4)break;
  }
  if(options.length!==4)return null;
- if(qualityArticle(target)&&!optionWords.slice(1).some(x=>qualityArticle(x)===qualityArticle(target)))return null;
+ if(!optionWords.slice(1).some(x=>(!qualityArticle(target)||qualityArticle(x)===qualityArticle(target))&&qualityDisplayPattern(x)===qualityDisplayPattern(target)))return null;
  const cue=selected.reverseFormation?reverseFormationCues[w.id]:relationPromptCue(mode,w,selected,lang);
  if((mode==='word_formation'||mode==='synonyms')&&!cue)return null;
  return {version:1,mode,wordId:w.id,lang,prompt:w.de,meaning:exerciseGloss(w,lang)||lexicalTranslation(w,lang),...(selected.reverseFormation?{formationDirection:'noun_to_verb'}:{}),...(cue?{relationCue:{ru:cue[0],de:cue[1]}}:{}),options:shuffleLearning(options,random),correct:target.de,accepted:[target.de],errorType:mode,optionDetails:dynamicOptionDetails(optionWords,lang),relation:{targetId:target.id,targetMeaning:lexicalTranslation(target,lang),ru:selected.ru,de:selected.de}};

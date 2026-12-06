@@ -562,7 +562,7 @@ function classifyDictation(input,w){
  const exact=x=>String(x||'').normalize('NFC').trim().replace(/\s+/g,' ');
  const result=classifyTyped(input,w);
  if(result.ok&&exact(input)!==exact(w.de))return {ok:false,partial:true,errorType:'spelling',explanation:uiText('Проверь заглавные и строчные буквы.','Achte auf Groß- und Kleinschreibung.')};
- return result.errorType==='meaning'?{...result,errorType:'listening'}:result;
+ return result.errorType==='meaning'?{...result,errorType:'listening',explanation:uiText('В записи звучит «'+w.de+'», а введено «'+writtenExact(input)+'». Прослушай слово ещё раз и сравни звучание с написанием.','In der Aufnahme hörst du „'+w.de+'“, eingegeben wurde „'+writtenExact(input)+'“. Höre das Wort erneut an und vergleiche Aussprache und Schreibweise.')}:result;
 }
 function validateMatching(question,answers){
  if(!question?.pairs||!answers||typeof answers!=='object'||question.pairs.some((_,i)=>!Number.isInteger(answers[i])||question.options[answers[i]]===undefined)||new Set(question.pairs.map((_,i)=>answers[i])).size!==question.pairs.length)return null;
@@ -1137,6 +1137,8 @@ function learningAnswerExplanation(q,w,selected){
   contrast=m?ruDe('Выбранное «'+pick+'» может выражать: '+m[0]+'. Сравни с отношением между частями этого предложения и порядком слов.','„'+pick+'“ kann Folgendes ausdrücken: '+m[1]+'. Vergleiche die Beziehung der Satzteile und die Wortstellung in diesem Satz.'):ruDe('Сравни выбранное «'+pick+'» с «'+q.correct+'» в данном предложении.','Vergleiche „'+pick+'“ mit „'+q.correct+'“ in diesem Satz.');
  }else if(q.mode==='context_form'||q.mode==='context_write'){
   contrast=ruDe('Твой ответ: «'+pick+'». Сравни с «'+q.correct+'» и проверь правило на полном предложении.','Deine Antwort: „'+pick+'“. Vergleiche sie mit „'+q.correct+'“ und prüfe die Regel am vollständigen Satz.');
+  if(q.mode==='context_write'&&norm(pick)===norm(q.correct)&&writtenExact(pick)!==writtenExact(q.correct))contrast+=' '+capitalizationExplanation(pick,q.correct);
+  else if(q.mode==='context_write'&&(spellingDistance(norm(pick),norm(q.correct))<=1||adjacentSwap(pick,q.correct)))contrast+=' '+writtenDifference(pick,q.correct);
  }
  return [base,contrast].filter(Boolean).join(' ');
 }
@@ -1181,13 +1183,60 @@ function speakWord(value){window.integraticumSpeakText(value)}
 function pick(id){answer=id;render()}function checkChoice(){if(!answer)return;const w=word(session.queue[session.index].id),options=choices(w),chosen=options.find(x=>x.id===answer);if(options.length!==4||!chosen)return;const ok=chosen.id===w.id;feedback={ok,partial:false,errorType:ok?'correct':'meaning',explanation:dynamicTranslationExplanation(w,chosen,data.lang)};render()}function norm(s){return String(s||'').normalize('NFC').trim().toLocaleLowerCase('de').replace(/\s+/g,' ')}
 function spellingDistance(a,b){let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let row=[i];for(let j=1;j<=b.length;j++)row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=row}return prev[b.length]}
 function optionalPhraseArticle(w){return qualityCore(w.de)==='frische luft'?'die':null;}
-function classifyTyped(input,w){let actual=norm(input),expected=norm(w.de);if(actual===expected||(optionalPhraseArticle(w)&&actual===optionalPhraseArticle(w)+' '+expected))return {ok:true,partial:false,errorType:'correct',explanation:uiText("Правильно! Написание проверено.","Richtig geschrieben!")};if(!actual)return {ok:false,partial:false,errorType:'empty',explanation:uiText("Ответ не введён. Посмотри правильное написание.","Keine Antwort eingegeben. Schau dir die richtige Schreibweise an.")};const optional=optionalPhraseArticle(w);if(optional&&/^(der|die|das)\s+/.test(actual)&&qualityCore(actual)===expected)return {ok:false,partial:true,errorType:'article_wrong',explanation:uiText('Неверный артикль в именительном падеже.','Falscher Artikel im Nominativ.')};let noun=w.part==='noun'&&/^(der|die|das)\s+/i.test(expected);let strip=x=>x.replace(/^(der|die|das)\s+/,'');let core=strip(expected),given=strip(actual);if(noun&&core===given){let article=/^(der|die|das)\s+/.exec(actual);return {ok:false,partial:true,errorType:article?'article_wrong':'article_missing',explanation:article?uiText("Слово написано правильно, но артикль неверный.","Das Wort ist richtig geschrieben, aber der Artikel ist falsch."):uiText("Слово написано правильно, но артикль пропущен.","Das Wort ist richtig geschrieben, aber der Artikel fehlt.")}}
+function classifyTypedBase(input,w){let actual=norm(input),expected=norm(w.de);if(actual===expected||(optionalPhraseArticle(w)&&actual===optionalPhraseArticle(w)+' '+expected))return {ok:true,partial:false,errorType:'correct',explanation:uiText("Правильно! Написание проверено.","Richtig geschrieben!")};if(!actual)return {ok:false,partial:false,errorType:'empty',explanation:uiText("Ответ не введён. Посмотри правильное написание.","Keine Antwort eingegeben. Schau dir die richtige Schreibweise an.")};const optional=optionalPhraseArticle(w);if(optional&&/^(der|die|das)\s+/.test(actual)&&qualityCore(actual)===expected)return {ok:false,partial:true,errorType:'article_wrong',explanation:uiText('Неверный артикль в именительном падеже.','Falscher Artikel im Nominativ.')};let noun=w.part==='noun'&&/^(der|die|das)\s+/i.test(expected);let strip=x=>x.replace(/^(der|die|das)\s+/,'');let core=strip(expected),given=strip(actual);if(noun&&core===given){let article=/^(der|die|das)\s+/.exec(actual);return {ok:false,partial:true,errorType:article?'article_wrong':'article_missing',explanation:article?uiText("Слово написано правильно, но артикль неверный.","Das Wort ist richtig geschrieben, aber der Artikel ist falsch."):uiText("Слово написано правильно, но артикль пропущен.","Das Wort ist richtig geschrieben, aber der Artikel fehlt.")}}
 let distance=spellingDistance(actual,expected);if(distance<=Math.max(1,Math.floor(expected.length*.2))||(noun&&spellingDistance(given,core)<=Math.max(1,Math.floor(core.length*.2))))return {ok:false,partial:true,errorType:'spelling',explanation:uiText("Похоже на орфографическую ошибку. Сравни написание с образцом.","Vermutlich ein Rechtschreibfehler. Vergleiche deine Antwort mit der richtigen Schreibweise.")};return {ok:false,partial:false,errorType:'meaning',explanation:uiText("Ответ не совпадает с ожидаемым словом. Проверь значение и написание.","Die Antwort stimmt nicht mit dem gesuchten Wort überein. Prüfe Bedeutung und Schreibweise.")}}
+function writtenExact(s){return String(s||'').normalize('NFC').trim().replace(/\s+/g,' ');}
+function writtenDifference(input,expected){
+ const a=Array.from(writtenExact(input)),b=Array.from(writtenExact(expected));
+ let start=0,end=0;
+ while(start<a.length&&start<b.length&&a[start]===b[start])start++;
+ while(end<a.length-start&&end<b.length-start&&a[a.length-1-end]===b[b.length-1-end])end++;
+ const from=a.slice(start,a.length-end).join(''),to=b.slice(start,b.length-end).join('');
+ if(!from&&!to)return '';
+ if(!from)return uiText('Не хватает «'+to+'» в позиции '+(start+1)+'.','An Position '+(start+1)+' fehlt „'+to+'“.');
+ if(!to)return uiText('Лишний фрагмент «'+from+'» в позиции '+(start+1)+'.','An Position '+(start+1)+' steht zusätzlich „'+from+'“.');
+ return uiText('В позиции '+(start+1)+' сравни «'+from+'» → «'+to+'».','Vergleiche ab Position '+(start+1)+' „'+from+'“ → „'+to+'“.');
+}
+function adjacentSwap(input,expected){
+ const a=Array.from(norm(input)),b=Array.from(norm(expected));
+ const diff=a.map((x,i)=>x!==b[i]?i:-1).filter(i=>i>=0);
+ return a.length===b.length&&diff.length===2&&diff[1]===diff[0]+1&&a[diff[0]]===b[diff[1]]&&a[diff[1]]===b[diff[0]];
+}
+function capitalizationExplanation(input,expected){
+ return uiText('Буквы совпадают, но проверь заглавные и строчные буквы. Правильно: «'+expected+'». ','Die Buchstaben stimmen überein, aber achte auf Groß- und Kleinschreibung. Richtig: „'+expected+'“. ')+writtenDifference(input,expected);
+}
+function classifyTyped(input,w){
+ const result=classifyTypedBase(input,w),actual=writtenExact(input),expected=writtenExact(w.de),optional=optionalPhraseArticle(w);
+ const target=optional&&norm(actual)===norm(optional+' '+expected)?optional+' '+expected:expected;
+ if(result.ok&&actual!==target&&norm(actual)===norm(target))return {ok:false,partial:true,errorType:'spelling',explanation:capitalizationExplanation(actual,target)};
+ if(result.ok||!actual)return result;
+ if(result.errorType==='article_wrong'||result.errorType==='article_missing'){
+  const required=/^(der|die|das)\s+/i.exec(expected)?.[1]||optional;
+  const given=/^(der|die|das)\s+/i.exec(actual)?.[1];
+  if(required){
+   const note=result.errorType==='article_missing'?uiText('Добавь артикль «'+required+'».','Ergänze den Artikel „'+required+'“.'):uiText('Вместо «'+given+'» нужен «'+required+'».','Statt „'+given+'“ brauchst du „'+required+'“.');
+   const bare=actual.replace(/^(der|die|das)\s+/i,''),right=expected.replace(/^(der|die|das)\s+/i,'');
+   const cap=bare!==right&&norm(bare)===norm(right)?' '+capitalizationExplanation(bare,right):'';
+   return {...result,explanation:note+' '+uiText('Запоминай целиком: «'+(optional?optional+' '+expected:expected)+'».','Lerne die Verbindung als Ganzes: „'+(optional?optional+' '+expected:expected)+'“.')+cap};
+  }
+ }
+ if(result.errorType==='spelling'||adjacentSwap(actual,target))return {...result,partial:true,errorType:'spelling',explanation:uiText('Ответ близок по написанию, но не совпадает с образцом. ','Deine Schreibweise ist ähnlich, stimmt aber nicht mit der Vorlage überein. ')+writtenDifference(actual,target)};
+ return {...result,explanation:uiText('Твой ответ: «'+actual+'». Ожидается «'+expected+'». Проверь значение слова и его написание.','Deine Antwort: „'+actual+'“. Erwartet wird „'+expected+'“. Prüfe Bedeutung und Schreibweise.')};
+}
 function classifyVocabularyAnswer(input,w,pool,lang){
  const result=classifyTyped(input,w);if(result.ok||!norm(input)||!reviewedLexeme(w))return result;
  const gloss=norm(exerciseGloss(w,lang));if(!gloss)return result;
- const alternate=lexicalSame(pool,String(input).trim()).find(x=>reviewedLexeme(x)&&x.id!==w.id&&x.part===w.part&&norm(exerciseGloss(x,lang))===gloss&&classifyTyped(input,x).ok);
- return alternate?{ok:true,partial:false,errorType:'correct',explanation:uiText('Допустимый вариант перевода. Сравни также со словом из карточки.','Gültige Übersetzung. Vergleiche auch das Wort auf der Lernkarte.')}:result;
+ const matches=lexicalSame(pool,writtenExact(input)).filter(x=>reviewedLexeme(x)&&x.id!==w.id);
+ const alternatives=matches.filter(x=>x.part===w.part&&norm(exerciseGloss(x,lang))===gloss);
+ const alternate=alternatives.find(x=>classifyTyped(input,x).ok);
+ if(alternate)return {ok:true,partial:false,errorType:'correct',explanation:uiText('«'+alternate.de+'» — допустимый вариант перевода. Слово из карточки: «'+w.de+'».','„'+alternate.de+'“ ist eine gültige Übersetzung. Das Wort auf der Lernkarte lautet „'+w.de+'“.')};
+ const caseAlternative=alternatives.find(x=>writtenExact(input)!==writtenExact(x.de)&&norm(input)===norm(x.de));
+ if(caseAlternative)return classifyTyped(input,caseAlternative);
+ if(['article_wrong','article_missing'].includes(result.errorType)||norm(input)===norm(w.de))return result;
+ const known=matches.filter(x=>classifyTyped(input,x).ok&&exerciseGloss(x,lang));
+ const meanings=[...new Set(known.map(x=>exerciseGloss(x,lang)))].slice(0,3);
+ if(meanings.length)return {ok:false,partial:false,errorType:'meaning',explanation:uiText('«'+writtenExact(input)+'» — существующее слово. В проверенном словаре: «'+meanings.join('; ')+'». В этом задании нужно «'+w.de+'» — «'+exerciseGloss(w,lang)+'».','„'+writtenExact(input)+'“ ist ein existierendes Wort. Im geprüften Wörterbuch: „'+meanings.join('; ')+'“. Hier gesucht: „'+w.de+'“ – „'+exerciseGloss(w,lang)+'“.')};
+ return result;
 }
 function checkTyped(){let w=word(session.queue[session.index].id);feedback=classifyVocabularyAnswer(answer,w,reviewedLearningPool(),data.lang);render()}
 function finishRecall(ok){feedback={ok,partial:false};nextQuestion()}

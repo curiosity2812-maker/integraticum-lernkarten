@@ -220,7 +220,7 @@ console.log('LEARNING_QUALITY '+JSON.stringify(run(lists,sets,bank)));
 // Regression: real legacy rows, noun/verb ambiguity and feedback styling.
 const legacyManifest=JSON.parse(read('data/legacy_compact/manifest.json'));
 const legacyRows=legacyManifest.files.flatMap(p=>JSON.parse(read('data/legacy_compact/'+p)).map(row=>Object.fromEntries(row.map((value,i)=>[legacyManifest.keys[i],value]))));
-const legacyApi=new Function("const uiText=(ru,de)=>ru;const qualityCore=s=>norm(s).replace(/^(der|die|das)\\s+/,'');"+s.slice(s.indexOf('function reviewedLexeme('),s.indexOf('function nounLearningForms('))+'\n'+s.slice(s.indexOf('function learningInstruction('),s.indexOf('// Pronunciation inside training'))+'\n'+s.slice(s.indexOf('function norm(s)'),s.indexOf('function checkTyped()'))+'\nreturn {legacyVerbGlosses,legacyCardPresentation,hasLearningCard,learningInstruction,classifyVocabularyAnswer};')();
+const legacyApi=new Function("const uiText=(ru,de)=>ru;const qualityCore=s=>norm(s).replace(/^(der|die|das)\\s+/,'');"+s.slice(s.indexOf('function reviewedLexeme('),s.indexOf('function nounLearningForms('))+'\n'+s.slice(s.indexOf('function lexicalTranslation('),s.indexOf('const qualityPools='))+'\n'+s.slice(s.indexOf('function learningInstruction('),s.indexOf('// Pronunciation inside training'))+'\n'+s.slice(s.indexOf('function norm(s)'),s.indexOf('function checkTyped()'))+'\nreturn {legacyNounCorrections,legacyVerbGlosses,legacyCardPresentation,hasLearningCard,learningInstruction,classifyVocabularyAnswer};')();
 const verbGlosses=legacyApi.legacyVerbGlosses(legacyRows);
 const legacyCards=legacyRows.map(row=>({id:'dict_'+row.id,...legacyApi.legacyCardPresentation(row,verbGlosses),official:true,dictionary_unverified:!row.translation_verified}));
 let legacyChecks=0,removedArticles=0,blocked=0;
@@ -252,3 +252,25 @@ legacyAssert(legacyApi.learningInstruction('typing',{part:'verb'}).includes('н�
 legacyAssert(legacyApi.learningInstruction('recall',zukuenftig).includes('наречном'),'adverbial hint');
 legacyAssert(s.includes('.learning-session-card .learning-feedback')&&s.includes('background:#F0E8DA'),'neutral feedback styling');
 console.log('LEGACY_LINGUISTICS '+JSON.stringify({rows:legacyRows.length,removedArticles,blocked,checks:legacyChecks}));
+
+
+// Stable IDs, corrected senses, examples and learning decisions.
+let nounRestored=0,nounHeld=0,nounSeen=0;
+for(let i=0;i<legacyRows.length;i++){
+ const raw=legacyRows[i],card=legacyCards[i],correction=legacyApi.legacyNounCorrections[raw.id];
+ if(!correction)continue;
+ nounSeen++;
+ legacyAssert(card.languageCorrection==='legacy_noun_sense','noun correction not applied '+raw.id);
+ legacyAssert(card.de==='das '+raw.word&&card.part==='noun'&&card.ru===correction.ru,'noun form or sense '+raw.id);
+ legacyAssert(card.example===(correction.example?.[0]||'')&&card.example_ru===(correction.example?.[1]||''),'unrelated source example retained '+raw.id);
+ if(correction.hold){nounHeld++;legacyAssert(card.learningBlocked&&!legacyApi.hasLearningCard(card),'held register admitted '+raw.id);continue;}
+ nounRestored++;
+ legacyAssert(legacyApi.hasLearningCard(card),'corrected noun not eligible '+raw.id);
+ legacyAssert(legacyAnswer(card.de,card).ok,'correct noun rejected '+raw.id);
+ const bare=legacyAnswer(raw.word.toLocaleLowerCase('de'),card);
+ legacyAssert(!bare.ok&&bare.partial&&bare.errorType==='article_missing'&&bare.explanation.includes(card.de),'noun/verb feedback '+raw.id);
+ legacyAssert(legacyApi.learningInstruction('typing',card).includes('существительное'),'missing noun cue '+raw.id);
+ if(correction.kind==='process')legacyAssert(legacyApi.learningInstruction('typing',card).includes('инфинитива'),'missing nominalization cue '+raw.id);
+}
+legacyAssert(nounSeen===342&&nounRestored===331&&nounHeld===11,'unexpected noun review coverage');
+console.log('LEGACY_NOUN_REVIEW '+JSON.stringify({seen:nounSeen,restored:nounRestored,held:nounHeld,checks:legacyChecks}));

@@ -1,0 +1,53 @@
+name: Update 19 browser smoke
+on:
+  push:
+    branches: [fix/learning-card-linguistics-v19]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/learning-quality.mjs
+      - run: npm install --no-save playwright@1.51.1 && npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/integraticum-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser = await chromium.launch({headless:true});
+          try {
+            for (const viewport of [{width:1280,height:900},{width:390,height:844},{width:820,height:1180}]) {
+              const context=await browser.newContext({viewport});
+              // Test only the checked-out build; never read/write production Firebase.
+              await context.route('**/*', route=>route.request().url().startsWith('http://127.0.0.1:8765/')?route.continue():route.abort());
+              const page=await context.newPage(), errors=[];
+              page.on('pageerror', error=>errors.push(error.message));
+              await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(()=>typeof go==='function' && document.querySelector('#view')?.dataset.view);
+              for(const view of ['home','library','thematic','sets','home']){
+                await page.evaluate(v=>go(v),view);
+                assert.equal(await page.locator('#view').getAttribute('data-view'),view);
+                assert.ok(await page.locator('#view').innerText());
+              }
+              const results=await page.evaluate(()=>{
+                const card=document.createElement('div');
+                card.className='learning-session-card';
+                const box=document.createElement('div');
+                box.className='learning-feedback';card.append(box);document.body.append(card);
+                const background=getComputedStyle(box).backgroundColor;card.remove();
+                return {background,typingAudio:canHearLearningWord('typing'),dictationAudio:canHearLearningWord('dictation'),wrong:learningChoiceState('b','a','b',true),right:learningChoiceState('a','a','b',true)};
+              });
+              assert.deepEqual(results,{background:'rgb(240, 232, 218)',typingAudio:false,dictationAudio:true,wrong:'wrong',right:'right'});
+              assert.deepEqual(errors,[]);
+              console.log('Browser smoke PASS',viewport);
+              await context.close();
+            }
+          } finally {await browser.close();}
+          JS

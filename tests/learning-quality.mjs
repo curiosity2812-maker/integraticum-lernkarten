@@ -209,6 +209,30 @@ for(const [x,y] of [['dict_ed6a73d23a2869705d34','a2-schloss-lock-reviewed'],['d
  assert(!qualityGroups(byId.get(x)).some(g=>qualityGroups(byId.get(y)).includes(g)),'A2 homonym groups overlap '+x);
 }
 console.log('A2_CONTRAST_AUDIT '+JSON.stringify(a2Audit));
+const b1Audit={cards:0,classified:0,pass1:0,translationFour:0,fallback:0,seededQuestions:0,genderLeaks:0};
+for(const [name,ids] of Object.entries(b1ContrastSpecs)){
+ assert(ids.length>=4&&new Set(ids).size===ids.length,'invalid B1 group '+name);
+ assert(ids.every(id=>byId.get(id)?.level==='B1'),'unverified B1 group '+name);
+ assert(new Set(ids.map(id=>byId.get(id).part)).size===1,'mixed parts in B1 group '+name);
+}
+for(const w of pool){
+ const groups=qualityGroups(w);
+ if(w.level!=='B1'){assert(!groups.some(g=>String(g).startsWith('b1:')),'B1 group leaked to lower level '+w.id);continue;}
+ b1Audit.cards++;if(groups.length)b1Audit.classified++;
+ const out=cached.get(w.id);if(out.length===3)b1Audit.translationFour++;else b1Audit.fallback++;
+ assert(out.every(x=>withinLearningLevel(w,x)&&groups.some(g=>qualityGroups(x).includes(g))&&!qualityConflict(w,x,'ru')),'B1 translation without evidence '+w.id);
+ if(!b1ContrastGroups(w).length)continue;
+ b1Audit.pass1++;
+ for(const value of [.13,.51,.89]){
+  const q=lexicalQuestion('reverse_choice',w,pool,'ru',()=>value);if(!q)continue;
+  b1Audit.seededQuestions++;
+  const article=qualityArticle(w),leak=article&&!q.optionDetails.some(x=>x.id!==w.id&&qualityArticle(x)===article);
+  if(leak)b1Audit.genderLeaks++;
+  assert(!leak&&q.optionDetails.every(x=>withinLearningLevel(w,byId.get(x.id))),'B1 reverse gender or level '+w.id);
+ }
+ if(qualityHasMultipleSenses(w,pool,'ru'))assert(!lexicalQuestion('listening',w,pool,'ru',seed)&&!lexicalQuestion('matching',w,pool,'ru',seed),'B1 ambiguous isolated prompt '+w.id);
+}
+console.log('B1_CONTRAST_PASS1 '+JSON.stringify(b1Audit));
 for(const set of reviewedThematicSets){
  const stat=coverage[set.level];if(!stat)continue;
  stat.sets++;for(const id of set.wordIds)if(byId.has(id)){stat.setCards++;assert(cached.has(id),'missing coverage '+id);}

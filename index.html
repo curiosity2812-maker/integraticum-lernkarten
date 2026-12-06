@@ -876,12 +876,322 @@ const a2ContrastIndex=new Map();
 for(const [group,members] of Object.entries(a2ContrastSpecs))for(const member of members.split('|')){const keys=a2ContrastIndex.get(member)||[];keys.push('a2:'+group);a2ContrastIndex.set(member,keys);}
 function a2ContrastGroups(w){return [...(a2ContrastIndex.get(qualityCore(w.de))||[]),...(a2ContrastIndex.get('@'+w.id)||[])];}
 const a2SenseGroupOverrides=Object.freeze({"dict_1222775efb369844871e":["cooking-documents"],"dict_1222775efb369844871e-medical":["health-medicine"],"dict_ed6a73d23a2869705d34":["building-landmarks"],"a2-schloss-lock-reviewed":["security-items"],"dict_c4fb7d294eb1dcd206af":["school-materials"],"dict_c4fb7d294eb1dcd206af-leaf":["plant-types"],"dict_6ee39f61981a72bc6c0d":["cosmetics"],"a2-creme-food-reviewed":["food-sweets"],"dict_506024344073c1f12e19":["lighting"],"a2-dunkel-colour-reviewed":["color-shades"],"b1-hell-color":["color-shades"],"dict_72523ca98e9eb9366f2e":["education-actions"],"dict_72523ca98e9eb9366f2e-compose":[],"dict_ba2aa69649374fca8e4f":["advice-actions"],"a2-raten-guess-reviewed":["thinking-verbs"],"dict_8471c265339e0e29c0dc":["care-actions"],"a2-aufpassen-attention-reviewed":["attention-actions"],"dict_6b1af126f61ba98e4307":["humor"],"a2-komisch-strange-reviewed":["unusualness"],"dict_e5737d2af31657c7bc30":["certainty-adj"],"dict_e5737d2af31657c7bc30-intensifier":["emphasis-adverbs"],"dict_37e3c530f81885f4b520-free":["price"],"dict_37e3c530f81885f4b520-off":[],"a2-laufen-film-reviewed":[],"a2-laufen-run-reviewed":["trip-actions"],"dict_59b8823a12af6f150c23":["travel-destination"],"b1-ziel-goal":["plans-goals"],"dict_92f04bb26938b6d3f3b3":["food-portions","parts-sequence"],"b1-stueck-play":["music-media"],"b1-geschichte-history":[],"b1-gesicht-expression":[],"b1-schalter-switch":["device-electronics"],"dict_f19ef7735a009ae28665":[],"b1-sauer-angry":[],"dict_f7631b489f7b5607df6a":["taste"],"b1-scharf-blade":[],"b1-traeumen-sleep":["sleep-verbs"],"dict_a7344c19454b3938c250":["object-search"],"b1-verlieren-game":["success-actions"],"b1-karte-admission":[],"dict_8ec4c275fbd83beb27f3":["clothing-fit"],"a2-passen-suitable-reviewed":[],"dict_2ac31b7311892b60dacb":["safety"],"dict_2ac31b7311892b60dacb-surely":["certainty-adverbs"],"dict_f6dfa6391c24a6032116":["shape-adj"],"dict_72e34c760fa2db2ae2c8":["quantity-adverbs"],"b1-gegen-remedy":[],"b1-in-situation":[],"a2-auf-event-reviewed":[]});
+// B1 pass 1: sense-specific ID groups; lower levels and CEFR stay unchanged.
+const b1ContrastSpecs=Object.freeze({
+  "body-parts": [
+    "b1-finger-finger",
+    "b1-haut-skin",
+    "b1-herz-organ",
+    "b1-knochen-bone",
+    "b1-lippe-lip",
+    "b1-muskel-muscle",
+    "b1-nase-nose",
+    "b1-schulter-shoulder",
+    "b1-brust-chest"
+  ],
+  "medical-preparations": [
+    "b1-pille-tablet",
+    "b1-salbe-ointment",
+    "b1-schmerzmittel-analgesic",
+    "b1-tropfen-medicine",
+    "b1-vitamin-nutrient",
+    "b1-pflaster-bandage",
+    "b1-spritze-injection"
+  ],
+  "medical-conditions": [
+    "b1-erkaeltung-cold",
+    "b1-infektion-illness",
+    "b1-schnupfen-cold",
+    "b1-verletzung-injury",
+    "b1-wunde-injury",
+    "b1-schwangerschaft-pregnancy"
+  ],
+  "medical-care": [
+    "b1-operation-surgery",
+    "b1-untersuchung-medical",
+    "b1-therapie-treatment",
+    "b1-besserung-recovery",
+    "b1-notaufnahme-emergency"
+  ],
+  "road-infrastructure": [
+    "b1-einbahnstrasse-one-way",
+    "b1-einfahrt-driveway",
+    "b1-fahrbahn-roadway",
+    "b1-fussgaengerzone-pedestrian-zone",
+    "b1-kurve-road",
+    "b1-spur-lane",
+    "b1-tankstelle-gas"
+  ],
+  "road-maneuvers-verb": [
+    "b1-abbiegen-turn",
+    "b1-bremsen-brake",
+    "b1-hupen-honk",
+    "b1-losfahren-set-off",
+    "b1-tanken-fuel",
+    "b1-anschnallen-fasten-seatbelt"
+  ],
+  "transport-vehicles": [
+    "b1-faehre-ferry",
+    "b1-motorrad-motorbike",
+    "b1-kraftfahrzeug-vehicle",
+    "b1-rad-wheel",
+    "b1-speisewagen-dining-car"
+  ],
+  "road-traffic-noun": [
+    "b1-geschwindigkeitsbeschraenkung-limit",
+    "b1-stau-traffic-jam",
+    "b1-strafzettel-ticket",
+    "b1-kennzeichen-registration"
+  ],
+  "journey-stages": [
+    "b1-landung-flight",
+    "b1-start-takeoff",
+    "b1-rueckfahrt-return-trip",
+    "b1-rundfahrt-tour",
+    "b1-rueckkehr-return",
+    "b1-halt-stop-noun"
+  ],
+  "financial-charges": [
+    "b1-gebuehr-fee",
+    "b1-mehrwertsteuer-vat",
+    "b1-trinkgeld-tip",
+    "b1-zuschlag-surcharge",
+    "b1-zinsen-interest",
+    "b1-schulden-debt"
+  ],
+  "monetary-units": [
+    "b1-bargeld-cash",
+    "b1-wechselgeld-change",
+    "b1-muenze-coin",
+    "b1-schein-banknote",
+    "b1-betrag-amount-of-money"
+  ],
+  "landscape": [
+    "b1-gebirge-mountains",
+    "b1-huegel-hill",
+    "b1-tal-valley",
+    "b1-ufer-shore",
+    "b1-kueste-coast",
+    "b1-ozean-ocean",
+    "b1-wiese-meadow"
+  ],
+  "weather-phenomena": [
+    "b1-donner-thunder",
+    "b1-nebel-fog",
+    "b1-sturm-weather",
+    "b1-hitze-heat",
+    "b1-temperatur-heat",
+    "b1-waerme-heat"
+  ],
+  "employment-status": [
+    "b1-arbeitslosigkeit-unemployment",
+    "b1-beschaeftigung-employment",
+    "b1-entlassung-dismissal",
+    "b1-lehrstelle-apprenticeship-position",
+    "b1-teilzeit-parttime",
+    "b1-karriere-career"
+  ],
+  "employment-people": [
+    "b1-aushilfe-temporary-worker",
+    "b1-lehrling-apprentice",
+    "b1-praktikant-intern",
+    "b1-leiter-manager",
+    "b1-fachmann-specialist",
+    "b1-geschaeftspartner-business"
+  ],
+  "work-qualifications": [
+    "b1-abschluss-qualification",
+    "b1-diplom-certificate",
+    "b1-qualifikation-credential",
+    "b1-fortbildung-training",
+    "b1-lehre-apprenticeship",
+    "b1-lebenslauf-cv"
+  ],
+  "building-parts": [
+    "b1-dach-roof",
+    "b1-flur-hallway",
+    "b1-etage-floor",
+    "b1-mauer-wall",
+    "b1-terrasse-patio",
+    "b1-hof-courtyard",
+    "b1-treppenhaus-building"
+  ],
+  "home-furnishings": [
+    "b1-doppelbett-double-bed",
+    "b1-kissen-pillow",
+    "b1-sessel-armchair",
+    "b1-spiegel-mirror",
+    "b1-teppich-rug",
+    "b1-garderobe-cloakroom"
+  ],
+  "household-tools": [
+    "b1-hammer-tool",
+    "b1-leiter-ladder",
+    "b1-zange-pliers",
+    "b1-nadel-needle",
+    "b1-buerste-bristle-brush"
+  ],
+  "containers": [
+    "b1-kiste-crate",
+    "b1-sack-container",
+    "b1-vase-container",
+    "b1-topf-plant",
+    "b1-schuessel-bowl",
+    "b1-kaennchen-portion"
+  ],
+  "cleaning": [
+    "b1-abwaschen-wash-dishes",
+    "b1-staubsaugen-clean",
+    "b1-reinigen-clean",
+    "b1-spuelen-dishes",
+    "b1-entsorgen-dispose"
+  ],
+  "surface-condition": [
+    "b1-glatt-slippery",
+    "b1-schief-crooked",
+    "b1-spitz-pointed",
+    "b1-schmal-narrow",
+    "b1-eckig-angular"
+  ],
+  "meal-courses": [
+    "b1-dessert-dessert-course",
+    "b1-vorspeise-starter",
+    "b1-menue-meal",
+    "b1-buffet-buffet-meal",
+    "b1-mahlzeit-meal",
+    "b1-imbiss-snack"
+  ],
+  "ingredients": [
+    "b1-mehl-flour",
+    "b1-essig-vinegar",
+    "b1-pfeffer-spice",
+    "b1-honig-honey",
+    "b1-margarine-spread",
+    "b1-zwiebel-onion"
+  ],
+  "food-condition-adj": [
+    "b1-roh-uncooked",
+    "b1-gar-cooked",
+    "b1-reif-ripe",
+    "b1-haltbar-shelf-life",
+    "b1-salzig-salty",
+    "b1-mager-lean",
+    "b1-frei-alcohol-free"
+  ],
+  "computer-hardware": [
+    "b1-festplatte-storage",
+    "b1-monitor-screen",
+    "b1-tastatur-keyboard",
+    "b1-lautsprecher-speaker",
+    "b1-laufwerk-drive",
+    "b1-stecker-plug",
+    "b1-fernbedienung-remote"
+  ],
+  "computer-actions": [
+    "b1-hochladen-upload",
+    "b1-herunterfahren-shutdown",
+    "b1-installieren-software",
+    "b1-klicken-click",
+    "b1-tippen-type"
+  ],
+  "media-texts": [
+    "b1-magazin-periodical",
+    "b1-meldung-news",
+    "b1-reportage-report",
+    "b1-ueberschrift-heading",
+    "b1-erzaehlung-narrative",
+    "b1-roman-novel",
+    "b1-gedicht-poem",
+    "b1-maerchen-fairy-tale"
+  ],
+  "stage-performance": [
+    "b1-orchester-ensemble",
+    "b1-floete-instrument",
+    "b1-publikum-audience",
+    "b1-saal-hall",
+    "b1-ballett-ballet-dance",
+    "b1-tanz-dance"
+  ],
+  "language-terms": [
+    "b1-aussprache-pronunciation",
+    "b1-dialekt-dialect",
+    "b1-fremdsprache-foreign",
+    "b1-muttersprache-native",
+    "b1-zweitsprache-second",
+    "b1-alphabet-alphabet"
+  ],
+  "education-events": [
+    "b1-intensivkurs-course",
+    "b1-semester-study",
+    "b1-seminar-course",
+    "b1-nachhilfe-tutoring",
+    "b1-klassenarbeit-test",
+    "b1-referat-talk"
+  ],
+  "learning-materials": [
+    "b1-kapitel-chapter",
+    "b1-lexikon-reference",
+    "b1-mappe-folder",
+    "b1-ordner-binder",
+    "b1-tabelle-data",
+    "b1-grafik-chart"
+  ],
+  "research-process": [
+    "b1-forschung-research",
+    "b1-studie-research",
+    "b1-statistik-data",
+    "b1-methode-method",
+    "b1-theorie-concept",
+    "b1-recherche-research"
+  ],
+  "legal-documents": [
+    "b1-antrag-formal-application",
+    "b1-bestaetigung-written-confirmation",
+    "b1-urkunde-document",
+    "b1-visum-travel",
+    "b1-vorschrift-regulation",
+    "b1-verbot-ban"
+  ],
+  "legal-people": [
+    "b1-anwalt-lawyer",
+    "b1-richter-judge",
+    "b1-zeuge-witness",
+    "b1-taeter-offender",
+    "b1-dieb-thief",
+    "b1-opfer-victim"
+  ],
+  "legal-concepts": [
+    "b1-verdacht-suspicion",
+    "b1-beweis-evidence-proof",
+    "b1-strafe-fine",
+    "b1-tat-deed",
+    "b1-anzeige-criminal-report",
+    "b1-einbruch-burglary"
+  ],
+  "legal-actions": [
+    "b1-verhaften-arrest",
+    "b1-verurteilen-sentence",
+    "b1-bestrafen-punish",
+    "b1-stehlen-theft",
+    "b1-einbrechen-burglary",
+    "b1-fliehen-escape"
+  ],
+  "emotional-states-adj": [
+    "b1-aengstlich-fearful",
+    "b1-begeistert-enthusiastic",
+    "b1-beleidigt-offended",
+    "b1-erschoepft-exhausted"
+  ]
+});
+const b1ContrastIndex=new Map();
+for(const [group,ids] of Object.entries(b1ContrastSpecs))for(const id of ids){const keys=b1ContrastIndex.get(id)||[];keys.push('b1:'+group);b1ContrastIndex.set(id,keys);}
+function b1ContrastGroups(w){return w.level==='B1'?(b1ContrastIndex.get(w.id)||[]):[];}
 function qualityGroups(w){
  if(Object.hasOwn(a2SenseGroupOverrides,w.id))return a2SenseGroupOverrides[w.id].map(g=>'a2:'+g);
  if(Object.hasOwn(a1SenseGroupOverrides,w.id))return a1SenseGroupOverrides[w.id].map(g=>'a1:'+g);
  const d=qualityCore(w.de);
  const curated=a1LegacySenseExclusions.has(w.id)?[]:pedagogicalContrastClasses.filter(([,r])=>r.test(d)).map(([name])=>name);
- curated.push(...a1ContrastGroups(w),...a2ContrastGroups(w));
+ curated.push(...a1ContrastGroups(w),...a2ContrastGroups(w),...b1ContrastGroups(w));
  if(w.id==='bank-seat')curated.push('seating');
  if(w.id==='bank-finance')curated.push('payments');
  return [

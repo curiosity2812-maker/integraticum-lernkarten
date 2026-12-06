@@ -303,8 +303,8 @@ const cefrCounts=await p.evaluate(()=>{
  A1:visible.filter(w=>w.level_verified&&w.level==='A1').length,A2:visible.filter(w=>w.level_verified&&w.level==='A2').length,
  B1:visible.filter(w=>w.level_verified&&w.level==='B1').length,unknown:visible.filter(w=>!w.level_verified).length};
 });
-assert.deepEqual(cefrCounts,{total:3659,unique:3659,aliases:1006,A1:86,A2:155,B1:2080,unknown:332});
-for(const [level,id] of [['A1','b1-besetzen-phone-line-busy'],['A2','b1-arbeitserlaubnis-work-permit'],['B1','b1-abbiegen-turn'],['unknown','b1-bescheid-official-notice']]){
+assert.deepEqual(cefrCounts,{total:3659,unique:3659,aliases:1006,A1:86,A2:156,B1:2080,unknown:331});
+for(const [level,id] of [['A1','b1-besetzen-phone-line-busy'],['A2','b1-arbeitserlaubnis-work-permit'],['A2','b1-zahlung-payment'],['B1','b1-abbiegen-turn'],['unknown','b1-bescheid-official-notice']]){
  await p.evaluate(()=>{go('library');filter={...filter,q:'',level:'all',part:'all',topic:'all',ch:false};render();});
  await p.locator('#filterLevel').selectOption(level);
  const result=await p.evaluate(({level,id})=>{
@@ -326,7 +326,7 @@ console.log(name+': CEFR counts, level filters, training filter parity, badges a
 const counts=await p.evaluate(()=>{const all=dictionaryCards();return {total:all.length,a1:all.filter(w=>w.a1Reviewed).length,a2:all.filter(w=>w.a2Reviewed).length,unknown:all.filter(w=>!w.level_verified).length};});
 assert.equal(counts.a1,832);assert.equal(counts.a2,630);assert.ok(counts.total>1462&&counts.unknown>0);
 await p.locator('#filterLevel').selectOption('A2');
-assert.equal(await p.evaluate(()=>dictionaryResults().length),785);
+assert.equal(await p.evaluate(()=>dictionaryResults().length),786);
 assert.equal(await p.evaluate(()=>dictionaryResults().every(w=>w.topic&&w.topic!=='Без темы'&&w.topics.includes(w.topic))),true);
 for(const [topic,translation] of [['Еда и напитки','рецепт блюда'],['Здоровье и тело','рецепт врача']]){
   await p.locator('#filterTopic').selectOption(topic);

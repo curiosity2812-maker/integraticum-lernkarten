@@ -239,8 +239,9 @@ for(const key of b1AmbiguousPairs){
  for(const a of left)for(const b of right)if(a.level==='B1'||b.level==='B1')assert(qualityConflict(a,b,'ru')&&qualityConflict(b,a,'ru'),'B1 ambiguous alternative '+key);
 }
 const b1InventoryIds=new Set(Object.values(b1ContrastSpecs).flat());
-assert(b1InventoryIds.size===1661,'B1 inventory count mismatch');
+assert(b1InventoryIds.size===1650,'B1 inventory count mismatch');
 let b1Effective=0;for(const id of b1InventoryIds){const w=byId.get(id);if(qualityGroups(w).some(g=>String(g).startsWith('b1:')))b1Effective++;}
+for(const [group,id] of [["family-people","b1-nachwuchs-talent"],["family-people","b1-naechste-person"],["financial-transaction-verbs","b1-ueberweisen-medical"],["financial-transaction-verbs","b1-verdienen-deserve"],["food-drinks","b1-oel-heating"],["food-drinks","b1-essig-vinegar"],["measure-parts","b1-punkt-punctuation"],["verb-food-body","b1-ernaehren-support-family"],["verb-food-body","b1-einnehmen-medication"],["verb-health-illness","b1-leiden-circumstances"],["verb-exchange","b1-versichern-insure"],["verb-exchange","b1-kosten-effort"],["verb-achieving","b1-eignen-suitable"],["food-regional-ingredients","b1-marmelade-jam"]])assert(!(b1ContrastSpecs[group]||[]).includes(id),'B1 cross-sense regression '+group+' '+id);
 console.log('B1_CONTRAST_PASS4 '+JSON.stringify({...b1Audit,inventory:b1InventoryIds.size,effective:b1Effective,groups:Object.keys(b1ContrastSpecs).length,ambiguityPairs:b1AmbiguousPairs.size}));
 for(const set of reviewedThematicSets){
  const stat=coverage[set.level];if(!stat)continue;

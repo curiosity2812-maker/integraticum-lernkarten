@@ -399,12 +399,16 @@ for(const {mode,id} of newModes){
  await p.evaluate(({mode,id})=>startSession([id],mode),{mode,id});
  await p.locator('#view .card').first().waitFor();
  const state=await p.evaluate(()=>({q:session.queue[session.index].question,w:word(session.queue[session.index].id),before:data.history.length,learningId:session.learningId}));
+ const audioMode=['listening','dictation'].includes(mode);
+ assert.equal(await p.locator('#view button.speak').count(),audioMode?1:0,name+' audio button count '+mode);
+ assert.equal(await p.locator('#view button[onclick="playExerciseAudio()"]').count(),audioMode?1:0,name+' dedicated audio '+mode);
  for(const [width,height] of [[390,844],[768,1024],[1440,900]]){
   await p.setViewportSize({width,height});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),name+' overflow '+mode+' at '+width);
  }
  if(mode==='cards'||mode==='recall'){
   await p.getByRole('button',{name:'Показать ответ',exact:true}).click();
+  assert.equal(await p.locator('#view button.speak').count(),0,name+' no audio after reveal '+mode);
   await p.getByRole('button',{name:'Вспомнил',exact:true}).click();
  }else{
   if(['dictation','listening'].includes(mode))assert.ok(!(await p.locator('#view .card').first().innerText()).includes(state.w.de),name+' audio answer visible');
@@ -415,12 +419,29 @@ for(const {mode,id} of newModes){
   }else if(mode==='choice')await p.evaluate(id=>pick(id),id);
   else await p.locator('#view button.choice').nth(state.q.options.indexOf(state.q.correct)).click();
   await p.getByRole('button',{name:'Проверить',exact:true}).click();
+  assert.equal(await p.locator('#view button.speak').count(),audioMode?1:0,name+' audio after feedback '+mode);
+  if(await p.locator('#view button.choice').count()){
+   assert.equal(await p.locator('#view button.choice.right').count(),1,name+' one green correct choice '+mode);
+   assert.equal(await p.locator('#view button.choice.right').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(220, 235, 217)',name+' correct color '+mode);
+   assert.equal(await p.locator('#view button.choice.incorrect').first().evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(242, 239, 233)',name+' neutral distractor '+mode);
+  }
   await p.getByRole('button',{name:'Далее',exact:true}).click();
  }
  const result=await p.evaluate(({before,mode})=>({done:session.index===session.queue.length,events:data.history.slice(before).filter(h=>h.mode===mode)}),{before:state.before,mode});
  assert.ok(result.done&&result.events.length&&result.events.every(h=>h.ok),name+' grading '+mode);
  exerciseEvents.push(...result.events.map(h=>h.eventId));
 }
+// Exercise wrong-answer feedback without changing the completed-mode assertions.
+const wrongFixture=newModes.find(x=>x.mode==='article');
+await p.evaluate(id=>startSession([id],'article'),wrongFixture.id);
+const wrongIndex=await p.evaluate(()=>session.queue[session.index].question.options.findIndex(x=>x!==session.queue[session.index].question.correct));
+await p.locator('#view button.choice').nth(wrongIndex).click();
+assert.equal(await p.locator('#view button.choice.picked').count(),1,name+' selection before grading');
+await p.getByRole('button',{name:'Проверить',exact:true}).click();
+assert.equal(await p.locator('#view button.choice.wrong').count(),1,name+' selected wrong answer');
+assert.equal(await p.locator('#view button.choice.wrong').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(246, 217, 213)',name+' wrong answer color');
+assert.equal(await p.locator('#view button.choice.right').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(220, 235, 217)',name+' correct answer color');
+assert.equal(await p.locator('#view button.speak').count(),0,name+' no audio after wrong answer');
 await q.waitForFunction(ids=>ids.every(id=>data.history.some(h=>h.eventId===id)),exerciseEvents,{timeout:60000});
 await p.evaluate(()=>{endSession();go('library');});
 console.log(name+': exercise DOM, responsive layout and emulator answer sync passed for supported modes; actual speech playback requires device verification');

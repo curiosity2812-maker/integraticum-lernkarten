@@ -182,7 +182,12 @@ assert(savedContext.queue[0].exercise==='recall'&&!savedContext.queue[0].questio
 for(const mode of Object.keys(exerciseRegistry)){
  assert(learningInstruction(mode,{level:'A1'},{detail:'er / sie / es · Präsens'}).length>15,'missing instruction '+mode);
 }
-for(const mode of ['typing','recall','reverse_choice','context_write'])assert(!canHearLearningWord(mode,false,false),'answer exposed by audio '+mode);
+for(const mode of Object.keys(exerciseRegistry))for(const revealed of [false,true])for(const feedback of [false,true]){
+ assert(canHearLearningWord(mode,revealed,feedback)===['listening','dictation'].includes(mode),'audio visibility '+mode);
+}
+for(const [v,correct,selected,checked,expected] of [['a','a','b',true,'right'],['b','a','b',true,'wrong'],['c','a','b',true,'incorrect'],['a','a','b',false,''],['b','a','b',false,'picked'],['a','a','a',false,'picked'],['a','a','a',true,'right'],['b','a','a',true,'incorrect']]){
+ assert(learningChoiceState(v,correct,selected,checked)===expected,'answer button state '+expected);
+}
 for(const tense of ['Präsens','Perfekt','Präteritum'])assert(learningInstruction('verb_forms',{}, {detail:'er / sie / es · '+tense}).includes(tense),'missing tense '+tense);
 
 for(const row of bank){

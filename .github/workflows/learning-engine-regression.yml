@@ -38,12 +38,14 @@ jobs:
           set -o pipefail
           npx --no-install firebase emulators:exec --project demo-integraticum --config firebase.test.json --only firestore "node tests/firebase-load.mjs" | tee firebase-load.log
       - name: Install test browsers
+        id: browsers
         run: npx --no-install playwright install --with-deps chromium firefox webkit
       - name: Compare performance before and after optimization
         run: |
           set -o pipefail
           npx --no-install firebase emulators:exec --project demo-integraticum --config firebase.test.json --only auth,firestore "node tests/performance-comparison.mjs" | tee performance-comparison.log
       - name: Browser and cloud synchronization tests
+        if: ${{ !cancelled() && steps.browsers.outcome == 'success' }}
         run: npx --no-install firebase emulators:exec --project demo-integraticum --config firebase.test.json --only auth,firestore "node tests/browser.mjs"
       - name: Save emulator diagnostics
         if: always()

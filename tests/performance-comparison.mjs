@@ -6,7 +6,7 @@ import {resolve,sep} from 'node:path';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 
-const beforeRef='9fbc5032ea480c8f0893b5f47bf2914288e0fac2^';
+const beforeRef='65d16a2dac22e6e1781cfdc0756afb538f8b9de9'; // Published update 19: same corrected dictionary as update 20.
 const original=execFileSync('git',['show',beforeRef+':index.html'],{encoding:'utf8',maxBuffer:4*1024*1024});
 const optimized=readFileSync('index.html','utf8');
 const instruments=['getDoc','getDocFromServer','getDocs','getDocsFromServer','setDoc','updateDoc','addDoc','deleteDoc','runTransaction','onSnapshot'];
@@ -98,11 +98,9 @@ try{
  for(const k of ['total','visible','ids'])assert.equal(b[k],a[k],'Catalog '+k+' changed');
  assert.equal(a.ids,a.total,'Historical catalog IDs must be unique');
  assert.equal(b.ids,b.total,'Updated catalog IDs must be unique');
- assert.deepEqual(a.payment,{id:'b1-zahlung-payment',de:'die Zahlung',level:'',verified:false},'Unexpected historical CEFR classification');
- assert.deepEqual(b.payment,{id:'b1-zahlung-payment',de:'die Zahlung',level:'A2',verified:true},'Approved CEFR correction missing');
- assert.equal(a.identityHash,a.normalizedIdentityHash,'Historical normalization unexpectedly changed data');
- assert.equal(a.contentHash,a.normalizedContentHash,'Historical normalization unexpectedly changed content');
- assert.equal(b.normalizedIdentityHash,a.identityHash,'Unexpected catalog ID or reviewed metadata changes beyond die Zahlung');
- assert.equal(b.normalizedContentHash,a.contentHash,'Unexpected catalog content changes beyond die Zahlung');
+ assert.deepEqual(a.payment,{id:'b1-zahlung-payment',de:'die Zahlung',level:'A2',verified:true},'Unexpected update 19 CEFR classification');
+ assert.deepEqual(b.payment,a.payment,'CEFR classification changed');
+ assert.equal(b.identityHash,a.identityHash,'Catalog IDs or reviewed metadata changed');
+ assert.equal(b.contentHash,a.contentHash,'Catalog content changed');
  console.log('PERFORMANCE_COMPARISON '+JSON.stringify({baseline:beforeRef,before,after}));
 }finally{server.close();}

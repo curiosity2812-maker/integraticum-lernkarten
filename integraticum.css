@@ -166,8 +166,15 @@ form > button { margin-bottom: var(--space-2); }
 .progress > div { height: 100%; background: var(--action); }
 .choice { display: block; width: 100%; text-align: left; margin: 8px 0; background: var(--surface); color: var(--ink); border-color: var(--line); }
 .choice.picked { background: var(--lilac); border-color: #8c628c; }
-.choice.right { background: #dcebd9; border-color: #598262; }
-.choice.wrong { background: var(--rose); border-color: #a75a54; }
+.choice.right, .matching-row select.right { background: #dcebd9; border-color: #598262; color: #254a30; }
+.choice.wrong, .matching-row select.wrong { background: #f6d9d5; border-color: #a34e48; color: #802e2a; }
+.choice.incorrect { background: #f2efe9; border-color: #d4cec3; color: #625c54; }
+#view[data-view="session"] button.choice.right:disabled { background: #dcebd9; border-color: #598262; color: #254a30; opacity: 1; }
+#view[data-view="session"] button.choice.wrong:disabled { background: #f6d9d5; border-color: #a34e48; color: #802e2a; opacity: 1; }
+#view[data-view="session"] button.choice.incorrect:disabled { background: #f2efe9; border-color: #d4cec3; color: #625c54; opacity: 1; }
+#view[data-view="session"] .matching-row select.right:disabled,
+#view[data-view="session"] .matching-row select.wrong:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+#view[data-view="session"] button.recall-missed { background: #f6d9d5; border-color: #a34e48; color: #802e2a; }
 
 .v6-banner {
   display: grid;
@@ -713,3 +720,8 @@ button.mastery-mini{padding:12px;display:flex;flex-direction:column;gap:8px;text
 .guide-card{max-width:700px;margin:16px auto}.guide-top,.guide-controls{display:flex;align-items:center;justify-content:space-between;gap:10px}.guide-top{margin-bottom:12px}.guide-controls{margin-top:18px}.guide-controls button{flex:1}.guide-illustration{width:100px;height:100px;border-radius:30px;display:grid;place-items:center;background:#E8EDDB;color:var(--forest);margin:24px auto}.guide-illustration .icon{width:48px;height:48px}.guide-card h2{text-align:center;margin:16px 0}.guide-card>p{line-height:1.65}.guide-hint{background:#F1F0E7;border-radius:12px;padding:12px}.guide-hint .icon{vertical-align:middle;margin-right:4px}.guide-return{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;background:#E8EDDB;border-radius:12px;margin-bottom:14px}.guide-return span{display:flex;align-items:center;gap:5px;flex:1 1 120px;font-size:.85rem}
 #siteMenu{max-height:min(75dvh,600px);overflow:auto;overscroll-behavior:contain;padding:10px;gap:10px}#siteMenu .menu-group{display:flex;flex-direction:column;gap:2px}#siteMenu .menu-group p{margin:8px 10px 4px;font-weight:650;font-size:.78rem;color:var(--muted)}#siteMenu button{display:flex;align-items:center;gap:9px;text-align:left;min-height:44px;width:100%}#siteMenu button .icon{flex:none}#siteMenu button[aria-current=page]{background:#E8EDDB;color:var(--forest)}
 @media(max-width:640px){.quick-navigation{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-navigation button{justify-content:flex-start}}
+
+/* Keep level badges below the icon row, with explicit space at every viewport. */
+#view .thematic-card-header{display:flex;flex-direction:column;gap:12px}
+#view .thematic-card-header .thematic-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;line-height:1.35;min-height:25px}
+#view .thematic-card-header .thematic-meta .tag{flex:none;position:static;margin:0}

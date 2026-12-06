@@ -1,0 +1,217 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const s=read('index.html');
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel(');
+const m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m);
+const u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
+const lists=['data/integraticum_a1_reviewed.json','data/integraticum_a2_reviewed.json',...Array.from({length:11},(_,i)=>'data/b1_catalog/cards_'+String(i+1).padStart(2,'0')+'.json')].map(p=>JSON.parse(read(p)));
+const sets=JSON.parse(read('data/thematic_sets/reviewed.json'));
+const bank=JSON.parse(read('data/context_training/reviewed.json'));
+// Every reviewed synonym pair needs a bilingual, answer-independent sense cue.
+const parseInlineConstant=(name,open,close)=>{
+ const line=s.split('\n').find(row=>row.startsWith('const '+name+'=Object.freeze('));
+ if(!line)throw Error('Missing constant '+name);
+ return JSON.parse(line.slice(line.indexOf(open),line.lastIndexOf(close)+1));
+};
+const synonymRows=parseInlineConstant('lexicalRelationRows','[',']').filter(row=>row[0]==='synonyms');
+const synonymCues=parseInlineConstant('synonymPromptCues','{','}');
+const reviewedById=new Map(lists.flat().map(w=>[w.id,w]));
+const wordTokens=value=>String(value||'').toLowerCase().normalize('NFC').match(/[\p{L}]+/gu)||[];
+const containsLemma=(cue,lemma)=>{
+ const words=wordTokens(lemma.replace(/^(der|die|das|sich)\s+/i,''));
+ const tokens=wordTokens(cue);
+ return words.length>0&&tokens.some((_,i)=>words.every((word,j)=>tokens[i+j]===word));
+};
+for(const [,from,to,ru,de] of synonymRows){
+ const cue=synonymCues[ru+'\u0000'+de];
+ if(!Array.isArray(cue)||cue.length!==2||cue.some(t=>typeof t!=='string'||!t.trim()))throw Error('Missing bilingual synonym context '+from+' '+to);
+ if(/[A-Za-zÄÖÜäöüß]/.test(cue[0]))throw Error('German text exposed in Russian context '+from+' '+to);
+ for(const id of [from,to]){
+  const word=reviewedById.get(id);
+  if(!word)throw Error('Unknown synonym ID '+id);
+  if(containsLemma(cue[1],word.de))throw Error('Synonym context exposes lemma '+id+': '+cue[1]);
+ }
+}
+console.log('SYNONYM_CONTEXT_CHECK '+JSON.stringify({pairs:synonymRows.length,uniqueContexts:Object.keys(synonymCues).length}));
+// Exercise the actual cue function in both directions, not just the stored explanations.
+const cueStart=s.indexOf('const formationPromptCues=');
+const cueEnd=s.indexOf('for(const [mode,from,to,ru,de] of lexicalRelationRows)',cueStart);
+if(cueStart<0||cueEnd<=cueStart)throw Error('Relation cue implementation missing');
+const cueApi=new Function(s.slice(cueStart,cueEnd)+'\nreturn {relationPromptCue,reverseFormationCues};')();
+let antonymCount=0,formationCount=0,reverseCount=0;
+const checkCue=(cue,targets,label)=>{
+ if(!Array.isArray(cue)||cue.length!==2||cue.some(t=>typeof t!=='string'||!t.trim()))throw Error('Missing bilingual relation context '+label);
+ if(/[A-Za-zÄÖÜäöüß]/.test(cue[0]))throw Error('German text exposed in Russian context '+label);
+ for(const word of targets)if(containsLemma(cue[1],word.de))throw Error('Relation context exposes answer '+label+': '+cue[1]);
+};
+for(const [mode,from,to,ru,de] of parseInlineConstant('lexicalRelationRows','[',']')){
+ if(mode==='synonyms')continue;
+ const a=reviewedById.get(from),b=reviewedById.get(to);
+ if(!a||!b)throw Error('Unknown relation card '+from+' '+to);
+ if(mode==='antonyms'){
+  antonymCount++;
+  checkCue(cueApi.relationPromptCue(mode,a,{ru,de},'de'),[a,b],from+' '+to);
+ }else if(mode==='word_formation'){
+  formationCount++;
+  checkCue(cueApi.relationPromptCue(mode,a,{ru,de},'de'),[b],from+' '+to);
+  if(cueApi.reverseFormationCues[to]){
+   reverseCount++;
+   checkCue(cueApi.reverseFormationCues[to],[a],to+' '+from);
+  }
+ }
+}
+console.log('OTHER_RELATION_CONTEXT_CHECK '+JSON.stringify({antonyms:antonymCount,formations:formationCount,reverseFormations:reverseCount}));
+const run=new Function('lists','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(ru,de)=>ru;
+const pool=lists.flatMap((rows,i)=>rows.map(w=>({...w,part:({adjective:'adj',adverb:'adv',conjunction:'conj',expression:'phrase'})[w.part]||w.part,official:true,level:i<2?w.level:reviewedCatalogLevel(w),level_verified:i<2||!!reviewedCatalogLevel(w),a1Reviewed:i===0,a2Reviewed:i===1,b1Reviewed:i>=2,dictionary_duplicate:!!w.combined_into,ru:w.translations_ru.join('; '),uk:w.uk||''}))).filter(reviewedLexeme);
+const byId=new Map(pool.map(w=>[w.id,w]));
+let checks=0;
+const assert=(ok,message)=>{if(!ok)throw Error(message);checks++};
+const coverage={};
+const seed=()=>.5;
+const reviewedAmbiguityExamples=[
+ ['dict_961db19e767063292466','dict_c4fb7d294eb1dcd206af'],
+ ['dict_f1061c6bc79f3ca0eddb','dict_9936f0644a872fee84dc'],
+ ['b1-einnahme-revenue','b1-einkommen-income'],
+ ['b1-anklopfen-door','b1-klopfen-surface'],
+ ['b1-schliessen-hours','dict_1e78e84cabafea8814a9'],
+ ['b1-gleich-indifferent','a1-268-3'],
+ ['b1-eventuell-possibly','b1-offenbar-apparently'],
+ ['a1-251-4','a1-422-1'],
+ ['a1-251-4','a1-532-1'],
+ ['dict_f99cd1f30038ccbfadd0','dict_f17206340434c44bb501']
+];
+for(const [a,b] of reviewedAmbiguityExamples){
+ const x=byId.get(a),y=byId.get(b);
+ assert(x&&y,'missing reviewed ambiguity example '+a+' '+b);
+ assert(qualityConflict(x,y,'ru')&&qualityConflict(y,x,'ru'),'context-dependent distractor exclusion '+a+' '+b);
+}
+const cached=new Map();
+for(const w of pool){
+ const out=qualityDistractors(w,pool,'ru',seed);
+ cached.set(w.id,out);
+ const level=w.level||'unknown',stat=coverage[level]??(coverage[level]={cards:0,fourOptions:0,fallback:0,sets:0,setCards:0});
+ stat.cards++;
+ if(out.length===3)stat.fourOptions++;else stat.fallback++;
+ assert(out.every(x=>x.part===w.part&&!qualityConflict(w,x,'ru')),'invalid distractor '+w.id);
+ assert(new Set([w,...out].map(x=>x.id)).size===out.length+1,'duplicate '+w.id);
+ assert(out.every(x=>!/[A-Za-zÄÖÜäöüß]/.test(exerciseGloss(x,'ru'))),'German answer leak '+w.id);
+ if(out.length===3){
+  const reverse=lexicalQuestion('reverse_choice',w,pool,'ru',seed);
+  assert(reverse?.options.length===4&&reverse.options.includes(w.de),'reverse '+w.id);
+ }
+}
+for(const set of reviewedThematicSets){
+ const stat=coverage[set.level];if(!stat)continue;
+ stat.sets++;for(const id of set.wordIds)if(byId.has(id)){stat.setCards++;assert(cached.has(id),'missing coverage '+id);}
+}
+const examples=['b1-glatt-slippery','b1-hageln-weather','b1-frieren-weather-frost','b1-nebel-fog','b1-eis-frozen-water','b1-tropfen-liquid'].map(id=>{
+ const w=byId.get(id),out=cached.get(id);
+ assert(w&&out?.length===3,'screenshot case '+id);
+ assert(out.every(x=>x.topic===w.topic||qualityGroups(w).some(g=>qualityGroups(x).includes(g))),'unrelated screenshot option '+id);
+ return {id,prompt:exerciseGloss(w,'ru'),options:[w,...out].map(x=>x.de)};
+});
+const air=byId.get('b1-frisch-air');
+assert(classifyTyped('frische Luft',air).ok,'bare phrase');
+assert(classifyTyped('die frische Luft',air).ok,'valid optional article');
+assert(classifyTyped('der frische Luft',air).errorType==='article_wrong','wrong article');
+assert(exerciseGloss({ru:'идти (о граде); идёт град (es hagelt)'},'ru')==='идти (о граде); идёт град','inline German removed');
+assert(exerciseGloss({uk:'іде град (es hagelt)'},'uk')==='іде град','Ukrainian leak removed');
+
+const verb=(de,level,forms)=>({id:level+'-'+de,de,part:'verb',level,forms,official:true,level_verified:true,a1Reviewed:true,ru:'учить'});
+const fixtures=[
+ [verb('lernen','A1','lernt · lernte · hat gelernt'),['Präsens','Perfekt']],
+ [verb('lernen','A2','lernt · lernte · hat gelernt'),['Präsens','Perfekt']],
+ [verb('lernen','B1','lernt · lernte · hat gelernt'),['Präsens','Präteritum','Perfekt']],
+ [verb('sein','A2','ist · war · ist gewesen'),['Präsens','Präteritum','Perfekt']],
+ [verb('haben','A2','hat · hatte · hat gehabt'),['Präsens','Präteritum','Perfekt']],
+ [verb('können','A2','kann · konnte · hat gekonnt'),['Präsens','Präteritum','Perfekt']]
+];
+for(const [w,expected] of fixtures){
+ const allowed=allowedVerbTenses(w).map(i=>['Präsens','Präteritum','Perfekt'][i]);
+ assert(JSON.stringify(allowed)===JSON.stringify(expected),'tense gate '+w.id);
+ for(let n=0;n<30;n++){
+  const q=verbLexicalQuestion('verb_forms',w,[w],'ru',()=>n/30);
+  if(!q)continue;
+  assert(q.detail.startsWith('er / sie / es · '),'missing person '+w.id);
+  assert(expected.includes(q.detail.split(' · ')[1]),'wrong tense '+w.id);
+  assert(q.options.length===4&&new Set(q.options).size===4&&q.options.includes(q.correct),'wrong options '+w.id);
+ }
+}
+const beginner=fixtures[0][0];
+const old={mode:'smart',index:1,results:[{ok:true}],queue:[{id:beginner.id,exercise:'cards'},{id:beginner.id,exercise:'verb_forms',question:{detail:'Präteritum',correct:'lernte'}}]};
+assert(refreshPendingVerbQuestions(old,()=>beginner,[beginner],'ru',()=>.5),'legacy question not refreshed');
+assert(old.index===1&&old.results.length===1&&old.queue[0].exercise==='cards','completed progress modified');
+assert(old.queue[1].question.detail==='er / sie / es · Perfekt','old tense persisted');
+
+
+const legacyValid=verbLexicalQuestion('verb_forms',beginner,[beginner],'ru',()=>0);
+delete legacyValid.verbRevision;
+const current=verbLexicalQuestion('verb_forms',beginner,[beginner],'ru',()=>0);
+const invalid={...beginner,id:'unverified',level_verified:false};
+const pending={mode:'verb_forms',index:1,correct:1,results:[{ok:true}],queue:[{id:beginner.id,question:legacyValid},{id:beginner.id,question:legacyValid},{id:beginner.id,question:current},{id:invalid.id,question:legacyValid}]};
+const lookup=id=>id===invalid.id?invalid:beginner;
+assert(refreshPendingVerbQuestions(pending,lookup,[beginner],'ru',()=>.5),'valid-looking legacy question not replaced');
+assert(pending.queue.length===4&&pending.index===1&&pending.correct===1&&pending.results.length===1,'queue or progress lost');
+assert(pending.queue[0].question===legacyValid&&pending.queue[1].question.verbRevision===verbQuestionRevision,'legacy migration scope');
+assert(pending.queue[2].question===current,'current question unnecessarily replaced');
+assert(pending.queue[3].exercise==='recall'&&!pending.queue[3].question,'fallback not retained');
+assert(!refreshPendingVerbQuestions(pending,lookup,[beginner],'ru',()=>.5),'migration not idempotent');
+
+
+const levelPool=[
+ {...beginner,id:'low',de:'lernen',ru:'учить',topic:'Arbeit'},
+ {...beginner,id:'high',de:'erlernen',ru:'учить',level:'B1',topic:'Arbeit'},
+ {...beginner,id:'wrong',de:'arbeiten',ru:'работать',topic:'Arbeit'},
+ {...beginner,id:'mid',de:'studieren',ru:'учиться',level:'A2',topic:'Arbeit'}
+];
+assert(qualityRank(levelPool[0],levelPool,'ru',seed).every(x=>x.level==='A1'),'distractor above level');
+assert(classifyVocabularyAnswer('erlernen',levelPool[0],levelPool,'ru').ok,'equivalent reviewed answer');
+assert(!classifyVocabularyAnswer('arbeiten',levelPool[0],levelPool,'ru').ok,'different meaning rejected');
+for(const row of bank){
+ const w={level:row.level,de:'lernen'};
+ if(/Passiv|Konjunktiv|Plusquamperfekt|Futur/i.test(row.rule))assert(!contextRowAllowed(row,w),'advanced grammar allowed');
+ if(row.level!=='B1'&&(row.kasus==='Genitiv'||/\bGenitiv\b/i.test(row.rule)))assert(!contextRowAllowed(row,w),'genitive above level');
+}
+const passive={id:'legacy-passive',de:'installieren',level:'B1',part:'verb',official:true,level_verified:true,b1Reviewed:true,ru:'устанавливать'};
+const savedContext={mode:'context_form',index:0,queue:[{id:passive.id,question:{contextRule:'Passiv: wurde installiert'}}]};
+assert(refreshPendingVerbQuestions(savedContext,()=>passive,[passive],'ru',seed),'legacy passive retained');
+assert(savedContext.queue[0].exercise==='recall'&&!savedContext.queue[0].question,'legacy passive fallback');
+
+for(const mode of Object.keys(exerciseRegistry)){
+ assert(learningInstruction(mode,{level:'A1'},{detail:'er / sie / es · Präsens'}).length>15,'missing instruction '+mode);
+}
+for(const mode of Object.keys(exerciseRegistry))for(const revealed of [false,true])for(const feedback of [false,true]){
+ assert(canHearLearningWord(mode,revealed,feedback)===['listening','dictation'].includes(mode),'audio visibility '+mode);
+}
+for(const [v,correct,selected,checked,expected] of [['a','a','b',true,'right'],['b','a','b',true,'wrong'],['c','a','b',true,'incorrect'],['a','a','b',false,''],['b','a','b',false,'picked'],['a','a','a',false,'picked'],['a','a','a',true,'right'],['b','a','a',true,'incorrect']]){
+ assert(learningChoiceState(v,correct,selected,checked)===expected,'answer button state '+expected);
+}
+for(const tense of ['Präsens','Perfekt','Präteritum'])assert(learningInstruction('verb_forms',{}, {detail:'er / sie / es · '+tense}).includes(tense),'missing tense '+tense);
+
+for(const row of bank){
+ assert(!!row.explanation?.ru?.trim()&&!!row.explanation?.de?.trim(),'missing bilingual explanation '+row.level+' '+row.id);
+}
+const feedbackFixtures=[
+ [{mode:'article',correct:'der',prompt:'Tisch'},'die','Tisch'],
+ [{mode:'plural',correct:'die Bücher',prompt:'das Buch'},'die Buch','Bücher'],
+ [{mode:'context_prep',correct:'auf',contextRule:'warten auf + Akkusativ'},'mit','mit'],
+ [{mode:'context_choice',correct:'obwohl',contextRule:'Nebensatz'},'weil','weil'],
+ [{mode:'context_case',correct:'Dativ',detail:'mit + ?',contextRule:'mit + Dativ'},'Akkusativ','Akkusativ'],
+ [{mode:'synonyms',prompt:'anfangen',correct:'beginnen',relation:{targetMeaning:'начинать',ru:'Начало действия',de:'Beginn'},optionDetails:[{de:'beginnen',gloss:'начинать'},{de:'aufhören',gloss:'заканчивать'}]},'aufhören','заканчивать'],
+ [{mode:'antonyms',prompt:'groß',correct:'klein',relation:{targetMeaning:'маленький',ru:'Размер предмета',de:'Größe'},optionDetails:[{de:'klein',gloss:'маленький'},{de:'jung',gloss:'молодой'}]},'jung','молодой'],
+ [{mode:'word_formation',prompt:'wohnen',correct:'die Wohnung',relation:{targetMeaning:'квартира',ru:'основа wohn-',de:'Stamm wohn-'},optionDetails:[{de:'die Wohnung',gloss:'квартира'},{de:'das Haus',gloss:'дом'}]},'das Haus','дом']
+];
+for(const [q,selected,detail] of feedbackFixtures){
+ const out=learningAnswerExplanation(q,{},selected);
+ assert(out.includes(selected)&&out.includes(detail),'wrong answer feedback '+q.mode);
+ const correct=learningAnswerExplanation(q,{},q.correct);
+ assert(correct.length>0&&!correct.includes('Твой ответ:'),'correct answer feedback '+q.mode);
+}
+const match={options:['стол','стул'],pairs:[{de:'der Tisch',translation:'стол'},{de:'der Stuhl',translation:'стул'}]};
+assert(matchingAnswerExplanation(match,match.pairs[0],1).includes('der Stuhl'),'matching wrong answer explanation');
+assert(matchingAnswerExplanation(match,match.pairs[0],0)==='','matching correct answer explanation');
+return {checks,coverage,examples};
+`);
+console.log('LEARNING_QUALITY '+JSON.stringify(run(lists,sets,bank)));

@@ -293,10 +293,8 @@ await p.reload();await p.waitForFunction(()=>window.integraticumCourse?.accountP
 for(const [button,id] of [['Добавить курс','courseCreate'],['Приглашения','courseInvitations'],['Заявки учеников','courseRequests'],['Опубликовать набор','coursePublish'],['Преподаватели группы','courseTeachers']]){await p.evaluate(()=>go('account'));await p.getByRole('button',{name:button,exact:true}).click();await p.locator('#'+id).waitFor({state:'visible'});}
 console.log(name+': teacher account navigation and five management sections passed');
 await p.evaluate(()=>go('library'));
-await p.getByText(/A1 · 832 карточек с проверенным русским переводом/).waitFor({timeout:60000});
-await p.getByText(/Записей в библиотеке:/).waitFor({timeout:60000});
-
-await p.getByText(/A2 · 630 проверенных карточек/).waitFor({timeout:60000});
+await p.waitForFunction(()=>window.integraticumFullCatalog==='ready',{},{timeout:60000});
+assert.equal(await p.locator('.dictionary-state').count(),0,'No redundant dictionary totals banner');
 await p.waitForFunction(()=>window.integraticumWordIndex && [...window.integraticumWordIndex.values()].filter(w=>w.b1Reviewed).length===3659,{},{timeout:60000});
 const cefrCounts=await p.evaluate(()=>{
  const catalog=[...window.integraticumWordIndex.values()].filter(w=>w.b1Reviewed);
@@ -305,8 +303,8 @@ const cefrCounts=await p.evaluate(()=>{
  A1:visible.filter(w=>w.level_verified&&w.level==='A1').length,A2:visible.filter(w=>w.level_verified&&w.level==='A2').length,
  B1:visible.filter(w=>w.level_verified&&w.level==='B1').length,unknown:visible.filter(w=>!w.level_verified).length};
 });
-assert.deepEqual(cefrCounts,{total:3659,unique:3659,aliases:1006,A1:86,A2:155,B1:2080,unknown:332});
-for(const [level,id] of [['A1','b1-besetzen-phone-line-busy'],['A2','b1-arbeitserlaubnis-work-permit'],['B1','b1-abbiegen-turn'],['unknown','b1-bescheid-official-notice']]){
+assert.deepEqual(cefrCounts,{total:3659,unique:3659,aliases:1006,A1:86,A2:156,B1:2080,unknown:331});
+for(const [level,id] of [['A1','b1-besetzen-phone-line-busy'],['A2','b1-arbeitserlaubnis-work-permit'],['A2','b1-zahlung-payment'],['B1','b1-abbiegen-turn'],['unknown','b1-bescheid-official-notice']]){
  await p.evaluate(()=>{go('library');filter={...filter,q:'',level:'all',part:'all',topic:'all',ch:false};render();});
  await p.locator('#filterLevel').selectOption(level);
  const result=await p.evaluate(({level,id})=>{
@@ -328,7 +326,7 @@ console.log(name+': CEFR counts, level filters, training filter parity, badges a
 const counts=await p.evaluate(()=>{const all=dictionaryCards();return {total:all.length,a1:all.filter(w=>w.a1Reviewed).length,a2:all.filter(w=>w.a2Reviewed).length,unknown:all.filter(w=>!w.level_verified).length};});
 assert.equal(counts.a1,832);assert.equal(counts.a2,630);assert.ok(counts.total>1462&&counts.unknown>0);
 await p.locator('#filterLevel').selectOption('A2');
-assert.equal(await p.evaluate(()=>dictionaryResults().length),785);
+assert.equal(await p.evaluate(()=>dictionaryResults().length),786);
 assert.equal(await p.evaluate(()=>dictionaryResults().every(w=>w.topic&&w.topic!=='Без темы'&&w.topics.includes(w.topic))),true);
 for(const [topic,translation] of [['Еда и напитки','рецепт блюда'],['Здоровье и тело','рецепт врача']]){
   await p.locator('#filterTopic').selectOption(topic);
@@ -401,12 +399,16 @@ for(const {mode,id} of newModes){
  await p.evaluate(({mode,id})=>startSession([id],mode),{mode,id});
  await p.locator('#view .card').first().waitFor();
  const state=await p.evaluate(()=>({q:session.queue[session.index].question,w:word(session.queue[session.index].id),before:data.history.length,learningId:session.learningId}));
+ const audioMode=['listening','dictation'].includes(mode);
+ assert.equal(await p.locator('#view button.speak').count(),audioMode?1:0,name+' audio button count '+mode);
+ assert.equal(await p.locator('#view button[onclick="playExerciseAudio()"]').count(),audioMode?1:0,name+' dedicated audio '+mode);
  for(const [width,height] of [[390,844],[768,1024],[1440,900]]){
   await p.setViewportSize({width,height});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),name+' overflow '+mode+' at '+width);
  }
  if(mode==='cards'||mode==='recall'){
   await p.getByRole('button',{name:'Показать ответ',exact:true}).click();
+  assert.equal(await p.locator('#view button.speak').count(),0,name+' no audio after reveal '+mode);
   await p.getByRole('button',{name:'Вспомнил',exact:true}).click();
  }else{
   if(['dictation','listening'].includes(mode))assert.ok(!(await p.locator('#view .card').first().innerText()).includes(state.w.de),name+' audio answer visible');
@@ -417,12 +419,29 @@ for(const {mode,id} of newModes){
   }else if(mode==='choice')await p.evaluate(id=>pick(id),id);
   else await p.locator('#view button.choice').nth(state.q.options.indexOf(state.q.correct)).click();
   await p.getByRole('button',{name:'Проверить',exact:true}).click();
+  assert.equal(await p.locator('#view button.speak').count(),audioMode?1:0,name+' audio after feedback '+mode);
+  if(await p.locator('#view button.choice').count()){
+   assert.equal(await p.locator('#view button.choice.right').count(),1,name+' one green correct choice '+mode);
+   assert.equal(await p.locator('#view button.choice.right').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(220, 235, 217)',name+' correct color '+mode);
+   assert.equal(await p.locator('#view button.choice.incorrect').first().evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(242, 239, 233)',name+' neutral distractor '+mode);
+  }
   await p.getByRole('button',{name:'Далее',exact:true}).click();
  }
  const result=await p.evaluate(({before,mode})=>({done:session.index===session.queue.length,events:data.history.slice(before).filter(h=>h.mode===mode)}),{before:state.before,mode});
  assert.ok(result.done&&result.events.length&&result.events.every(h=>h.ok),name+' grading '+mode);
  exerciseEvents.push(...result.events.map(h=>h.eventId));
 }
+// Exercise wrong-answer feedback without changing the completed-mode assertions.
+const wrongFixture=newModes.find(x=>x.mode==='article');
+await p.evaluate(id=>startSession([id],'article'),wrongFixture.id);
+const wrongIndex=await p.evaluate(()=>session.queue[session.index].question.options.findIndex(x=>x!==session.queue[session.index].question.correct));
+await p.locator('#view button.choice').nth(wrongIndex).click();
+assert.equal(await p.locator('#view button.choice.picked').count(),1,name+' selection before grading');
+await p.getByRole('button',{name:'Проверить',exact:true}).click();
+assert.equal(await p.locator('#view button.choice.wrong').count(),1,name+' selected wrong answer');
+assert.equal(await p.locator('#view button.choice.wrong').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(246, 217, 213)',name+' wrong answer color');
+assert.equal(await p.locator('#view button.choice.right').evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(220, 235, 217)',name+' correct answer color');
+assert.equal(await p.locator('#view button.speak').count(),0,name+' no audio after wrong answer');
 await q.waitForFunction(ids=>ids.every(id=>data.history.some(h=>h.eventId===id)),exerciseEvents,{timeout:60000});
 await p.evaluate(()=>{endSession();go('library');});
 console.log(name+': exercise DOM, responsive layout and emulator answer sync passed for supported modes; actual speech playback requires device verification');
@@ -461,7 +480,7 @@ for(const part of categories){await p.locator('#filterPart').selectOption(part);
 await p.locator('#filterPart').selectOption('all');assert.equal(await p.locator('#partHint').count(),0);
 await p.locator('#filterPart').selectOption('intj');await p.locator('#filterLevel').selectOption('unknown');await p.locator('#filterTopic').selectOption(topic);await p.locator('#search').fill('ach');
 await p.evaluate(()=>{filter.ch=true;refreshResults();});
-await p.reload();await p.locator('#filterPart').waitFor();assert.equal(await p.locator('#filterPart').inputValue(),'intj');assert.equal(await p.locator('#filterLevel').inputValue(),'unknown');assert.equal(await p.locator('#search').inputValue(),'ach');await p.getByText(/Записей в библиотеке:/).waitFor({timeout:60000});assert.equal(await p.locator('#filterTopic').inputValue(),topic);assert.equal(await p.evaluate(()=>filter.ch),true);await p.locator('#partHint').waitFor({state:'visible'});
+await p.reload();await p.locator('#filterPart').waitFor();assert.equal(await p.locator('#filterPart').inputValue(),'intj');assert.equal(await p.locator('#filterLevel').inputValue(),'unknown');assert.equal(await p.locator('#search').inputValue(),'ach');await p.waitForFunction(()=>window.integraticumFullCatalog==='ready',{},{timeout:60000});assert.equal(await p.locator('#filterTopic').inputValue(),topic);assert.equal(await p.evaluate(()=>filter.ch),true);await p.locator('#partHint').waitFor({state:'visible'});
 for(const section of ['account','progress','sets','courses','calendar','settings','plan']){await p.evaluate(v=>go(v),section);await p.reload();await p.waitForFunction(v=>page===v,section);}
 await p.waitForFunction(()=>window.integraticumAuthReady&&window.integraticumUser&&word('c0'));
 const reloadCheckpoint=await p.evaluate(()=>{startSession(['c0','cloud-test','cloud-test-2'],'recall');finishRecall(true);finishRecall(true);return {id:session.learningId,index:session.index};});

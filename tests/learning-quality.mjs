@@ -171,6 +171,44 @@ assert(!qualityGroups(byId.get('goethe-4f1d834edd0c274ec66b-1')).includes('phase
 assert(!qualityGroups(byId.get('a1-251-3')).includes('movement'),'gehen functioning conflated');
 console.log('A1_CONTRAST_AUDIT '+JSON.stringify({...a1Audit,unclassifiedIds:a1Audit.unclassifiedIds.slice(0,25)}));
 console.log('A1_ACTUAL_QUESTIONS '+JSON.stringify(actualAudit));
+const a2Audit={cards:0,classified:0,translationFour:0,reverseFour:0,seededQuestions:0,formationQuestions:0,genderLeaks:0,ambiguousListening:0,ambiguousMatching:0,unclassifiedIds:[],examples:[]};
+for(const w of pool.filter(x=>x.level==='A2')){
+ a2Audit.cards++;
+ const groups=qualityGroups(w),out=cached.get(w.id);
+ if(groups.length)a2Audit.classified++;else a2Audit.unclassifiedIds.push(w.id);
+ if(out.length===3)a2Audit.translationFour++;
+ assert(out.every(x=>withinLearningLevel(w,x)&&groups.some(g=>qualityGroups(x).includes(g))&&!qualityConflict(w,x,'ru')),'A2 invalid translation '+w.id);
+ const reverse=qualityDistractors(w,pool,'ru',seed,3,()=>true,'reverse_choice');
+ if(reverse.length===3)a2Audit.reverseFour++;
+ for(const value of [.13,.51,.89]){
+  const q=lexicalQuestion('reverse_choice',w,pool,'ru',()=>value);
+  if(q){
+   a2Audit.seededQuestions++;
+   const article=qualityArticle(w);
+   const leak=article&&!q.optionDetails.some(x=>x.id!==w.id&&qualityArticle(x)===article);
+   if(leak)a2Audit.genderLeaks++;
+   assert(!leak,'A2 unique gender '+w.id);
+   assert(q.optionDetails.every(x=>withinLearningLevel(w,byId.get(x.id))),'A2 above level '+w.id);
+  }
+  const form=lexicalQuestion('word_formation',w,pool,'ru',()=>value);
+  if(form){
+   a2Audit.formationQuestions++;
+   const target=byId.get(form.relation.targetId);
+   assert(form.optionDetails.filter(x=>x.id!==target.id).every(x=>qualityFormationClose(target,x)),'A2 formation lacks morphological evidence '+w.id);
+  }
+ }
+ if(qualityHasMultipleSenses(w,pool,'ru')){
+  if(lexicalQuestion('listening',w,pool,'ru',seed))a2Audit.ambiguousListening++;
+  if(lexicalQuestion('matching',w,pool,'ru',seed))a2Audit.ambiguousMatching++;
+  assert(!lexicalQuestion('listening',w,pool,'ru',seed)&&!lexicalQuestion('matching',w,pool,'ru',seed),'A2 ambiguous isolated prompt '+w.id);
+ }
+ if(['dict_ed6a73d23a2869705d34','a2-schloss-lock-reviewed','dict_1222775efb369844871e','dict_1222775efb369844871e-medical','dict_c4fb7d294eb1dcd206af','dict_c4fb7d294eb1dcd206af-leaf','dict_96b8b60d685f9dbfbec7','dict_7fce3b69d8926de1a8e7'].includes(w.id))a2Audit.examples.push({id:w.id,de:w.de,translation:out.map(x=>x.de),reverse:reverse.map(x=>x.de)});
+}
+for(const [x,y] of [['dict_ed6a73d23a2869705d34','a2-schloss-lock-reviewed'],['dict_1222775efb369844871e','dict_1222775efb369844871e-medical'],['dict_c4fb7d294eb1dcd206af','dict_c4fb7d294eb1dcd206af-leaf'],['dict_6ee39f61981a72bc6c0d','a2-creme-food-reviewed'],['dict_506024344073c1f12e19','a2-dunkel-colour-reviewed']]){
+ assert(byId.has(x)&&byId.has(y),'missing A2 homonym fixture '+x);
+ assert(!qualityGroups(byId.get(x)).some(g=>qualityGroups(byId.get(y)).includes(g)),'A2 homonym groups overlap '+x);
+}
+console.log('A2_CONTRAST_AUDIT '+JSON.stringify(a2Audit));
 for(const set of reviewedThematicSets){
  const stat=coverage[set.level];if(!stat)continue;
  stat.sets++;for(const id of set.wordIds)if(byId.has(id)){stat.setCards++;assert(cached.has(id),'missing coverage '+id);}

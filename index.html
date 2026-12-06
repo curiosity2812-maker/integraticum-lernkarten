@@ -978,7 +978,7 @@ function matchingControls(item){
  const q=item.question;
  if(!q?.pairs?.length)return '<p>'+uiText('Задание недоступно.','Aufgabe nicht verfügbar.')+'</p>'+btn(uiText('На главную','Zum Lernplan'),'endSession()','wide');
  const picks=answer&&typeof answer==='object'?answer:{};
- return '<p class="muted">'+learningInstruction('matching')+'</p>'+q.pairs.map((p,i)=>'<div class="item matching-row"><b>'+e(p.de)+'</b><select aria-label="'+e(p.de)+'" onchange="pickMatching('+i+',this.value)" '+(feedback?'disabled':'')+'><option value="">'+uiText('Выбери перевод','Übersetzung wählen')+'</option>'+q.options.map((t,j)=>'<option value="'+j+'" '+(picks[i]===j?'selected':'')+(Object.entries(picks).some(([k,v])=>Number(k)!==i&&v===j)?' disabled':'')+'>'+e(t)+'</option>').join('')+'</select>'+(feedback?'<p>'+ (feedback.pairs[i].ok?'✓ ':'✗ ')+e(p.translation)+'</p>':'')+'</div>').join('')+(feedback?btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkMatching()','wide'));
+ return '<p class="muted">'+learningInstruction('matching')+'</p>'+q.pairs.map((p,i)=>'<div class="item matching-row"><b>'+e(p.de)+'</b><select aria-label="'+e(p.de)+'" onchange="pickMatching('+i+',this.value)" '+(feedback?'disabled':'')+'><option value="">'+uiText('Выбери перевод','Übersetzung wählen')+'</option>'+q.options.map((t,j)=>'<option value="'+j+'" '+(picks[i]===j?'selected':'')+(Object.entries(picks).some(([k,v])=>Number(k)!==i&&v===j)?' disabled':'')+'>'+e(t)+'</option>').join('')+'</select>'+(feedback?'<p>'+ (feedback.pairs[i].ok?'✓ ':'✗ ')+e(p.translation)+'</p>'+(!feedback.pairs[i].ok?'<p class="learning-explanation">'+e(matchingAnswerExplanation(q,p,picks[i]))+'</p>':''):'')+'</div>').join('')+(feedback?btn(uiText('Далее','Weiter'),'nextQuestion()','wide'):btn(uiText('Проверить','Prüfen'),'checkMatching()','wide'));
 }
 function pickMatching(i,value){
  if(feedback)return;const q=session?.queue[session.index]?.question;
@@ -1062,7 +1062,7 @@ function dynamicTranslationExplanation(w,chosen,lang){
  if(chosen&&chosen.id!==w.id&&wrong)return uiText('«'+w.de+'» означает «'+right+'», а «'+wrong+'» — это перевод слова «'+chosen.de+'». Сравни значения этих слов.','„'+w.de+'“ bedeutet „'+right+'“, „'+wrong+'“ gehört dagegen zu „'+chosen.de+'“. Vergleiche die Bedeutungen.');
  return uiText('«'+w.de+'» соответствует переводу «'+right+'».','„'+w.de+'“ entspricht der Übersetzung „'+right+'“.');
 }
-function learningAnswerExplanation(q,w,selected){
+function learningAnswerExplanationBase(q,w,selected){
  if(!q)return '';
  const ruDe=(a,b)=>uiText(a,b);
  if(['reverse_choice','listening'].includes(q.mode)){
@@ -1074,8 +1074,9 @@ function learningAnswerExplanation(q,w,selected){
   const rightMeaning=q.relation.targetMeaning;
   const relation=q.mode==='synonyms'?ruDe('Близкие по значению слова','Wörter mit ähnlicher Bedeutung'):q.mode==='antonyms'?ruDe('Противоположные по значению слова','Wörter mit entgegengesetzter Bedeutung'):ruDe('Слова одной словообразовательной семьи','Wörter derselben Wortfamilie');
   const summary=relation+': '+q.prompt+' — '+q.correct+' ('+rightMeaning+'). '+ruDe(q.relation.ru,q.relation.de)+'.';
-  const other=(q.optionDetails||[]).filter(x=>x.de!==q.correct);
-  return summary+(other.length?ruDe(' Другие варианты: ',' Andere Antwortmöglichkeiten: ')+other.map(x=>x.de+' — '+x.gloss).join('; ')+'.':'')+(wrong?ruDe(' Выбранный вариант не подходит к указанному значению.',' Die gewählte Antwort passt nicht zur angegebenen Lesart.'):'');
+  if(!wrong)return summary;
+  const reason=q.mode==='synonyms'?ruDe('Нужно близкое значение, а не просто слово из похожей темы.','Gesucht ist eine ähnliche Bedeutung, nicht nur ein Wort aus demselben Themenbereich.'):q.mode==='antonyms'?ruDe('Нужно противоположное значение именно по указанному признаку.','Gesucht ist das Gegenteil in genau der angegebenen Hinsicht.'):ruDe('Нужно слово из той же словообразовательной семьи, а не просто близкое по смыслу.','Gesucht ist ein Wort aus derselben Wortfamilie, nicht nur ein inhaltlich ähnliches Wort.');
+  return summary+' '+ruDe('Твой ответ: «'+wrong.de+'» — «'+wrong.gloss+'». ','Deine Wahl: „'+wrong.de+'“ – „'+wrong.gloss+'“. ')+reason;
  }
  const currentRow=contextModes.includes(q.mode)&&q.contextSentence?contextTrainingRows.find(r=>r.id===q.wordId&&r.prompt.replace('___',r.correct)===q.contextSentence&&(q.mode==='context_case'?r.kasus===q.correct:r.correct===q.correct)):null;
  const customExplanation=currentRow?.explanation||q.explanation;
@@ -1096,7 +1097,7 @@ function learningAnswerExplanation(q,w,selected){
   const custom=q.mode==='context_choice'?connectorExplanations[key]:null;
   if(custom&&!(key==='sonst'&&/ausnahmsweise/.test(q.prompt)))return ruDe(...custom);
   if(q.mode==='context_form'||q.mode==='context_write')return ruDe('Нужна форма «'+q.correct+'», потому что она согласуется с грамматической конструкцией этого предложения. Разбор: '+q.contextRule+'.','Die Form „'+q.correct+'“ passt zur grammatischen Konstruktion des Satzes. Erklärung: '+q.contextRule+'.');
-  return '';
+  return q.contextRule?ruDe('Правило для этого предложения: '+q.contextRule+'.','Regel für diesen Satz: '+q.contextRule+'.'):'';
  }
  if(q.mode==='verb_government')return ruDe('В этом значении глагол употребляется в сочетании «'+q.prompt+' '+String(q.detail||'').replace(/\s*\+\s*\?$/,'')+'» с падежом '+q.correct+'. Запоминай управление целиком.','In dieser Bedeutung steht „'+q.prompt+' '+String(q.detail||'').replace(/\s*\+\s*\?$/,'')+'“ mit dem Kasus '+q.correct+'. Lerne die Verbindung als Ganzes.');
  if(q.mode==='verb_forms'){
@@ -1108,6 +1109,42 @@ function learningAnswerExplanation(q,w,selected){
  if(q.mode==='article')return ruDe('Это существительное в Nominativ единственного числа имеет артикль '+q.correct+': '+q.correct+' '+q.prompt+'. Запоминай его вместе с артиклем.','Dieses Nomen hat im Nominativ Singular den Artikel '+q.correct+': '+q.correct+' '+q.prompt+'. Lerne das Nomen zusammen mit seinem Artikel.');
  if(q.mode==='plural')return ruDe('Множественное число этого существительного: '+(q.accepted||[q.correct]).join(' / ')+'. Запоминай форму вместе с единственным числом: '+q.prompt+'.','Die Pluralform dieses Nomens lautet: '+(q.accepted||[q.correct]).join(' / ')+'. Lerne sie zusammen mit dem Singular: '+q.prompt+'.');
  return '';
+}
+function learningAnswerExplanation(q,w,selected){
+ const base=learningAnswerExplanationBase(q,w,selected);
+ if(!q||selected==null||!String(selected).trim()||(q.accepted||[q.correct]).some(x=>String(x).normalize('NFC').trim()===String(selected).normalize('NFC').trim()))return base;
+ const pick=String(selected),ruDe=(a,b)=>uiText(a,b);
+ let contrast='';
+ if(q.mode==='article'){
+  const g={der:['мужской','maskulin'],die:['женский','feminin'],das:['средний','neutral']};
+  if(g[pick]&&g[q.correct])contrast=ruDe('Твой ответ: '+pick+' ('+g[pick][0]+' род). У этого немецкого существительного '+g[q.correct][0]+' род. Род не обязательно совпадает с родом перевода.','Deine Wahl: '+pick+' ('+g[pick][1]+'). Dieses Nomen ist aber '+g[q.correct][1]+'. Das Genus muss nicht mit dem der Übersetzung übereinstimmen.');
+ }else if(q.mode==='plural'){
+  const core=x=>String(x).replace(/^(der|die|das)\s+/,'');
+  contrast=ruDe('Твой ответ: «'+pick+'». '+(core(pick)===core(q.prompt)?'Это форма единственного числа. ':'')+'Сравни «'+core(pick)+'» и «'+core(q.correct)+'»: окончание и изменение гласной нельзя выбирать произвольно.','Deine Wahl: „'+pick+'“. '+(core(pick)===core(q.prompt)?'Das ist die Singularform. ':'')+'Vergleiche „'+core(pick)+'“ und „'+core(q.correct)+'“: Endung und Stammvokal sind nicht frei wählbar.');
+ }else if(q.mode==='conjugation'){
+  const people=(regularConjugation(w)||[]).filter(x=>x[1]===pick).map(x=>x[0]);
+  if(people.length)contrast=ruDe('Форма «'+pick+'» подходит для '+people.join(' / ')+', а требуется '+String(q.detail).split(' · ')[0]+'.','„'+pick+'“ passt zu '+people.join(' / ')+', gefragt ist aber '+String(q.detail).split(' · ')[0]+'.');
+ }else if(q.mode==='verb_forms'){
+  const tense=['Präsens','Präteritum','Perfekt'][(verbLearningForms(w)||[]).indexOf(pick)];
+  contrast=tense&&tense!==String(q.detail).split(' · ').at(-1)?ruDe('«'+pick+'» — форма '+tense+', но требуется другое время.','„'+pick+'“ ist die Form im '+tense+', gefragt ist aber eine andere Zeitform.'):ruDe('Сравни «'+pick+'» и «'+q.correct+'»: нужна форма именно этого глагола для указанного лица и времени.','Vergleiche „'+pick+'“ mit „'+q.correct+'“: Gesucht ist die Form dieses Verbs für die gefragte Person und Zeitform.');
+ }else if(q.mode==='context_case'||q.mode==='verb_government'){
+  contrast=ruDe('Твой ответ: '+pick+'. В данной конструкции требуется '+q.correct+'. Это правило относится к сочетанию в задании, а не ко всем употреблениям предлога.','Deine Wahl: '+pick+'. In dieser Verbindung ist jedoch '+q.correct+' erforderlich. Die Regel gilt für die gezeigte Verbindung, nicht für jede Verwendung der Präposition.');
+ }else if(q.mode==='context_prep'){
+  contrast=ruDe('Твой ответ: «'+pick+'». В данном значении нужно сочетание «'+q.contextRule+'». В другом контексте выбранный предлог может быть правильным.','Deine Wahl: „'+pick+'“. In dieser Bedeutung gilt die Verbindung „'+q.contextRule+'“. In einem anderen Kontext kann die gewählte Präposition richtig sein.');
+ }else if(q.mode==='context_choice'){
+  const meanings={weil:['причина','Grund'],denn:['причина','Grund'],obwohl:['уступка','Einräumung'],trotzdem:['противопоставление ожиданию','Gegensatz zur Erwartung'],deshalb:['следствие','Folge'],daher:['следствие','Folge'],damit:['цель','Zweck'],sodass:['следствие','Folge'],wenn:['условие или время','Bedingung oder Zeit'],sonst:['иначе','alternative Folge'],andernfalls:['в противном случае','alternative Folge'],ungefähr:['примерно','Annäherung']};
+  const m=meanings[norm(pick)];
+  contrast=m?ruDe('Выбранное «'+pick+'» может выражать: '+m[0]+'. Сравни с отношением между частями этого предложения и порядком слов.','„'+pick+'“ kann Folgendes ausdrücken: '+m[1]+'. Vergleiche die Beziehung der Satzteile und die Wortstellung in diesem Satz.'):ruDe('Сравни выбранное «'+pick+'» с «'+q.correct+'» в данном предложении.','Vergleiche „'+pick+'“ mit „'+q.correct+'“ in diesem Satz.');
+ }else if(q.mode==='context_form'||q.mode==='context_write'){
+  contrast=ruDe('Твой ответ: «'+pick+'». Сравни с «'+q.correct+'» и проверь правило на полном предложении.','Deine Antwort: „'+pick+'“. Vergleiche sie mit „'+q.correct+'“ und prüfe die Regel am vollständigen Satz.');
+ }
+ return [base,contrast].filter(Boolean).join(' ');
+}
+function matchingAnswerExplanation(q,p,selectedIndex){
+ const picked=q.options[selectedIndex];
+ if(picked===undefined||picked===p.translation)return '';
+ const other=q.pairs.find(x=>x.translation===picked);
+ return other?uiText('Твой ответ: «'+picked+'» — это перевод «'+other.de+'». «'+p.de+'» означает «'+p.translation+'».','Deine Wahl: „'+picked+'“ – das gehört zu „'+other.de+'“. „'+p.de+'“ bedeutet „'+p.translation+'“.'):'';
 }
 function learningExplanationHtml(q,w,selected){
  const explanation=learningAnswerExplanation(q,w,selected);

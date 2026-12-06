@@ -238,7 +238,10 @@ for(const key of b1AmbiguousPairs){
  const [x,y]=key.split('\u0000');const left=pool.filter(w=>qualityCore(w.de)===x),right=pool.filter(w=>qualityCore(w.de)===y);
  for(const a of left)for(const b of right)if(a.level==='B1'||b.level==='B1')assert(qualityConflict(a,b,'ru')&&qualityConflict(b,a,'ru'),'B1 ambiguous alternative '+key);
 }
-console.log('B1_CONTRAST_PASS2 '+JSON.stringify({...b1Audit,groups:Object.keys(b1ContrastSpecs).length,ambiguityPairs:b1AmbiguousPairs.size}));
+const b1InventoryIds=new Set(Object.values(b1ContrastSpecs).flat());
+assert(b1InventoryIds.size===1115,'B1 inventory count mismatch');
+let b1Effective=0;for(const id of b1InventoryIds){const w=byId.get(id);if(qualityGroups(w).some(g=>String(g).startsWith('b1:')))b1Effective++;}
+console.log('B1_CONTRAST_PASS3 '+JSON.stringify({...b1Audit,inventory:b1InventoryIds.size,effective:b1Effective,groups:Object.keys(b1ContrastSpecs).length,ambiguityPairs:b1AmbiguousPairs.size}));
 for(const set of reviewedThematicSets){
  const stat=coverage[set.level];if(!stat)continue;
  stat.sets++;for(const id of set.wordIds)if(byId.has(id)){stat.setCards++;assert(cached.has(id),'missing coverage '+id);}

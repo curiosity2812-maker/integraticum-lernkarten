@@ -87,6 +87,32 @@ for(const [a,b] of reviewedAmbiguityExamples){
  assert(x&&y,'missing reviewed ambiguity example '+a+' '+b);
  assert(qualityConflict(x,y,'ru')&&qualityConflict(y,x,'ru'),'context-dependent distractor exclusion '+a+' '+b);
 }
+// Regression fixtures based on the actual update 19 screenshots.
+// A valid fallback is preferable to three unrelated distractors.
+const screenshotCases=[
+ ['bank-seat',['das Schwimmbad','das Kino','das Lokal','die Tür','die Tasche','die Lampe']],
+ ['moment-time',['der Regen']],
+ ['ein-bisschen-amount',['das Glas','am besten','wie viel']]
+];
+for(const [id,blocked] of screenshotCases){
+ const w=byId.get(id);assert(!!w,'missing screenshot fixture '+id);
+ for(const mode of ['translation','reverse_choice','listening']){
+  const out=qualityDistractors(w,pool,'ru',seed,3,()=>true,mode);
+  assert(!out.some(x=>blocked.includes(x.de)),'screenshot distractor regression '+id+' '+mode);
+  if(mode==='translation')assert(out.every(x=>qualityGroups(w).some(g=>qualityGroups(x).includes(g))),'semantic class missing '+id);
+ }
+}
+assert(!qualityGroups({id:'bank-seat',de:'die Bank'}).some(g=>qualityGroups({id:'bank-finance',de:'die Bank'}).includes(g)),'Bank homonym conflated');
+const seat=byId.get('bank-seat'),moment=byId.get('moment-time');
+const unrelated={...seat,id:'fake-cinema',de:'das Kino',ru:'кинотеатр',topic:seat.topic,topics:seat.topics};
+assert(!qualityRank(seat,[unrelated],'ru',seed).length,'shared broad topic accepted');
+const oldChoices={mode:'reverse_choice',index:1,correct:1,results:[{ok:true}],queue:[{id:moment.id,exercise:'cards'},{id:seat.id,question:{mode:'reverse_choice',options:['das Schwimmbad','das Kino','die Bank','das Lokal']}}]};
+assert(refreshPendingPedagogicalQuestions(oldChoices,id=>byId.get(id),pool,'ru',seed),'legacy weak choices not migrated');
+assert(oldChoices.index===1&&oldChoices.correct===1&&oldChoices.results.length===1&&oldChoices.queue[0].exercise==='cards','completed progress lost in quality migration');
+assert(!oldChoices.queue[1].question?.options?.includes('das Kino'),'legacy weak options retained');
+assert(!refreshPendingPedagogicalQuestions(oldChoices,id=>byId.get(id),pool,'ru',seed),'quality migration is not idempotent');
+contextTrainingRows=bank;
+assert(!contextualQuestion('context_choice',seat,'ru',seed)?.options.includes('Tasche'),'reported context still offered');
 const cached=new Map();
 for(const w of pool){
  const out=qualityDistractors(w,pool,'ru',seed);

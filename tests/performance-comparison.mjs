@@ -49,7 +49,20 @@ async function measure(version){
   await p.goto('http://127.0.0.1:8766/'+version+'/');
   await p.waitForFunction(()=>window.integraticumAuthReady&&window.integraticumFullCatalog==='ready',{},{timeout:120000});
   const startupMs=Math.round(performance.now()-start);
-  const catalog=await p.evaluate(async()=>{const bytes=new TextEncoder().encode(JSON.stringify(CATALOG));const hash=await crypto.subtle.digest('SHA-256',bytes);const identity=CATALOG.map(w=>[w.id,w.level,w.a1Reviewed,w.a2Reviewed,w.b1Reviewed]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));const identityHash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(identity)));return {total:CATALOG.length,visible:window.integraticumDictionaryCount,ids:new Set(CATALOG.map(w=>w.id)).size,identityHash:Array.from(new Uint8Array(identityHash),b=>b.toString(16).padStart(2,'0')).join(''),contentHash:Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')};});
+  const catalog=await p.evaluate(async()=>{
+   const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value)))),b=>b.toString(16).padStart(2,'0')).join('');
+   const identity=cards=>cards.map(w=>[w.id,w.level,w.a1Reviewed,w.a2Reviewed,w.b1Reviewed,w.level_verified,w.dictionary_duplicate]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+   const payment=CATALOG.filter(w=>w.id==='b1-zahlung-payment');
+   if(payment.length!==1)throw Error('Expected one payment card');
+   // Both versions load the same current JSON assets. Only this documented CEFR
+   // correction is permitted to differ from the historical runtime.
+   const normalized=CATALOG.map(w=>w.id==='b1-zahlung-payment'?{...w,level:'',level_verified:false}:w);
+   const stable=cards=>[...cards].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+   return {total:CATALOG.length,visible:window.integraticumDictionaryCount,ids:new Set(CATALOG.map(w=>w.id)).size,
+    payment:{id:payment[0].id,de:payment[0].de,level:payment[0].level,verified:payment[0].level_verified},
+    identityHash:await sha(identity(CATALOG)),contentHash:await sha(stable(CATALOG)),
+    normalizedIdentityHash:await sha(identity(normalized)),normalizedContentHash:await sha(stable(normalized))};
+  });
   await p.evaluate(()=>go('account'));
   await p.locator('#authEmail').fill('bench-'+version+'-'+randomUUID()+'@example.test');
   await p.locator('#authPassword').fill('Test-only-123');
@@ -79,13 +92,17 @@ async function measure(version){
 }
 try{
  const before=await measure('before'),after=await measure('after');
- // The historical performance baseline predates reviewed linguistic corrections.
- const {contentHash:beforeHash,...beforeIdentity}=before.catalog;
- const {contentHash:afterHash,...afterIdentity}=after.catalog;
- assert.deepEqual(afterIdentity,beforeIdentity,'Catalog counts, exact IDs and reviewed level metadata must remain equal');
- assert.equal(after.catalog.ids,after.catalog.total,'Catalog IDs must be unique');
- // Pin both known fingerprints from regression run 152; do not silently accept new content changes.
- assert.equal(beforeHash,'d091fb13bef6fb86bbdea57e6f452129d4be52512a52053bf7960176efa59277','Historical catalog fingerprint changed');
- assert.equal(afterHash,'7677bac79ef6ff53173dcb6acd19bd727f1bd0e03c64ca253237faa850793cd7','Updated catalog fingerprint changed; review catalog differences before refreshing fingerprint');
+ // This is a comparison of two runtimes with identical current JSON assets,
+ // not a comparison against stale content fingerprints from an older dataset.
+ const a=before.catalog,b=after.catalog;
+ for(const k of ['total','visible','ids'])assert.equal(b[k],a[k],'Catalog '+k+' changed');
+ assert.equal(a.ids,a.total,'Historical catalog IDs must be unique');
+ assert.equal(b.ids,b.total,'Updated catalog IDs must be unique');
+ assert.deepEqual(a.payment,{id:'b1-zahlung-payment',de:'die Zahlung',level:'',verified:false},'Unexpected historical CEFR classification');
+ assert.deepEqual(b.payment,{id:'b1-zahlung-payment',de:'die Zahlung',level:'A2',verified:true},'Approved CEFR correction missing');
+ assert.equal(a.identityHash,a.normalizedIdentityHash,'Historical normalization unexpectedly changed data');
+ assert.equal(a.contentHash,a.normalizedContentHash,'Historical normalization unexpectedly changed content');
+ assert.equal(b.normalizedIdentityHash,a.identityHash,'Unexpected catalog ID or reviewed metadata changes beyond die Zahlung');
+ assert.equal(b.normalizedContentHash,a.contentHash,'Unexpected catalog content changes beyond die Zahlung');
  console.log('PERFORMANCE_COMPARISON '+JSON.stringify({baseline:beforeRef,before,after}));
 }finally{server.close();}

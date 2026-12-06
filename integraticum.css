@@ -166,8 +166,15 @@ form > button { margin-bottom: var(--space-2); }
 .progress > div { height: 100%; background: var(--action); }
 .choice { display: block; width: 100%; text-align: left; margin: 8px 0; background: var(--surface); color: var(--ink); border-color: var(--line); }
 .choice.picked { background: var(--lilac); border-color: #8c628c; }
-.choice.right { background: #dcebd9; border-color: #598262; }
-.choice.wrong { background: var(--rose); border-color: #a75a54; }
+.choice.right, .matching-row select.right { background: #dcebd9; border-color: #598262; color: #254a30; }
+.choice.wrong, .matching-row select.wrong { background: #f6d9d5; border-color: #a34e48; color: #802e2a; }
+.choice.incorrect { background: #f2efe9; border-color: #d4cec3; color: #625c54; }
+#view[data-view="session"] button.choice.right:disabled { background: #dcebd9; border-color: #598262; color: #254a30; opacity: 1; }
+#view[data-view="session"] button.choice.wrong:disabled { background: #f6d9d5; border-color: #a34e48; color: #802e2a; opacity: 1; }
+#view[data-view="session"] button.choice.incorrect:disabled { background: #f2efe9; border-color: #d4cec3; color: #625c54; opacity: 1; }
+#view[data-view="session"] .matching-row select.right:disabled,
+#view[data-view="session"] .matching-row select.wrong:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+#view[data-view="session"] button.recall-missed { background: #f6d9d5; border-color: #a34e48; color: #802e2a; }
 
 .v6-banner {
   display: grid;

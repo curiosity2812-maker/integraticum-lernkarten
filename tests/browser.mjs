@@ -388,7 +388,7 @@ console.log(name+': A2 search, sense-aware grammar chips at three screen sizes, 
 await p.waitForFunction(()=>typeof contextTrainingRows!=='undefined'&&contextTrainingRows.length>0,{},{timeout:60000});
 const newModes=await p.evaluate(()=>{
  const pool=allWords().filter(reviewedLexeme);
- return Object.values(exerciseRegistry).filter(x=>x.enabled).map(x=>({mode:x.id,id:(isLexicalMode(x.id)?pool.find(w=>lexicalQuestion(x.id,w,pool,'ru',()=>0.3)):pool.find(w=>w.de==='die Wohnung'))?.id}));
+ return Object.values(exerciseRegistry).filter(x=>x.enabled).map(x=>({mode:x.id,id:(x.id==='choice'?pool.find(w=>pedagogicalSenseCue(w,pool,'ru')!==null&&qualityDistractors(w,pool,'ru',()=>0.3).length===3):isLexicalMode(x.id)?pool.find(w=>lexicalQuestion(x.id,w,pool,'ru',()=>0.3)):pool.find(w=>w.de==='die Wohnung'))?.id}));
 });
 assert.equal(newModes.length,21);
 const exerciseEvents=[];
@@ -431,6 +431,12 @@ for(const {mode,id} of newModes){
  assert.ok(result.done&&result.events.length&&result.events.every(h=>h.ok),name+' grading '+mode);
  exerciseEvents.push(...result.events.map(h=>h.eventId));
 }
+// Exercise the intentional fallback using the actual DOM, without pretending it is choice.
+await p.evaluate(()=>{const pool=allWords().filter(reviewedLexeme);const w=pool.find(w=>pedagogicalSenseCue(w,pool,'ru')===null||qualityDistractors(w,pool,'ru',()=>0.3).length!==3);if(!w)throw Error('Missing fallback fixture');startSession([w.id],'choice');});
+assert.equal(await p.evaluate(()=>exerciseMode(session.queue[session.index])),'recall',name+' unsafe choice fallback');
+await p.getByRole('button',{name:'Показать ответ',exact:true}).click();
+await p.getByRole('button',{name:'Вспомнил',exact:true}).click();
+assert.ok(await p.evaluate(()=>session.index===session.queue.length&&data.history.at(-1).ok&&data.history.at(-1).mode==='recall'),name+' fallback grading');
 // Exercise wrong-answer feedback without changing the completed-mode assertions.
 const wrongFixture=newModes.find(x=>x.mode==='article');
 await p.evaluate(id=>startSession([id],'article'),wrongFixture.id);

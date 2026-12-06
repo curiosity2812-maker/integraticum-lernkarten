@@ -49,7 +49,7 @@ async function measure(version){
   await p.goto('http://127.0.0.1:8766/'+version+'/');
   await p.waitForFunction(()=>window.integraticumAuthReady&&window.integraticumFullCatalog==='ready',{},{timeout:120000});
   const startupMs=Math.round(performance.now()-start);
-  const catalog=await p.evaluate(async()=>{const bytes=new TextEncoder().encode(JSON.stringify(CATALOG));const hash=await crypto.subtle.digest('SHA-256',bytes);return {total:CATALOG.length,visible:window.integraticumDictionaryCount,ids:new Set(CATALOG.map(w=>w.id)).size,contentHash:Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')};});
+  const catalog=await p.evaluate(async()=>{const bytes=new TextEncoder().encode(JSON.stringify(CATALOG));const hash=await crypto.subtle.digest('SHA-256',bytes);const identity=CATALOG.map(w=>[w.id,w.level,w.a1Reviewed,w.a2Reviewed,w.b1Reviewed]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])));const identityHash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(identity)));return {total:CATALOG.length,visible:window.integraticumDictionaryCount,ids:new Set(CATALOG.map(w=>w.id)).size,identityHash:Array.from(new Uint8Array(identityHash),b=>b.toString(16).padStart(2,'0')).join(''),contentHash:Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')};});
   await p.evaluate(()=>go('account'));
   await p.locator('#authEmail').fill('bench-'+version+'-'+randomUUID()+'@example.test');
   await p.locator('#authPassword').fill('Test-only-123');
@@ -79,6 +79,13 @@ async function measure(version){
 }
 try{
  const before=await measure('before'),after=await measure('after');
- assert.deepEqual(after.catalog,before.catalog,'Catalog content counts must remain equal');
+ // The historical performance baseline predates reviewed linguistic corrections.
+ const {contentHash:beforeHash,...beforeIdentity}=before.catalog;
+ const {contentHash:afterHash,...afterIdentity}=after.catalog;
+ assert.deepEqual(afterIdentity,beforeIdentity,'Catalog counts, exact IDs and reviewed level metadata must remain equal');
+ assert.equal(after.catalog.ids,after.catalog.total,'Catalog IDs must be unique');
+ // Pin both known fingerprints from regression run 152; do not silently accept new content changes.
+ assert.equal(beforeHash,'d091fb13bef6fb86bbdea57e6f452129d4be52512a52053bf7960176efa59277','Historical catalog fingerprint changed');
+ assert.equal(afterHash,'7677bac79ef6ff53173dcb6acd19bd727f1bd0e03c64ca253237faa850793cd7','Updated catalog fingerprint changed; review catalog differences before refreshing fingerprint');
  console.log('PERFORMANCE_COMPARISON '+JSON.stringify({baseline:beforeRef,before,after}));
 }finally{server.close();}

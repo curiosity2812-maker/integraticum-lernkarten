@@ -184,6 +184,29 @@ for(const mode of Object.keys(exerciseRegistry)){
 }
 for(const mode of ['typing','recall','reverse_choice','context_write'])assert(!canHearLearningWord(mode,false,false),'answer exposed by audio '+mode);
 for(const tense of ['Präsens','Perfekt','Präteritum'])assert(learningInstruction('verb_forms',{}, {detail:'er / sie / es · '+tense}).includes(tense),'missing tense '+tense);
+
+for(const row of bank.filter(r=>r.level==='A1')){
+ assert(!!row.explanation?.ru?.trim()&&!!row.explanation?.de?.trim(),'missing A1 explanation '+row.id);
+}
+const feedbackFixtures=[
+ [{mode:'article',correct:'der',prompt:'Tisch'},'die','Tisch'],
+ [{mode:'plural',correct:'die Bücher',prompt:'das Buch'},'die Buch','Bücher'],
+ [{mode:'context_prep',correct:'auf',contextRule:'warten auf + Akkusativ'},'mit','mit'],
+ [{mode:'context_choice',correct:'obwohl',contextRule:'Nebensatz'},'weil','weil'],
+ [{mode:'context_case',correct:'Dativ',detail:'mit + ?',contextRule:'mit + Dativ'},'Akkusativ','Akkusativ'],
+ [{mode:'synonyms',prompt:'anfangen',correct:'beginnen',relation:{targetMeaning:'начинать',ru:'Начало действия',de:'Beginn'},optionDetails:[{de:'beginnen',gloss:'начинать'},{de:'aufhören',gloss:'заканчивать'}]},'aufhören','заканчивать'],
+ [{mode:'antonyms',prompt:'groß',correct:'klein',relation:{targetMeaning:'маленький',ru:'Размер предмета',de:'Größe'},optionDetails:[{de:'klein',gloss:'маленький'},{de:'jung',gloss:'молодой'}]},'jung','молодой'],
+ [{mode:'word_formation',prompt:'wohnen',correct:'die Wohnung',relation:{targetMeaning:'квартира',ru:'основа wohn-',de:'Stamm wohn-'},optionDetails:[{de:'die Wohnung',gloss:'квартира'},{de:'das Haus',gloss:'дом'}]},'das Haus','дом']
+];
+for(const [q,selected,detail] of feedbackFixtures){
+ const out=learningAnswerExplanation(q,{},selected);
+ assert(out.includes(selected)&&out.includes(detail),'wrong answer feedback '+q.mode);
+ const correct=learningAnswerExplanation(q,{},q.correct);
+ assert(correct.length>0&&!correct.includes('Твой ответ:'),'correct answer feedback '+q.mode);
+}
+const match={options:['стол','стул'],pairs:[{de:'der Tisch',translation:'стол'},{de:'der Stuhl',translation:'стул'}]};
+assert(matchingAnswerExplanation(match,match.pairs[0],1).includes('der Stuhl'),'matching wrong answer explanation');
+assert(matchingAnswerExplanation(match,match.pairs[0],0)==='','matching correct answer explanation');
 return {checks,coverage,examples};
 `);
 console.log('LEARNING_QUALITY '+JSON.stringify(run(lists,sets,bank)));

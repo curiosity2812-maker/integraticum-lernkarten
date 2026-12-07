@@ -4169,6 +4169,21 @@ function learningSkillAttempts(history){
 function learningModeOptions(){
  return [['smart',uiText('Смешанный','Gemischt')],...Object.values(exerciseRegistry).filter(x=>x.enabled&&(!['listening','dictation'].includes(x.id)||wordAudioAvailable())).map(x=>[x.id,uiText(x.ru,x.de)])];
 }
+// Group the existing modes without changing their persistent IDs or scoring.
+function learningModeGroups(){
+ const groups=[
+  ['basic',uiText('Основные упражнения','Grundübungen'),['smart','cards','choice','typing','recall','reverse_choice','matching']],
+  ['grammar',uiText('Грамматика','Grammatik'),['article','plural','verb_forms','conjugation','verb_government']],
+  ['audio',uiText('Аудирование и диктанты','Hören und Diktate'),['listening','dictation']],
+  ['relations',uiText('Лексические связи','Wortbeziehungen'),['synonyms','antonyms','word_formation']],
+  ['context',uiText('Упражнения в контексте','Übungen im Kontext'),['context_choice','context_prep','context_case','context_form','context_write']]
+ ];
+ const allowed=new Map(learningModeOptions());
+ return groups.map(([id,label,modes])=>({id,label,options:modes.filter(m=>allowed.has(m)).map(m=>[m,allowed.get(m)])})).filter(g=>g.options.length);
+}
+function learningModeSelect(current){
+ return '<div class="field"><label for="learningModeSelect">'+uiText('Режим','Übungsmodus')+'</label><select id="learningModeSelect" onchange="learningMode=this.value;render()">'+learningModeGroups().map(g=>'<optgroup label="'+e(g.label)+'">'+g.options.map(([v,t])=>'<option value="'+e(v)+'" '+(v===current?'selected':'')+'>'+e(t)+'</option>').join('')+'</optgroup>').join('')+'</select></div>';
+}
 function isSupportedLearningMode(mode){return mode==='smart'||exerciseRegistry[mode]?.enabled===true;}
 function isLexicalMode(mode){return contextModes.includes(mode)||['article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation'].includes(mode);}
 function buildLearningQueue(ids,mode,history,writing,hasWord,random=Math.random,questionFor=()=>null){
@@ -4820,7 +4835,7 @@ function accountView(){const u=window.integraticumUser;if(!window.integraticumAu
 /* Account-scoped preferences with local cache and workspace synchronization. */
 let comfortKey='',comfortCache=null;
 function normalizeComfort(raw){
- const p={favorites:[],recent:[],recentTimes:{},dailyGoal:20,newGoal:10,reviewGoal:20,planLevel:'A1',textSize:'normal',focus:false,orthography:'ch'},valid=x=>typeof x==='string'&&/^(thematic|personal|word):.{1,300}$/.test(x);
+ const p={favorites:[],recent:[],recentTimes:{},dailyGoal:20,newGoal:10,reviewGoal:20,planLevel:'A1',textSize:'normal',focus:false,orthography:'ch',speechVoice:'',speechRate:0.85},valid=x=>typeof x==='string'&&/^(thematic|personal|word):.{1,300}$/.test(x);
  if(!raw||typeof raw!=='object')return p;
  p.favorites=[...new Set((Array.isArray(raw.favorites)?raw.favorites:[]).filter(valid))].slice(0,1000);
  p.recent=[...new Set((Array.isArray(raw.recent)?raw.recent:[]).filter(x=>valid(x)&&!x.startsWith('word:')))].slice(0,12);
@@ -4829,7 +4844,7 @@ function normalizeComfort(raw){
  for(const k of ['newGoal','reviewGoal'])if([0,5,10,15,20,30,50].includes(raw[k]))p[k]=raw[k];
  if(['A1','A2','B1'].includes(raw.planLevel))p.planLevel=raw.planLevel;
  if(['normal','large','larger'].includes(raw.textSize))p.textSize=raw.textSize;
- p.focus=raw.focus===true;p.orthography=raw.orthography==='de'?'de':'ch';return p;
+ p.focus=raw.focus===true;p.orthography=raw.orthography==='de'?'de':'ch';p.speechVoice=typeof raw.speechVoice==='string'?raw.speechVoice.slice(0,300):'';p.speechRate=[0.65,0.85,1].includes(raw.speechRate)?raw.speechRate:0.85;return p;
 }
 function comfortPrefs(){
  const key=KEY+':comfort:'+(accountDataUid?'uid:'+accountDataUid:'guest');
@@ -4837,7 +4852,7 @@ function comfortPrefs(){
  return comfortCache;
 }
 function saveComfort(capture=true){const p=comfortPrefs();try{localStorage.setItem(comfortKey,JSON.stringify(p));}catch{showNotice(uiText('Настройки сохранены только до перезагрузки.','Einstellungen bleiben nur bis zum Neuladen erhalten.'),'warning');}if(capture)window.integraticumWorkspace?.capture();}
-function setComfort(key,value){if(!['dailyGoal','newGoal','reviewGoal','planLevel','textSize','focus','orthography'].includes(key))return;const p=comfortPrefs();Object.assign(p,normalizeComfort({...p,[key]:value}));saveComfort();if(key==='focus'&&page==='session'){applyComfort();const t=document.querySelector('.focus-toolbar');if(t)t.outerHTML=focusToggleHtml();document.querySelector('.focus-toolbar button')?.focus();}else render();}
+function setComfort(key,value){if(!['dailyGoal','newGoal','reviewGoal','planLevel','textSize','focus','orthography','speechVoice','speechRate'].includes(key))return;const p=comfortPrefs();Object.assign(p,normalizeComfort({...p,[key]:value}));saveComfort();if(key==='focus'&&page==='session'){applyComfort();const t=document.querySelector('.focus-toolbar');if(t)t.outerHTML=focusToggleHtml();document.querySelector('.focus-toolbar button')?.focus();}else render();}
 function favoriteLabel(on){return on?uiText('Убрать из избранного','Aus Favoriten entfernen'):uiText('В избранное','Zu Favoriten hinzufügen');}
 function favoriteButton(kind,id){
  const key=kind+':'+id,on=comfortPrefs().favorites.includes(key),label=favoriteLabel(on);
@@ -4880,7 +4895,7 @@ function dailyPlanModel(cards,selectedIds,records,history,prefs,now=new Date()){
  const done=dailySplit(history,records,now),available=new Map(cards.filter(w=>w?.id&&(w.ru||w.uk)&&!w.dictionary_duplicate).map(w=>[w.id,w])),selected=[...new Set(selectedIds)].filter(id=>available.has(id)),scope=selected.length?selected:[...available.values()].filter(w=>reviewedLexeme(w)&&w.level===prefs.planLevel).map(w=>w.id);
  const newLeft=Math.max(0,prefs.newGoal-done.fresh.length),reviewLeft=Math.max(0,prefs.reviewGoal-done.review.length);
  const dueIds=[...available.keys()].filter(id=>records[id]?.seen>0&&Number.isFinite(records[id].due)&&records[id].due<=+now).sort((a,b)=>records[a].due-records[b].due||a.localeCompare(b));
- const review=dueIds.filter(id=>!done.today.has(id)).slice(0,reviewLeft);
+ const review=dueIds.filter(id=>!done.today.has(id)).slice(0,reviewLeft); // Daily goals count unique words; additional due words remain in the review section.
  const fresh=scope.filter(id=>!(records[id]?.seen>0)&&!done.today.has(id)).slice(0,newLeft);
  const used=new Set([...done.today,...review,...fresh]);
  const errors=progressAnalysis(history,+now).filter(x=>available.has(x.id)&&!used.has(x.id)&&records[x.id]?.seen>0).slice(0,5).map(x=>x.id);errors.forEach(id=>used.add(id));
@@ -4918,13 +4933,26 @@ function comfortSettings(){
 function applyComfort(){const p=comfortPrefs();document.documentElement.dataset.textSize=p.textSize;document.body.classList.toggle('training-focus',page==='session'&&p.focus);}
 function focusToggleHtml(){const p=comfortPrefs();return '<div class="focus-toolbar"><button class="secondary" aria-pressed="'+p.focus+'" onclick="setComfort(\'focus\',!comfortPrefs().focus)">'+(p.focus?uiText('Выйти из режима концентрации','Fokusmodus verlassen'):uiText('Режим концентрации','Fokusmodus'))+'</button></div>';}
 
+function germanSpeechVoices(voices){return (voices||[]).filter(v=>/^de(?:[-_]|$)/i.test(v.lang||''));}
+function chooseGermanVoice(voices,preferred,orthography){
+ const german=germanSpeechVoices(voices),tag=orthography==='ch'?'de-ch':'de-de';
+ return german.find(v=>preferred&&v.voiceURI===preferred)||german.find(v=>String(v.lang).toLowerCase().replace('_','-')===tag)||german.find(v=>String(v.lang).toLowerCase()==='de-de')||german[0]||null;
+}
+function speechVoiceOptions(){
+ const p=comfortPrefs(),voices=germanSpeechVoices(window.speechSynthesis?.getVoices?.()||[]);
+ return '<option value="">'+uiText('Автоматически','Automatisch')+'</option>'+voices.filter(v=>v.voiceURI).map(v=>'<option value="'+e(v.voiceURI)+'" '+(v.voiceURI===p.speechVoice?'selected':'')+'>'+e(v.name||v.voiceURI)+' · '+e(v.lang)+'</option>').join('');
+}
+function speechSettings(){
+ const p=comfortPrefs();
+ return '<div class="field"><label for="speechVoice">'+uiText('Голос произношения','Aussprache-Stimme')+'</label><select id="speechVoice" onchange="setComfort(\'speechVoice\',this.value)">'+speechVoiceOptions()+'</select><p class="tiny muted">'+uiText('Доступность голосов зависит от устройства. Если швейцарского голоса нет, используется другой немецкий голос.','Verfügbare Stimmen hängen vom Gerät ab. Wenn keine Schweizer Stimme verfügbar ist, wird eine andere deutsche Stimme verwendet.')+'</p></div><div class="field"><label for="speechRate">'+uiText('Скорость произношения','Sprechgeschwindigkeit')+'</label><select id="speechRate" onchange="setComfort(\'speechRate\',Number(this.value))">'+[[0.65,uiText('Медленно','Langsam')],[0.85,uiText('Обычно','Normal')],[1,uiText('Естественно','Natürlich')]].map(([v,t])=>'<option value="'+v+'" '+(v===p.speechRate?'selected':'')+'>'+e(t)+'</option>').join('')+'</select></div><button type="button" class="secondary" onclick="speakWord(\'Guten Tag! Wie geht es dir?\')">'+uiText('Прослушать пример','Beispiel anhören')+'</button>';
+}
 function orthographySettings(){
  const p=comfortPrefs();
  return `<div class="field"><label for="orthography">${uiText('Орфография немецкого языка','Deutsche Rechtschreibung')}</label><select id="orthography" onchange="setComfort('orthography',this.value)"><option value="ch" ${p.orthography==='ch'?'selected':''}>🇨🇭 Schweizer Standarddeutsch (CH)</option><option value="de" ${p.orthography==='de'?'selected':''}>🇩🇪 Standarddeutsch (DE)</option></select><p class="foot">${uiText('В заданиях принимаются нормативные варианты: Straße / Strasse. Выбор меняет отображение.','In Übungen werden die normgerechten Varianten akzeptiert: Straße / Strasse. Die Auswahl ändert die Anzeige.')}</p><p class="tiny">${eg('die Straße · groß · heißen · der Fuß')}</p></div>`;
 }
-function settingsView(){return `<h1>${uiText('Настройки','Einstellungen')}</h1><section class="card"><div class="field"><label for="uiLanguage">${uiText('Язык сайта','Sprache der Website')}</label><select id="uiLanguage" onchange="setUiLanguage(this.value)"><option value="ru" ${uiLanguage==='ru'?'selected':''}>Русский</option><option value="de" ${uiLanguage==='de'?'selected':''}>Deutsch</option></select></div><div class="field"><label for="lang">${uiText('Язык перевода карточек','Übersetzungssprache der Lernkarten')}</label><select id="lang" onchange="data.lang=this.value;save();render()"><option value="ru" ${data.lang==='ru'?'selected':''}>Русский</option><option value="uk" ${data.lang==='uk'?'selected':''}>Українська</option></select></div>${orthographySettings()}</section>${comfortSettings()}<section class="card"><h2>${uiText('Помощь и знакомство','Hilfe und Einführung')}</h2><p class="muted">${uiText('Посмотри, как устроены основные разделы сайта.','Lerne die wichtigsten Bereiche des Lernraums kennen.')}</p><button class="secondary wide" onclick="guideOpen(true)">${uiText('Повторить знакомство с сайтом','Einführung wiederholen')}</button></section><section class="card"><h3>${uiText('Резервное копирование','Datensicherung')}</h3><p class="foot">${uiText('Локальные данные могут исчезнуть при очистке памяти браузера.','Lokale Daten können beim Löschen der Browserdaten verloren gehen.')}</p><div class="actions">${btn(uiText('Скачать JSON','JSON herunterladen'),"exportData()",'')}${btn(uiText('Импорт JSON','JSON importieren'),"document.getElementById('importFile').click()")}</div><input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importData(this.files[0])"></section><section class="card"><h3>${uiText('Сведения','Informationen')}</h3><p class="foot">Integraticum · Dein Lernraum</p></section>`}
+function settingsView(){return `<h1>${uiText('Настройки','Einstellungen')}</h1><section class="card"><div class="field"><label for="uiLanguage">${uiText('Язык сайта','Sprache der Website')}</label><select id="uiLanguage" onchange="setUiLanguage(this.value)"><option value="ru" ${uiLanguage==='ru'?'selected':''}>Русский</option><option value="de" ${uiLanguage==='de'?'selected':''}>Deutsch</option></select></div><div class="field"><label for="lang">${uiText('Язык перевода карточек','Übersetzungssprache der Lernkarten')}</label><select id="lang" onchange="data.lang=this.value;save();render()"><option value="ru" ${data.lang==='ru'?'selected':''}>Русский</option><option value="uk" ${data.lang==='uk'?'selected':''}>Українська</option></select></div>${orthographySettings()}${speechSettings()}</section>${comfortSettings()}<section class="card"><h2>${uiText('Помощь и знакомство','Hilfe und Einführung')}</h2><p class="muted">${uiText('Посмотри, как устроены основные разделы сайта.','Lerne die wichtigsten Bereiche des Lernraums kennen.')}</p><button class="secondary wide" onclick="guideOpen(true)">${uiText('Повторить знакомство с сайтом','Einführung wiederholen')}</button></section><section class="card"><h3>${uiText('Резервное копирование','Datensicherung')}</h3><p class="foot">${uiText('Локальные данные могут исчезнуть при очистке памяти браузера.','Lokale Daten können beim Löschen der Browserdaten verloren gehen.')}</p><div class="actions">${btn(uiText('Скачать JSON','JSON herunterladen'),"exportData()",'')}${btn(uiText('Импорт JSON','JSON importieren'),"document.getElementById('importFile').click()")}</div><input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importData(this.files[0])"></section><section class="card"><h3>${uiText('Сведения','Informationen')}</h3><p class="foot">Integraticum · Dein Lernraum</p></section>`}
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='integraticum-backup-v02.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}async function importData(file){if(!file)return;try{let x=JSON.parse(await file.text());if(x.version!==2||!Array.isArray(x.sets)||!Array.isArray(x.custom)||!x.records||!Array.isArray(x.history))throw Error('format');if(confirm(uiText('Заменить все локальные данные содержимым файла?','Alle lokalen Daten durch den Dateiinhalt ersetzen?'))){data={...structuredClone(defaults),...x};save();go('home')}}catch{showNotice(uiText('Файл не подходит для версии 0.2. Импорт не выполнен.','Die Datei ist nicht mit Version 0.2 kompatibel. Import abgebrochen.'),'error')}}
-window.integraticumBridge={get data(){return data},word,startSet,save,switchAccount(uid){if(accountDataUid===uid)return;closeCourseConfirmation();closeQuickAdd();guideActive=false;guideStep=0;guideAccount=null;if(page==='guide')page='home';accountDataUid=uid;const key=uid?KEY+':'+uid:KEY;const existing=load(key);for(const k of Object.keys(data))delete data[k];Object.assign(data,structuredClone(defaults),existing);learningSetup=false;learningSet='';learningSource='library';learningOrder='new';learningFilter={level:'all',topic:'all',part:'all'};releaseSessionView();selectedSet=null;selectedWord=null;editor=null;importPreview=[];bulkTarget=null;thematicSearchQuery='';thematicSelected='';thematicWordOrigin=null;masteryLevel='';masteryTopic='';feedback=null;answer='';revealed=false;if(['session','set','editor','bulk','thematicSet','word'].includes(page))page='account';window.render?.()}};window.render=render;
+window.integraticumBridge={get data(){return data},word,startSet,save,switchAccount(uid){if(accountDataUid===uid)return;closeCourseConfirmation();closeQuickAdd();guideActive=false;guideStep=0;guideAccount=null;if(page==='guide')page='home';accountDataUid=uid;const key=uid?KEY+':'+uid:KEY;const existing=load(key);for(const k of Object.keys(data))delete data[k];Object.assign(data,structuredClone(defaults),existing);learningSetup=false;learningSet='';learningSource='library';learningThematicLevel='all';learningThematicQuery='';learningOrder='new';learningFilter={level:'all',topic:'all',part:'all'};releaseSessionView();selectedSet=null;selectedWord=null;editor=null;importPreview=[];bulkTarget=null;thematicSearchQuery='';thematicSelected='';thematicWordOrigin=null;masteryLevel='';masteryTopic='';feedback=null;answer='';revealed=false;if(['session','set','editor','bulk','thematicSet','word'].includes(page))page='account';window.render?.()}};window.render=render;
 
 
 /* Grammar support for reviewed cards. Match part and sense, never spelling alone. */
@@ -5011,9 +5039,11 @@ function grammarSupportHtml(w) {
     if (!('speechSynthesis' in window)) { showNotice(uiText("Произношение не поддерживается этим браузером.","Dieser Browser unterstützt die Aussprache nicht."),'error'); return; }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'de-DE'; utterance.rate = 0.85;
-    const voices = window.speechSynthesis.getVoices();
-    const german = voices.find(v => v.lang.toLowerCase().startsWith('de'));
+    const prefs=comfortPrefs();
+    utterance.rate=prefs.speechRate;
+    const voices=window.speechSynthesis.getVoices();
+    const german=chooseGermanVoice(voices,prefs.speechVoice,prefs.orthography);
+    utterance.lang=german?.lang||'de-DE';
     if (german) utterance.voice = german;
     utterance.onerror = ({error}) => {
       if (!['canceled', 'interrupted'].includes(error)) showNotice(uiText("Не удалось воспроизвести немецкое произношение. Проверьте немецкий голос в настройках устройства.","Die deutsche Aussprache konnte nicht abgespielt werden. Prüfe die deutsche Stimme in den Geräteeinstellungen."),'error');
@@ -5021,6 +5051,7 @@ function grammarSupportHtml(w) {
     window.speechSynthesis.speak(utterance);
   }
   window.integraticumSpeakText = speech;
+  window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{const select=document.getElementById('speechVoice');if(select)select.innerHTML=speechVoiceOptions();});
   window.integraticumSpeak = function(id, kind) {
     const w = word(id);
     if (w) speech(kind === 'example' ? w.example : w.de);
@@ -5696,6 +5727,7 @@ function learningTopicKey(w,topic){return topic==='all'||w.topic===topic||w.topi
 function learningLevelMatches(w,level){return level==='all'||(level==='unknown'?!w.level_verified:w.level_verified===true&&w.level===level);}
 function learningTopicOptions(cards,level){const raw=new Set(),keys=new Set();for(const w of cards){if(!learningLevelMatches(w,level)||translation(w)==='—')continue;for(const t of [w.topic,...(w.topics||[])]){if(!t)continue;const k=thematicAlias.get(t);if(k)keys.add(k);else raw.add(t);}}return [...thematicGroups.filter(x=>keys.has(x[0])).map(x=>[x[0],uiText(x[1],x[2])]),...[...raw].sort().map(t=>[t,topicLabel(t)])];}
 
+let learningThematicLevel='all',learningThematicQuery='';
 let learningSource='library',learningSet='',learningCount=10,learningMode='smart',learningOrder='new',learningFilter={level:'all',topic:'all',part:'all'},learningSetup=false;
 function learningPool(){
  if(learningSource==='thematic')return (thematicSets().find(x=>x.id===learningSet)?.wordIds||[]).map(word).filter(Boolean);
@@ -5709,7 +5741,24 @@ function learningPool(){
 function learningCandidates(){let pool=learningPool().filter(hasLearningCard);if(learningOrder==='new')pool=pool.filter(w=>!rec(w.id));else if(learningOrder==='due')pool=pool.filter(due);if(isLexicalMode(learningMode)){if(['listening','dictation'].includes(learningMode)&&!wordAudioAvailable())return [];const reviewedPool=reviewedLearningPool();pool=pool.filter(w=>lexicalQuestion(learningMode,w,reviewedPool,data.lang,()=>0));}return learningOrder==='due'?pool.sort((a,b)=>rec(a.id).due-rec(b.id).due):pool;}
 function v6StartLearning(){const pool=learningCandidates();if(!pool.length)return showNotice(uiText("Нет слов по выбранным условиям. Измените фильтры.","Keine passenden Wörter. Passe die Filter an."),'warning');const chosen=pool.slice(0,learningCount);if(learningSource==='course'){for(const w of chosen)if(!data.custom.some(x=>x.id===w.id))data.custom.push(w);}const ids=uniqueIds(chosen.map(w=>w.id));if(learningSource==='library'&&document.getElementById('saveLearningSet')?.checked){const name=document.getElementById('learningName')?.value.trim()||'Подборка '+new Date().toLocaleDateString('ru-RU');data.sets.push({id:crypto.randomUUID(),name,wordIds:ids,description:'Подборка из библиотеки',level:learningFilter.level,topic:learningFilter.topic});save();}learningSetup=false;startSession(ids,learningMode);}
 function learningSelect(label,values,current,handler){return '<div class="field"><label>'+e(label)+'</label><select onchange="'+handler+'">'+values.map(([v,t])=>'<option value="'+e(v)+'" '+(v===current?'selected':'')+'>'+e(t)+'</option>').join('')+'</select></div>';}
+function learningThematicMatches(sets,level,query,selected=''){
+ const scoped=sets.filter(s=>level==='all'||s.level===level);
+ const matches=query.trim()?thematicSearchMatches(scoped,query):scoped;
+ return selected&&!matches.some(s=>s.id===selected)?[...matches,...sets.filter(s=>s.id===selected)]:matches;
+}
+function learningThematicOptions(){
+ return [['',uiText('Выберите набор','Lernset auswählen')],...learningThematicMatches(thematicSets(),learningThematicLevel,learningThematicQuery,learningSet).map(x=>[x.id,x.level+' · '+thematicTitle(x)+' · '+x.wordIds.length])];
+}
+function learningThematicControls(){
+ const levels=['all',...new Set(thematicSets().map(s=>s.level))];
+ return learningSelect(uiText('Уровень набора','Niveau des Lernsets'),levels.map(l=>[l,l==='all'?uiText('Все уровни','Alle Niveaus'):l]),learningThematicLevel,"learningThematicLevel=this.value;learningSet='';render()")+
+ '<div class="field"><label for="learningThematicQuery">'+uiText('Поиск набора','Lernset suchen')+'</label><input id="learningThematicQuery" type="search" value="'+e(learningThematicQuery)+'" placeholder="'+uiText('Например, мебель / Möbel','Zum Beispiel Möbel / мебель')+'" oninput="filterLearningThematic(this.value)"></div>'+
+ '<div class="field"><label for="learningThematicSet">'+uiText('Тематический набор','Thematisches Lernset')+'</label><select id="learningThematicSet" onchange="learningSet=this.value;render()">'+learningThematicOptionHtml()+'</select></div>';
+}
+function learningThematicOptionHtml(){return learningThematicOptions().map(([v,t])=>'<option value="'+e(v)+'" '+(v===learningSet?'selected':'')+'>'+e(t)+'</option>').join('');}
+function filterLearningThematic(value){learningThematicQuery=value;const el=document.getElementById('learningThematicSet');if(el)el.innerHTML=learningThematicOptionHtml();}
 function chooseLearning(source,id=''){
+  if(source==='thematic'){learningThematicLevel=thematicSets().find(s=>s.id===id)?.level||'all';learningThematicQuery='';}
   learningSource=source;learningSet=id;
   if(source==='thematic'||source==='personal'){
     learningOrder=learningPool().some(w=>!rec(w.id))?'new':'all';
@@ -5849,14 +5898,14 @@ function v6Plan(){
  const groups=[['started',uiText("Начатые наборы","Begonnene Lernsets")],['new',uiText("Не начатые наборы","Neue Lernsets")],['done',uiText("Завершённые наборы","Abgeschlossene Lernsets")]];
  return '<h1>'+ uiText("Заучивание","Vokabeltraining") +'</h1>'+dailyPlanCard()+'<section class="card"><button class="wide" '+(pending.length?'':'disabled')+' onclick="resumeLearning('+ (pending[0]?.i??-1)+')">'+ uiText("Продолжить заучивание","Weiterlernen") +'</button><button class="wide secondary" onclick="chooseLearning(\'library\')">'+ uiText("Начать новое заучивание","Neues Training starten") +'</button></section>'+ (pending.length?'<section class="card"><h2>'+ uiText("Незавершённые занятия","Offene Trainingseinheiten") +'</h2>'+pending.map(({x,i})=>'<p><button class="secondary" onclick="resumeLearning('+i+')">'+uiText("Продолжить","Fortsetzen")+' · '+x.index+' / '+x.queue.length+'</button></p>').join('')+'</section>':'')+groups.map(([status,label])=>'<section class="card"><h2>'+label+'</h2>'+ (unifiedLearningSets().filter(x=>learningSetStatus(x).status===status).map(x=>{const p=learningSetStatus(x);return '<div class="item learning-set-summary"><b>'+e(x.name)+'</b><p class="tiny muted">'+e(x.sourceLabel)+'</p><progress max="'+Math.max(1,p.total)+'" value="'+p.mastered+'"></progress><p>'+uiText("Усвоено","Gefestigt")+' '+p.mastered+' '+uiText("из","von")+' '+p.total+' · '+uiText("начато","begonnen")+' '+p.seen+'</p><button class="secondary" data-id="'+e(x.id)+'" data-source="'+e(x.source)+'" onclick="chooseLearning(this.dataset.source,this.dataset.id);if(![\'personal\',\'thematic\'].includes(this.dataset.source)&&this.dataset.status!==\'new\'){learningOrder=\'all\';render()} " data-status="'+status+'">'+(status==='done'?uiText("Повторить","Wiederholen"):status==='started'?uiText("Продолжить","Fortsetzen"):uiText("Начать","Starten"))+'</button></div>'}).join('')||'<p class="muted">'+ uiText("Пока нет наборов.","Noch keine Lernsets vorhanden.") +'</p>')+'</section>').join('')+'<section class="card"><button class="secondary" onclick="chooseLearning(\'review\')">'+ uiText("Слова к повторению","Fällige Wörter") +'</button><button class="secondary" onclick="chooseLearning(\'mistakes\')">'+ uiText("Работа над ошибками","Fehlertraining") +'</button></section>';
  }
- const source=learningSelect(uiText("Источник слов","Wortquelle"),[['library',uiText("Библиотека слов","Wörterbuch")],['thematic',uiText('Готовые наборы','Thematische Lernsets')],['personal',uiText("Мои наборы","Meine Lernsets")],['course',uiText("Учебные наборы","Kurslernsets")],['mistakes',uiText("Мои ошибки","Meine Fehler")],['review',uiText("Повторение","Wiederholung")]],learningSource,"learningSource=this.value;learningOrder=['mistakes','review','thematic'].includes(this.value)?'all':'new';render()");
+ const source=learningSelect(uiText("Источник слов","Wortquelle"),[['library',uiText("Библиотека слов","Wörterbuch")],['thematic',uiText('Готовые наборы','Thematische Lernsets')],['personal',uiText("Мои наборы","Meine Lernsets")],['course',uiText("Учебные наборы","Kurslernsets")],['mistakes',uiText("Мои ошибки","Meine Fehler")],['review',uiText("Повторение","Wiederholung")]],learningSource,"learningSource=this.value;learningSet='';learningThematicLevel='all';learningThematicQuery='';learningOrder=['mistakes','review','thematic'].includes(this.value)?'all':'new';render()");
  let controls='';
- if(learningSource==='thematic')controls=learningSelect(uiText('Тематический набор','Thematisches Lernset'),[['',uiText('Выберите набор','Lernset auswählen')],...thematicSets().map(x=>[x.id,x.level+' · '+thematicTitle(x)+' · '+x.wordIds.length])],learningSet,'learningSet=this.value;render()');
+ if(learningSource==='thematic')controls=learningThematicControls();
  if(learningSource==='course')controls=learningSelect(uiText("Учебный набор","Kurslernset"),[['',uiText("Выберите набор","Lernset auswählen")],...(window.integraticumCourse?.learningSets()||[]).map(x=>[x.id,x.name+' · '+(x.visibility==='public'?uiText("Общий","Öffentlich"):uiText("Группа","Gruppe"))+' · '+x.count])],learningSet,'learningSet=this.value;render()');
  if(learningSource==='personal')controls=learningSelect(uiText("Личный набор","Eigenes Lernset"),[['',uiText("Выберите набор","Lernset auswählen")],...data.sets.map(x=>[x.id,x.name+' · '+x.wordIds.length])],learningSet,'learningSet=this.value;render()');
  if(learningSource==='library'){const cards=dictionaryCards(),topics=learningTopicOptions(cards,learningFilter.level),parts=[...new Set(cards.map(w=>w.part).filter(Boolean))];controls=learningSelect(uiText("Уровень","Sprachniveau"),[['all',uiText("Все уровни","Alle Niveaus")],...['A1','A2','B1','B2','C1','C2'].map(x=>[x,x]),['unknown',uiText("Неопределённый уровень","Nicht bestätigtes Niveau")]],learningFilter.level,'learningFilter.level=this.value;learningFilter.topic=\'all\';learningFilter.part=\'all\';render()')+learningSelect(uiText("Тема","Thema"),[['all',uiText("Все темы","Alle Themen")],...topics],learningFilter.topic,'learningFilter.topic=this.value;render()')+learningSelect(uiText("Часть речи","Wortart"),[['all',uiText("Все части речи","Alle Wortarten")],...parts.map(x=>[x,typeName(x)])],learningFilter.part,'learningFilter.part=this.value;render()');}
  const count=learningCandidates().length;
- return '<h1>'+ uiText("Новое заучивание","Neues Vokabeltraining") +'</h1><button class="secondary" onclick="learningSetup=false;render()">'+ uiText("Назад","Zurück") +'</button><section class="card">'+source+controls+learningSelect(uiText("Какие слова","Wortauswahl"),[['new',uiText("Только новые","Nur neue Wörter")],['due',uiText("Пора повторить","Fällige Wörter")],['all',uiText("Все подходящие","Alle passenden Wörter")]],learningOrder,'learningOrder=this.value;render()')+learningSelect(uiText("Количество слов","Anzahl Wörter"),[5,10,15,20,30,50].map(x=>[String(x),String(x)]),String(learningCount),'learningCount=Number(this.value);render()')+learningSelect(uiText("Режим","Übungsmodus"),learningModeOptions(),learningMode,'learningMode=this.value;render()')+(learningSource==='library'?'<label><input type="checkbox" id="saveLearningSet" checked> '+uiText("Сохранить подборку","Lernset speichern")+'</label><input id="learningName" placeholder="'+uiText("Название подборки","Name des Lernsets")+'">':'')+'<p>'+uiText("Доступно слов:","Verfügbare Wörter:")+' <b>'+count+'</b></p><button class="wide" '+(count?'':'disabled')+' onclick="v6StartLearning()">'+uiText("Начать занятие","Training starten")+' ('+Math.min(count,learningCount)+')</button></section>';
+ return '<h1>'+ uiText("Новое заучивание","Neues Vokabeltraining") +'</h1><button class="secondary" onclick="learningSetup=false;render()">'+ uiText("Назад","Zurück") +'</button><section class="card">'+source+controls+learningSelect(uiText("Какие слова","Wortauswahl"),[['new',uiText("Только новые","Nur neue Wörter")],['due',uiText("Пора повторить","Fällige Wörter")],['all',uiText("Все подходящие","Alle passenden Wörter")]],learningOrder,'learningOrder=this.value;render()')+learningSelect(uiText("Количество слов","Anzahl Wörter"),[5,10,15,20,30,50].map(x=>[String(x),String(x)]),String(learningCount),'learningCount=Number(this.value);render()')+learningModeSelect(learningMode)+(learningSource==='library'?'<label><input type="checkbox" id="saveLearningSet" checked> '+uiText("Сохранить подборку","Lernset speichern")+'</label><input id="learningName" placeholder="'+uiText("Название подборки","Name des Lernsets")+'">':'')+'<p>'+uiText("Доступно слов:","Verfügbare Wörter:")+' <b>'+count+'</b></p><button class="wide" '+(count?'':'disabled')+' onclick="v6StartLearning()">'+uiText("Начать занятие","Training starten")+' ('+Math.min(count,learningCount)+')</button></section>';
 }
 
 
@@ -5913,7 +5962,7 @@ try{
 
  let workspaceStop=null,workspaceUid=null,workspaceReady=false,workspaceApplying=false,workspaceBase=new Map(),workspaceRemote=new Map(),workspacePending=new Map(),workspaceSending=new Set();
  const workspaceFields=['lang','writing','newCount','reviewCount','selectedSets'];
- const comfortFields={comfortDailyGoal:'dailyGoal',comfortNewGoal:'newGoal',comfortReviewGoal:'reviewGoal',comfortPlanLevel:'planLevel',comfortTextSize:'textSize',comfortFocus:'focus',comfortOrthography:'orthography'};
+ const comfortFields={comfortDailyGoal:'dailyGoal',comfortNewGoal:'newGoal',comfortReviewGoal:'reviewGoal',comfortPlanLevel:'planLevel',comfortTextSize:'textSize',comfortFocus:'focus',comfortOrthography:'orthography',comfortSpeechRate:'speechRate'};
  function workspaceItems(){const items=new Map();for(const kind of ['sets','custom','learningSessions'])for(const item of data[kind]||[]){const key=item.id||item.learningId;if(key)items.set(kind+':'+key,{kind,key,payload:JSON.stringify(item),deleted:false});}for(const key of workspaceFields)items.set('settings:'+key,{kind:'settings',key,payload:JSON.stringify(data[key]),deleted:false});const p=comfortPrefs();for(const [key,field] of Object.entries(comfortFields))items.set('settings:'+key,{kind:'settings',key,payload:JSON.stringify(p[field]),deleted:false});items.set('settings:comfortRecent',{kind:'settings',key:'comfortRecent',payload:JSON.stringify(p.recent.map(key=>({key,at:p.recentTimes[key]}))),deleted:false});for(const key of p.favorites)items.set('comfortFavorite:'+key,{kind:'comfortFavorite',key,payload:'true',deleted:false});return items;}
  function workspaceQueueKey(uid){return KEY+':workspacePending:'+uid;}
  function workspaceStore(){try{localStorage.setItem(workspaceQueueKey(workspaceUid),JSON.stringify([...workspacePending]));}catch(e){console.warn('Workspace queue storage failed',e)}}

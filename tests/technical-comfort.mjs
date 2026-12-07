@@ -35,4 +35,13 @@ assert.deepEqual(api.learningThematicMatches(sets,'all','мебель').map(s=>s
 assert.deepEqual(api.learningThematicMatches(sets,'B1','').map(s=>s.id),['b']);
 assert.deepEqual(api.learningThematicMatches(sets,'A1','unknown','a').map(s=>s.id),['a']);
 assert.deepEqual(api.learningThematicMatches(sets,'A1','unknown'),[]);
-console.log('TECHNICAL_COMFORT PASS 20 checks');
+const url='https://integraticum.web.app/';
+assert.ok(s.includes('<link rel="canonical" href="'+url+'">'));
+assert.ok(!s.includes('www.integraticum.web.app'));
+assert.ok(!/\b(?:src|href|action)\s*=\s*["']http:\/\//i.test(s),'no literal insecure resource or link');
+const sharing=new Function(slice('const OFFICIAL_SITE_URL=','async function copyOfficialLink(')+'\nlet german=false; function uiText(a,b){return german?b:a;} return {siteInvitationText,setGerman:v=>german=v};')();
+assert.equal(sharing.siteInvitationText('INT-ABC123'),'Integraticum · Dein Lernraum\nСайт: '+url+'\nКод приглашения: INT-ABC123');
+sharing.setGerman(true);
+assert.equal(sharing.siteInvitationText('INT-ABC123'),'Integraticum · Dein Lernraum\nWebsite: '+url+'\nEinladungscode: INT-ABC123');
+assert.equal((s.match(/<\/html>/g)||[]).length,1);
+console.log('TECHNICAL_COMFORT PASS 26 checks');

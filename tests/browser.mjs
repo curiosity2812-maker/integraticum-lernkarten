@@ -213,6 +213,18 @@ await p.waitForFunction(()=>comfortPrefs().orthography==='ch',{},{timeout:60000}
 assert.equal(await p.evaluate(()=>displayGerman('die Straße')),'die Strasse');
 assert.ok(await p.evaluate(()=>classifyTyped('die Strasse',{de:'die Straße',part:'noun'}).ok));
 console.log(name+': orthography selector, normative answer and cross-device sync passed');
+await p.evaluate(()=>{chooseLearning('thematic');});
+assert.equal(await p.locator('#learningModeSelect optgroup').count(),await p.evaluate(()=>learningModeGroups().length));
+await p.locator('#learningThematicQuery').fill('Möbel');
+assert.ok(await p.locator('#learningThematicSet option').count()>1);
+assert.ok(await p.evaluate(()=>[...document.querySelector('#learningThematicSet').options].slice(1).every(o=>learningThematicOptions().some(([v])=>v===o.value))));
+await p.evaluate(()=>go('settings'));
+await p.locator('#speechRate').selectOption('0.65');
+await q.waitForFunction(()=>comfortPrefs().speechRate===0.65,{},{timeout:60000});
+await p.locator('#speechRate').selectOption('0.85');
+await q.waitForFunction(()=>comfortPrefs().speechRate===0.85,{},{timeout:60000});
+console.log(name+': grouped modes, thematic search and speech rate sync passed');
+
 await p.evaluate(()=>{toggleFavorite('word:cloud-test');rememberRecent('personal','cloud-set');setComfort('newGoal',30);setComfort('textSize','larger');setComfort('focus',true);});
 await q.waitForFunction(()=>{const c=comfortPrefs();return c.favorites.includes('word:cloud-test')&&c.recent.includes('personal:cloud-set')&&c.newGoal===30&&c.textSize==='larger'&&c.focus;},{},{timeout:60000});
 assert.equal(await q.locator('html').getAttribute('data-text-size'),'larger');

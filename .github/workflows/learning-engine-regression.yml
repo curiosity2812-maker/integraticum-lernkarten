@@ -1,7 +1,7 @@
 name: Learning engine isolated regression
 on:
   push:
-    branches: [feature/learning-engine-v2, feature/plural-context-training, feature/thematic-layout-polish, feature/learning-quality-v18, fix/pedagogical-quality-v20]
+    branches: [feature/learning-engine-v2, feature/plural-context-training, feature/thematic-layout-polish, feature/learning-quality-v18, fix/pedagogical-quality-v20, feature/swiss-orthography-v21]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +25,7 @@ jobs:
           java-version: '21'
       - name: Check JavaScript exercise logic
         run: |
+          node tests/swiss-orthography.mjs
           node tests/learning-engine-integration.mjs
           node tests/learning-audio-matching.mjs
           node tests/learning-lexical-relations.mjs

@@ -28,6 +28,8 @@ assert.equal(api.classifyTyped('die strasse',street).errorType,'spelling');
 assert.equal(api.orthographyEqual('Er heisst Paul.','Er heißt Paul.'),true);
 assert.equal(api.orthographyEqual('Er heist Paul.','Er heißt Paul.'),false);
 assert.equal(api.orthographyEqual('Waßer','Wasser'),false);
+assert.equal(api.orthographyEqual('das Schloß an der Strasse','das Schloss an der Straße'),false);
+assert.equal(api.classifyTyped('das Schloß an der Strasse',noun('das Schloss an der Straße')).ok,false);
 assert.equal(api.normalizeComfort(null).orthography,'ch');
 assert.equal(api.normalizeComfort({orthography:'de'}).orthography,'de');
 assert.equal(api.normalizeComfort({orthography:'invalid'}).orthography,'ch');

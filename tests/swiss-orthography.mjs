@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const s=readFileSync('index.html','utf8');
+assert.equal((s.match(/<\/html>/g)||[]).length,1,'single HTML document');
+assert.equal((s.match(/id="authEmail"/g)||[]).length,1,'single account form template');
+assert.equal((s.match(/<\/script>/g)||[]).length,2,'no duplicated scripts');
 const from=s.indexOf('function norm(s)'),to=s.indexOf('function checkTyped()',from);
 const exercise=s.slice(s.indexOf('const exerciseRegistry='),s.indexOf('function startSession('));
 const helpers=s.slice(s.indexOf('function qualityHasMultipleSenses('),s.indexOf('function choiceSenseCue('));
@@ -42,4 +45,4 @@ assert.equal(api.qualityConflict(mass,measure,'ru'),true);
 assert.equal(api.qualityHasMultipleSenses(measure,pool,'ru'),true);
 assert.notEqual(mass.id,measure.id);
 assert.equal(measure.de,'die Maße');
-console.log('SWISS_ORTHOGRAPHY PASS '+(checks+16)+' checks');
+console.log('SWISS_ORTHOGRAPHY PASS '+(checks+19)+' checks');

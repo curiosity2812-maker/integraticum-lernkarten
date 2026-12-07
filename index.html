@@ -4463,9 +4463,10 @@ function spellingInput(input,expected){return /[ßẞ]/u.test(String(expected))?
 function spellingTarget(expected){return swissSpelling(expected);}
 function orthographyEqual(input,expected){
  const actual=writtenExact(input),target=writtenExact(expected);
- // Only expand the Eszett positions in the reference, never arbitrary double-s.
- const pattern=Array.from(target,c=>c==='ß'?'(?:ß|ss)':c==='ẞ'?'(?:ẞ|SS)':c.replace(/[.*+?^$\u007b\u007d()|[\]\\]/g,'\\function orthographyEqual(input,expected){return writtenExact(spellingInput(input,expected))===writtenExact(spellingTarget(expected));}')).join('');
- return new RegExp('^(?:'+pattern+')
+ // Only expand Eszett positions in the reference, never arbitrary double-s.
+ const pattern=Array.from(target,c=>c==='ß'?'(?:ß|ss)':c==='ẞ'?'(?:ẞ|SS)':'\\u{'+c.codePointAt(0).toString(16)+'}').join('');
+ return new RegExp('^(?:'+pattern+')$','u').test(actual);
+}
 function displayGerman(s){return typeof comfortPrefs==='function'&&comfortPrefs().orthography==='ch'?swissSpelling(s):String(s??'');}
 function eg(s){return e(displayGerman(s));}
 function writtenExact(s){return String(s||'').normalize('NFC').trim().replace(/\s+/g,' ');}

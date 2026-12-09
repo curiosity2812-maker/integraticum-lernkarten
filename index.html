@@ -5899,9 +5899,11 @@ try{
     const merged=new Map();
     for(const h of data.history)merged.set(h.eventId||JSON.stringify([h.id,h.at,h.mode,h.ok]),h);
     for(const d of snapshot.docs){const h={...d.data(),eventId:d.id};merged.set(d.id,h);}
-    data.history=[...merged.values()].sort((a,b)=>a.at-b.at).slice(-2000);
+    const completeHistory=[...merged.values()].sort((a,b)=>a.at-b.at);
+    // Limit only the local activity log, never the history used to restore review intervals.
     const records={...data.records},byWord=new Map();
-    for(const h of data.history)byWord.set(h.id,reviewRecord(byWord.get(h.id),h));
+    for(const h of completeHistory)byWord.set(h.id,reviewRecord(byWord.get(h.id),h));
+    data.history=completeHistory.slice(-2000);
     for(const [id,record] of byWord){const old=records[id];if(!old||record.seen>=old.seen)records[id]=record;}
     data.records=records;save();
    }

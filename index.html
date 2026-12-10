@@ -4576,12 +4576,47 @@ function skipQuestion(){
 }
 function nextQuestion(){if(!feedback)return;if(exerciseMode(session.queue[session.index])==='matching')return finishMatchingQuestion(session.queue[session.index]);let item=session.queue[session.index],w=word(item.id),mode=exerciseMode(item),ok=feedback.ok,r=rec(w.id)||{seen:0,streak:0};const entry={id:w.id,ok,mode,partial:!!feedback.partial,errorType:feedback.errorType||(ok?'correct':'recall'),at:Date.now(),eventId:crypto.randomUUID()};data.records[w.id]=reviewRecord(r,entry);data.history.push(entry);window.integraticumCloud?.record(entry);if(data.history.length>2000)data.history=data.history.slice(-2000);session.results.push({id:w.id,ok});if(ok)session.correct++;if(!ok&&item.tries<1)session.queue.push({...item,id:w.id,tries:item.tries+1,exercise:mode,...(item.choiceIds?{choiceIds:shuffleLearning(item.choiceIds)}:{}),...(item.question?{question:{...item.question,options:shuffleLearning(item.question.options)}}:{})});session.index++;answer='';revealed=false;feedback=null;persistLearning();render()}
 function releaseSessionView(){session=null;answer='';feedback=null;revealed=false;window.speechSynthesis?.cancel?.();}function pauseSession(){if(confirm(uiText("Приостановить занятие? Можно продолжить позже.","Training pausieren? Du kannst später weiterlernen."))){persistLearning();releaseSessionView();learningSetup=false;go('plan')}}function endSession(){persistLearning();releaseSessionView();learningSetup=false;go('plan')}
+// Diagnostics are opt-in; the report contains only aggregate counts.
+const reviewDiagnosticEnabled=new URLSearchParams(location.search).get('reviewdiag')==='1';
+let reviewDiagnosticState={};
+function reviewDiagnosticStats(workspace,lookup,now=Date.now()){
+ const result={records:0,overdue:0,overdueInCatalog:0,overdueTrainable:0,overdueMissing:0,overdueBlocked:0,future:0,invalid:0,localHistory:Array.isArray(workspace.history)?workspace.history.length:0,futureBeyond7Days:0,futureBeyond30Days:0};
+ for(const [id,r] of Object.entries(workspace.records||{})){
+  result.records++;
+  if(!r||!Number.isFinite(r.due)){result.invalid++;continue;}
+  if(r.due>now){result.future++;if(r.due-now>7*86400000)result.futureBeyond7Days++;if(r.due-now>30*86400000)result.futureBeyond30Days++;continue;}
+  result.overdue++;const card=lookup(id);
+  if(!card){result.overdueMissing++;continue;}
+  result.overdueInCatalog++;if(hasLearningCard(card))result.overdueTrainable++;else result.overdueBlocked++;
+ }
+ return result;
+}
+function reviewCloudStats(events,now=Date.now()){
+ const records=Object.create(null),lastSuccess=new Map();let quickSuccess=0,invalidAnswers=0;
+ for(const h of [...events].sort((a,b)=>a.at-b.at)){
+  if(!h||typeof h.id!=='string'||!Number.isFinite(h.at)){invalidAnswers++;continue;}
+  const last=lastSuccess.get(h.id);
+  if(h.ok&&last!==undefined&&h.at-last<86400000)quickSuccess++;
+  if(h.ok)lastSuccess.set(h.id,h.at);else lastSuccess.delete(h.id);
+  records[h.id]=reviewRecord(records[h.id],h);
+ }
+ return {...reviewDiagnosticStats({records,history:events},word,now),answers:events.length,quickSuccess,invalidAnswers};
+}
+function reviewDiagnosticReport(){
+ const now=Date.now();
+ return {version:'23-diagnostic-1',auth:!window.integraticumAuthReady?'loading':accountDataUid?'signed-in':'guest',catalog:window.integraticumFullCatalog||'loading',sync:window.integraticumProgressStatus||'pending',guest:reviewDiagnosticStats(load(KEY),word,now),current:reviewDiagnosticStats(data,word,now),...reviewDiagnosticState};
+}
+function reviewDiagnosticPanel(){
+ if(!reviewDiagnosticEnabled)return '';
+ return '<section class="card"><h3>Диагностика интервального повторения</h3><p class="muted">Только числовые показатели, без имени, email, пароля и слов. Дождитесь загрузки словаря и облачного прогресса.</p><textarea id="reviewDiagnosticReport" readonly rows="15" style="width:100%;font-family:monospace;font-size:12px" aria-label="Диагностический отчёт">'+e(JSON.stringify(reviewDiagnosticReport(),null,2))+'</textarea><button class="secondary wide" onclick="document.getElementById(\'reviewDiagnosticReport\').select()">Выделить отчёт для копирования</button></section>';
+}
+function reviewWordCount(n){const last=n%10,teen=n%100;return n+' '+(last===1&&teen!==11?'слово':last>=2&&last<=4&&(teen<12||teen>14)?'слова':'слов');}
 function reviewView(){
   let dueList=allWords().filter(due).sort((a,b)=>rec(a.id).due-rec(b.id).due);
-  let fresh=allWords().filter(w=>!rec(w.id)).slice(0,15);
-  let available=dueList.length?dueList.slice(0,15):fresh;
-  let label=dueList.length?uiText('Повторить до 15 слов','Bis zu 15 Wörter wiederholen'):uiText('Начать изучение 15 новых слов','15 neue Wörter lernen');
-  return `<h1>Wiederholung</h1><section class="card hero"><h2>${dueList.length} ${uiText('слов для повторения','Wörter zur Wiederholung')}</h2><p class="muted">${dueList.length?uiText('Повторим слова, которые уже изучали.','Wiederhole bereits gelernte Wörter.'):uiText('Пока нет слов для повторения. Можно начать с новых слов.','Noch keine fälligen Wörter. Du kannst neue Wörter lernen.')}</p><button class="wide" ${!available.length?'disabled':''} onclick="startSession(${JSON.stringify(available.map(w=>w.id)).replace(/"/g,"'")},'smart')">${label}</button></section>${dueList.slice(0,30).map(w=>`<div class="item row"><b>${eg(w.de)}</b><span class="muted tiny">${e(translation(w))}</span></div>`).join('')}`;
+  let fresh=allWords().filter(w=>!rec(w.id)&&hasLearningCard(w)).slice(0,15);
+  let available=dueList.length?dueList.filter(hasLearningCard).slice(0,15):fresh;
+  let label=dueList.length?uiText('Повторить '+reviewWordCount(available.length),available.length+' '+(available.length===1?'Wort':'Wörter')+' wiederholen'):uiText('Начать изучение: '+reviewWordCount(available.length),available.length+' neue '+(available.length===1?'Wort':'Wörter')+' lernen');
+  return `<h1>Wiederholung</h1><section class="card hero"><h2>${dueList.length} ${uiText('слов для повторения','Wörter zur Wiederholung')}</h2><p class="muted">${dueList.length?uiText('Повторим слова, которые уже изучали.','Wiederhole bereits gelernte Wörter.'):uiText('Пока нет слов для повторения. Можно начать с новых слов.','Noch keine fälligen Wörter. Du kannst neue Wörter lernen.')}</p><button class="wide" ${!available.length?'disabled':''} onclick="startSession(${JSON.stringify(available.map(w=>w.id)).replace(/"/g,"'")},'smart')">${label}</button></section>${dueList.slice(0,30).map(w=>`<div class="item row"><b>${eg(w.de)}</b><span class="muted tiny">${e(translation(w))}</span></div>`).join('')}${reviewDiagnosticPanel()}`;
 }
 const progressCategories=[['context_choice','Слово в контексте','context_choice'],['context_prep','Предлоги','context_prep'],['context_case','Падежи','context_case'],['context_form','Формы слов в контексте','context_form'],['context_write','Заполнение пропуска','context_write'],['article_wrong','Неверный артикль','typing'],['article_missing','Пропущен артикль','typing'],['spelling','Орфография','typing'],['meaning','Значение и перевод','choice'],['listening','Распознавание на слух','listening'],['plural','Множественное число','plural'],['verb_forms','Временные формы глаголов','verb_forms'],['conjugation','Спряжение','conjugation'],['verb_government','Управление глаголов','verb_government'],['synonyms','Синонимы','synonyms'],['antonyms','Антонимы','antonyms'],['word_formation','Словообразование','word_formation'],['card_mismatch','Несовпадение с записью в карточке','typing'],['empty','Незнакомые слова','recall'],['recall','Не удалось вспомнить','recall']];
 function progressAnalysis(history,now=Date.now()){const map=new Map(),day=86400000;for(const h of [...history].sort((a,b)=>a.at-b.at)){let x=map.get(h.id)||{id:h.id,n:0,score:0,streak:0,types:{}};if(h.ok){x.streak++;x.score*=0.5;for(const k of Object.keys(x.types))x.types[k]*=0.5;}else{const weight=Math.pow(0.5,Math.max(0,now-h.at)/(14*day));x.n++;x.streak=0;x.score+=weight;const k=h.errorType||'recall';x.types[k]=(x.types[k]||0)+weight;}map.set(h.id,x);}return [...map.values()].filter(x=>x.n&&x.streak<3&&x.score>=0.15).sort((a,b)=>b.score-a.score);}
@@ -4924,7 +4959,7 @@ function orthographySettings(){
 }
 function settingsView(){return `<h1>${uiText('Настройки','Einstellungen')}</h1><section class="card"><div class="field"><label for="uiLanguage">${uiText('Язык сайта','Sprache der Website')}</label><select id="uiLanguage" onchange="setUiLanguage(this.value)"><option value="ru" ${uiLanguage==='ru'?'selected':''}>Русский</option><option value="de" ${uiLanguage==='de'?'selected':''}>Deutsch</option></select></div><div class="field"><label for="lang">${uiText('Язык перевода карточек','Übersetzungssprache der Lernkarten')}</label><select id="lang" onchange="data.lang=this.value;save();render()"><option value="ru" ${data.lang==='ru'?'selected':''}>Русский</option><option value="uk" ${data.lang==='uk'?'selected':''}>Українська</option></select></div>${orthographySettings()}</section>${comfortSettings()}<section class="card"><h2>${uiText('Помощь и знакомство','Hilfe und Einführung')}</h2><p class="muted">${uiText('Посмотри, как устроены основные разделы сайта.','Lerne die wichtigsten Bereiche des Lernraums kennen.')}</p><button class="secondary wide" onclick="guideOpen(true)">${uiText('Повторить знакомство с сайтом','Einführung wiederholen')}</button></section><section class="card"><h3>${uiText('Резервное копирование','Datensicherung')}</h3><p class="foot">${uiText('Локальные данные могут исчезнуть при очистке памяти браузера.','Lokale Daten können beim Löschen der Browserdaten verloren gehen.')}</p><div class="actions">${btn(uiText('Скачать JSON','JSON herunterladen'),"exportData()",'')}${btn(uiText('Импорт JSON','JSON importieren'),"document.getElementById('importFile').click()")}</div><input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importData(this.files[0])"></section><section class="card"><h3>${uiText('Сведения','Informationen')}</h3><p class="foot">Integraticum · Dein Lernraum</p></section>`}
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='integraticum-backup-v02.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}async function importData(file){if(!file)return;try{let x=JSON.parse(await file.text());if(x.version!==2||!Array.isArray(x.sets)||!Array.isArray(x.custom)||!x.records||!Array.isArray(x.history))throw Error('format');if(confirm(uiText('Заменить все локальные данные содержимым файла?','Alle lokalen Daten durch den Dateiinhalt ersetzen?'))){data={...structuredClone(defaults),...x};save();go('home')}}catch{showNotice(uiText('Файл не подходит для версии 0.2. Импорт не выполнен.','Die Datei ist nicht mit Version 0.2 kompatibel. Import abgebrochen.'),'error')}}
-window.integraticumBridge={get data(){return data},word,startSet,save,switchAccount(uid){if(accountDataUid===uid)return;closeCourseConfirmation();closeQuickAdd();guideActive=false;guideStep=0;guideAccount=null;if(page==='guide')page='home';accountDataUid=uid;const key=uid?KEY+':'+uid:KEY;const existing=load(key);for(const k of Object.keys(data))delete data[k];Object.assign(data,structuredClone(defaults),existing);learningSetup=false;learningSet='';learningSource='library';learningOrder='new';learningFilter={level:'all',topic:'all',part:'all'};releaseSessionView();selectedSet=null;selectedWord=null;editor=null;importPreview=[];bulkTarget=null;thematicSearchQuery='';thematicSelected='';thematicWordOrigin=null;masteryLevel='';masteryTopic='';feedback=null;answer='';revealed=false;if(['session','set','editor','bulk','thematicSet','word'].includes(page))page='account';window.render?.()}};window.render=render;
+window.integraticumBridge={get data(){return data},word,startSet,save,switchAccount(uid){if(accountDataUid===uid)return;closeCourseConfirmation();closeQuickAdd();guideActive=false;guideStep=0;guideAccount=null;if(page==='guide')page='home';accountDataUid=uid;const key=uid?KEY+':'+uid:KEY;const existing=load(key);for(const k of Object.keys(data))delete data[k];Object.assign(data,structuredClone(defaults),existing);if(reviewDiagnosticEnabled)reviewDiagnosticState={accountAtSwitch:reviewDiagnosticStats(data,word)};learningSetup=false;learningSet='';learningSource='library';learningOrder='new';learningFilter={level:'all',topic:'all',part:'all'};releaseSessionView();selectedSet=null;selectedWord=null;editor=null;importPreview=[];bulkTarget=null;thematicSearchQuery='';thematicSelected='';thematicWordOrigin=null;masteryLevel='';masteryTopic='';feedback=null;answer='';revealed=false;if(['session','set','editor','bulk','thematicSet','word'].includes(page))page='account';window.render?.()}};window.render=render;
 
 
 /* Grammar support for reviewed cards. Match part and sense, never spelling alone. */
@@ -5884,7 +5919,7 @@ try{
 
  const {word,startSet,save}=window.integraticumBridge;
  let progressUnsubscribe=null;
- const progressStatus=(value)=>{window.integraticumProgressStatus=value;if(['progress','mastery','home'].includes(page)||page==='plan'&&!learningSetup)window.render?.()};
+ const progressStatus=(value)=>{window.integraticumProgressStatus=value;if(['progress','mastery','home','review'].includes(page)||page==='plan'&&!learningSetup)window.render?.()};
  function syncProgress(user){
   progressUnsubscribe?.();progressUnsubscribe=null;
   if(!user){progressStatus('Войдите для облачного сохранения.');return;}
@@ -5895,6 +5930,7 @@ try{
    if(auth.currentUser?.uid!==user.uid||accountDataUid!==user.uid)return;
    const changed=!receivedProgress||snapshot.docChanges().length>0;
    if(changed){
+    if(reviewDiagnosticEnabled)reviewDiagnosticState.beforeLatestMerge=reviewDiagnosticStats(data,word);
     receivedProgress=true;
     const merged=new Map();
     for(const h of data.history)merged.set(h.eventId||JSON.stringify([h.id,h.at,h.mode,h.ok]),h);
@@ -5907,6 +5943,7 @@ try{
     for(const [id,record] of byWord){const old=records[id];if(!old||record.seen>=old.seen)records[id]=record;}
     data.records=records;save();
    }
+   if(reviewDiagnosticEnabled){const events=snapshot.docs.map(d=>d.data());const info={...reviewCloudStats(events),afterMerge:reviewDiagnosticStats(data,word),pendingWrites:snapshot.metadata.hasPendingWrites};if(snapshot.metadata.fromCache)reviewDiagnosticState.cache=info;else reviewDiagnosticState.server=info;}
    progressStatus(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites?'Локальная копия прогресса':'Облачный прогресс загружен');
    if(!snapshot.metadata.fromCache&&!snapshot.metadata.hasPendingWrites) captureActivity(user.uid,snapshot.docs);
    if(!snapshot.metadata.fromCache){const ids=new Set(snapshot.docs.map(d=>d.id));for(const h of data.history)if(h.eventId&&!ids.has(h.eventId))window.integraticumCloud.record(h);}

@@ -706,6 +706,17 @@ await teacherPage.getByRole('button',{name:'Активность группы',e
 await waitForActivity(teacherPage);
 assert.equal(await teacherPage.locator('#adminActivityGroup').count(),0);
 await teacherPage.getByText('Упражнений 1 · Изучаемых слов 1',{exact:true}).waitFor();
+for(let attempt=0;attempt<20;attempt++){
+ if(await teacherPage.locator('.review-teacher-diagnostic').count())break;
+ await new Promise(resolve=>setTimeout(resolve,500));
+ await teacherPage.evaluate(()=>window.integraticumCourse.reloadManagement());
+ await teacherPage.locator('#activityExercises').waitFor();
+}
+await teacherPage.locator('.review-teacher-diagnostic summary').click();
+assert.ok((await teacherPage.locator('.review-teacher-diagnostic').innerText()).includes('Карточек в облачной истории'));
+assert.equal(await teacherPage.locator('.review-teacher-diagnostic dd').nth(0).textContent(),'1');
+assert.equal(await teacherPage.locator('.review-teacher-diagnostic dd').nth(1).textContent(),'0');
+console.log(name+': teacher read-only aggregate review diagnosis passed');
 await teacherPage.evaluate(()=>{
  data.sets.push({id:'test-publication',name:'Материал для модерации',level:'A1',wordIds:['c0']});
  save();

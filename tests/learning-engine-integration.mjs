@@ -40,6 +40,7 @@ console.log(JSON.stringify(run(lists,bank),null,2));
  const progressCode=take('function reviewRecord(','function adaptiveMode(')+take('function syncProgress(user)','let workspaceStop=');
  const progressTest=new Function(progressCode+`
   let checks=0,saves=0,activity=0,retries=0,callback,progressUnsubscribe=null,accountDataUid='u';
+  const reviewDiagnosticEnabled=false;
   const auth={currentUser:{uid:'u'}},db={},data={history:[],records:{}};
   const collection=()=>({}),onSnapshot=(ref,options,fn)=>{callback=fn;return ()=>{};},save=()=>saves++,progressStatus=()=>{},captureActivity=()=>activity++,window={integraticumCloud:{record:()=>retries++}};
   const check=(ok,msg)=>{if(!ok)throw Error(msg);checks++};

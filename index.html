@@ -6247,7 +6247,7 @@ try{
   },err=>console.warn('Profile subscription:',err.code));
  }
  function captureActivity(uid,docs){
-  if(!docs.length)return;
+  if(!docs.length&&!Object.keys(data.records||{}).length)return;
   const weekStart=dayNumber(Date.now())-6,days=Array(7).fill(0),words=new Set();
   for(const answer of docs){
    const {id,at}=answer.data(),day=dayNumber(at)-weekStart;

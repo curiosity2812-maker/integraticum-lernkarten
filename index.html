@@ -4598,7 +4598,7 @@ function reviewDiagnosticStats(workspace,lookup,now=Date.now()){
  }
  return result;
 }
-function reviewCloudStats(events,now=Date.now()){
+function reviewCloudModel(events){
  const records=Object.create(null),lastSuccess=new Map();let quickSuccess=0,invalidAnswers=0;
  for(const h of [...events].sort((a,b)=>a.at-b.at)){
   if(!h||typeof h.id!=='string'||!Number.isFinite(h.at)){invalidAnswers++;continue;}
@@ -4607,7 +4607,15 @@ function reviewCloudStats(events,now=Date.now()){
   if(h.ok)lastSuccess.set(h.id,h.at);else lastSuccess.delete(h.id);
   records[h.id]=reviewRecord(records[h.id],h);
  }
- return {...reviewDiagnosticStats({records,history:events},word,now),answers:events.length,quickSuccess,invalidAnswers};
+ return {records,answers:events.length,quickSuccess,invalidAnswers};
+}
+function reviewCloudStats(events,now=Date.now()){
+ const model=reviewCloudModel(events);
+ return {...reviewDiagnosticStats({records:model.records},word,now),localHistory:events.length,answers:model.answers,quickSuccess:model.quickSuccess,invalidAnswers:model.invalidAnswers};
+}
+function teacherReviewSummary(model,workspace,now=Date.now()){
+ const local=reviewDiagnosticStats(workspace,word,now),cloud=reviewDiagnosticStats({records:model.records},word,now);
+ return {checkedAt:now,records:local.records,overdue:local.overdue,trainable:local.overdueTrainable,missing:local.overdueMissing,blocked:local.overdueBlocked,future:local.future,invalid:local.invalid,future7:local.futureBeyond7Days,future30:local.futureBeyond30Days,cloudRecords:cloud.records,cloudOverdue:cloud.overdue,cloudMissing:cloud.overdueMissing,quickSuccess:model.quickSuccess};
 }
 function reviewDiagnosticReport(){
  const now=Date.now();
@@ -5311,7 +5319,7 @@ function grammarSupportHtml(w) {
     window.integraticumFullCatalog=[status.reviewed,status.a2,status.legacy,b1State].includes('failed')?'failed':[status.reviewed,status.a2,status.legacy,b1State].every(x=>x==='ready')?'ready':'loading';
     if (['library','home','plan','review','word','thematic','thematicSet','favorites','mastery','progress'].includes(page)) render();
     // All four sources have settled; no future rebuild is scheduled. Retain the canonical cards only.
-    if(window.integraticumFullCatalog==='ready'){builtIn.length=0;reviewed=[];imported=[];a2Reviewed=[];b1Reviewed=[];}
+    if(window.integraticumFullCatalog==='ready'){window.integraticumRefreshReviewSummary?.();builtIn.length=0;reviewed=[];imported=[];a2Reviewed=[];b1Reviewed=[];}
   }
 
   async function loadDictionary(source, kind, accept) {
@@ -5975,7 +5983,7 @@ try{
  }
  function workspaceFlush(){if(!workspaceReady||workspaceUid!==auth.currentUser?.uid)return;const uid=workspaceUid;for(const [id,item] of workspacePending){const token=uid+'/'+id;if(workspaceSending.has(token))continue;workspaceSending.add(token);const base=item.base??null;const {base:ignored,...payload}=item;const conflictId=crypto.randomUUID();const target=doc(db,'personalProgress',uid,'workspace',encodeURIComponent(id));runTransaction(db,async tx=>{const snap=await tx.get(target);const remote=snap.exists()?snap.data():null;const result=workspaceResolve(payload,remote,base,conflictId);if(result.copy||!workspaceEqual(remote,result.main)||!workspaceEqual(payload,result.main))tx.set(target,result.main);if(result.copy)tx.set(doc(db,'personalProgress',uid,'workspace',encodeURIComponent(result.copy.kind+':'+result.copy.key)),result.copy);return result;}).then(result=>{if(workspaceUid===uid&&workspacePending.get(id)===item){workspaceRemote.set(id,result.main);workspacePending.delete(id);if(id==='settings:comfortRecent'&&!result.main.deleted){const p=comfortPrefs(),merged=mergeComfortRecent(JSON.parse(result.main.payload),p.recent.map(key=>({key,at:p.recentTimes[key]})));p.recent=merged.map(x=>x.key);p.recentTimes=Object.fromEntries(merged.map(x=>[x.key,x.at]));saveComfort(false);workspaceBase.set(id,workspaceItems().get(id));if(page==='home'||page==='favorites')window.render?.();}workspaceStore();if(result.copy)progressStatus('Конфликт изменений: сохранена дополнительная копия.');}}).catch(()=>{if(workspaceUid===uid)progressStatus('Наборы сохранены локально; синхронизация не подтверждена.');}).finally(()=>{workspaceSending.delete(token);if(workspaceUid===uid&&workspacePending.has(id)&&workspacePending.get(id)!==item)workspaceFlush();});}}
  function syncWorkspace(user){workspaceStop?.();workspaceStop=null;workspaceUid=user?.uid||null;workspaceReady=false;workspaceBase=workspaceItems();workspaceRemote=new Map();workspacePending=new Map();if(!user)return;try{workspacePending=new Map(JSON.parse(localStorage.getItem(workspaceQueueKey(user.uid))||'[]'));}catch{}const uid=user.uid;workspaceStop=onSnapshot(collection(db,'personalProgress',uid,'workspace'),{includeMetadataChanges:true},snapshot=>{if(workspaceUid!==uid||accountDataUid!==uid||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;workspaceCapture();workspaceRemote=new Map(snapshot.docs.map(d=>{const x=d.data();return [x.kind+':'+x.key,x]}));if(!workspaceReady){for(const [id,item] of workspaceBase)if(!workspaceRemote.has(id)&&!workspacePending.has(id)&&(item.kind!=='settings'||item.key==='comfortRecent'||Object.hasOwn(comfortFields,item.key)))workspacePending.set(id,item);if(!snapshot.size)for(const [id,item] of workspaceBase)if(!workspacePending.has(id))workspacePending.set(id,item);const localRecent=workspaceBase.get('settings:comfortRecent'),remoteRecent=workspaceRemote.get('settings:comfortRecent');if(localRecent&&remoteRecent&&!workspacePending.has('settings:comfortRecent')){const merged=mergeRecentItems(localRecent,remoteRecent);if(!workspaceEqual(merged,remoteRecent))workspacePending.set('settings:comfortRecent',{...merged,base:remoteRecent});}}
- const combined=new Map([...workspaceRemote,...workspacePending]);const p=comfortPrefs(),oldFocus=p.focus,favorites=new Set(p.favorites);workspaceApplying=true;try{for(const [id,item] of combined){if(item.kind==='comfortFavorite'){if(item.deleted)favorites.delete(item.key);else if(item.payload==='true')favorites.add(item.key);continue;}if(item.kind==='settings'){if(!item.deleted&&workspaceFields.includes(item.key))data[item.key]=JSON.parse(item.payload);else if(!item.deleted&&Object.hasOwn(comfortFields,item.key))p[comfortFields[item.key]]=JSON.parse(item.payload);else if(!item.deleted&&item.key==='comfortRecent'){const recent=mergeComfortRecent(JSON.parse(item.payload),workspacePending.has(id)&&workspaceRemote.has(id)&&!workspaceRemote.get(id).deleted?JSON.parse(workspaceRemote.get(id).payload):[]);p.recent=recent.map(x=>x.key);p.recentTimes=Object.fromEntries(recent.map(x=>[x.key,x.at]));}continue;}if(!['sets','custom','learningSessions'].includes(item.kind))continue;const arr=data[item.kind]||[];const i=arr.findIndex(x=>(x.id||x.learningId)===item.key);if(item.deleted){if(i>=0)arr.splice(i,1);}else{const value=JSON.parse(item.payload);if(i>=0)arr[i]=value;else arr.push(value);}data[item.kind]=arr;}p.favorites=[...favorites].slice(-1000);Object.assign(p,normalizeComfort(p));saveComfort(false);workspaceBase=workspaceItems();save();applyComfort();if(page==='session'&&oldFocus!==p.focus){const toolbar=document.querySelector('.focus-toolbar');if(toolbar)toolbar.outerHTML=focusToggleHtml();}}finally{workspaceApplying=false;}workspaceReady=true;workspaceStore();workspaceFlush();if(page!=='session'&&page!=='editor'&&page!=='bulk'){if(calendarInteractivePage())backgroundRender();else window.render?.();}},()=>{if(workspaceUid===uid)progressStatus('Облачное сохранение наборов недоступно.');});}
+ const combined=new Map([...workspaceRemote,...workspacePending]);const p=comfortPrefs(),oldFocus=p.focus,favorites=new Set(p.favorites);workspaceApplying=true;try{for(const [id,item] of combined){if(item.kind==='comfortFavorite'){if(item.deleted)favorites.delete(item.key);else if(item.payload==='true')favorites.add(item.key);continue;}if(item.kind==='settings'){if(!item.deleted&&workspaceFields.includes(item.key))data[item.key]=JSON.parse(item.payload);else if(!item.deleted&&Object.hasOwn(comfortFields,item.key))p[comfortFields[item.key]]=JSON.parse(item.payload);else if(!item.deleted&&item.key==='comfortRecent'){const recent=mergeComfortRecent(JSON.parse(item.payload),workspacePending.has(id)&&workspaceRemote.has(id)&&!workspaceRemote.get(id).deleted?JSON.parse(workspaceRemote.get(id).payload):[]);p.recent=recent.map(x=>x.key);p.recentTimes=Object.fromEntries(recent.map(x=>[x.key,x.at]));}continue;}if(!['sets','custom','learningSessions'].includes(item.kind))continue;const arr=data[item.kind]||[];const i=arr.findIndex(x=>(x.id||x.learningId)===item.key);if(item.deleted){if(i>=0)arr.splice(i,1);}else{const value=JSON.parse(item.payload);if(i>=0)arr[i]=value;else arr.push(value);}data[item.kind]=arr;}p.favorites=[...favorites].slice(-1000);Object.assign(p,normalizeComfort(p));saveComfort(false);workspaceBase=workspaceItems();save();applyComfort();if(page==='session'&&oldFocus!==p.focus){const toolbar=document.querySelector('.focus-toolbar');if(toolbar)toolbar.outerHTML=focusToggleHtml();}}finally{workspaceApplying=false;}workspaceReady=true;workspaceStore();workspaceFlush();scheduleActivity();if(page!=='session'&&page!=='editor'&&page!=='bulk'){if(calendarInteractivePage())backgroundRender();else window.render?.();}},()=>{if(workspaceUid===uid)progressStatus('Облачное сохранение наборов недоступно.');});}
  window.integraticumWorkspace={capture:workspaceCapture,ready:()=>workspaceReady&&workspaceUid===accountDataUid};
  window.addEventListener('online',workspaceFlush);
  const pendingProgress=new Set();
@@ -6246,31 +6254,37 @@ try{
    words.add(id);
    if(day>=0&&day<7)days[day]++;
   }
-  publishedActivity={uid,summary:{exercises:docs.length,words:words.size,weekStart,days}};
+  publishedActivity={uid,summary:{exercises:docs.length,words:words.size,weekStart,days},reviewModel:reviewCloudModel(docs.map(d=>d.data())),checkedAt:Date.now()};
   scheduleActivity();
  }
  function scheduleActivity(){
   clearTimeout(activityTimer);
   if(!courseLoaded||!publishedActivity||publishedActivity.uid!==course.user?.uid)return;
   activityTimer=setTimeout(async()=>{
-   const {uid,summary}=publishedActivity;
+   const {uid,summary,reviewModel,checkedAt}=publishedActivity;
    if(auth.currentUser?.uid!==uid||course.user?.uid!==uid)return;
    const refs=[doc(db,'learningActivity',uid),...course.memberships.map(m=>doc(db,'groups',m.groupId,'activity',uid))];
-   const acknowledged=activityAcknowledged,signature=JSON.stringify(summary);
+   const review=window.integraticumFullCatalog==='ready'&&workspaceReady&&workspaceUid===uid?teacherReviewSummary(reviewModel,data,checkedAt):null;
+   const acknowledged=activityAcknowledged;
+   const payloadFor=ref=>review&&ref.path.startsWith('groups/')?{...summary,review}:summary;
+   const signatureFor=ref=>JSON.stringify(payloadFor(ref));
     const activePaths=new Set(refs.map(ref=>ref.path));
     for(const path of acknowledged.keys())if(!activePaths.has(path))acknowledged.delete(path);
-    const pending=refs.filter(ref=>acknowledged.get(ref.path)!==signature);
+    const pending=refs.filter(ref=>acknowledged.get(ref.path)!==signatureFor(ref));
     const results=await Promise.allSettled(pending.map(async ref=>{
      await runTransaction(db,async transaction=>{
-      const existing=(await transaction.get(ref)).data();
+      const existing=(await transaction.get(ref)).data(),payload=payloadFor(ref);
       if(!existing||summary.exercises>existing.exercises||
-        (summary.exercises===existing.exercises&&summary.weekStart>existing.weekStart))transaction.set(ref,summary);
+        (summary.exercises===existing.exercises&&(summary.weekStart>existing.weekStart||
+         (payload.review&&(!existing.review||payload.review.checkedAt>existing.review.checkedAt)))))
+        transaction.set(ref,payload);
      });
-     if(activityAcknowledged===acknowledged&&auth.currentUser?.uid===uid)acknowledged.set(ref.path,signature);
+     if(activityAcknowledged===acknowledged&&auth.currentUser?.uid===uid)acknowledged.set(ref.path,signatureFor(ref));
     }));
     for(const result of results)if(result.status==='rejected')console.warn('Activity summary:',result.reason.code);
   },700);
  }
+ window.integraticumRefreshReviewSummary=scheduleActivity;
  function managementRead(key,load){
   if(!management.reads.has(key)){
    const result={state:'loading'};
@@ -6365,6 +6379,13 @@ try{
  function weeklyCounts(row,start){
   return Array.from({length:7},(_,index)=>row.days?.[start+index-row.weekStart]||0);
  }
+ function teacherReviewPanel(row){
+  const r=row.review;
+  if(!r)return '<p class="tiny muted">'+uiText('Диагностика повторений пока недоступна. Сводка появится после обычного открытия обновлённого сайта учеником.','Wiederholungsdiagnose noch nicht verfügbar. Die Übersicht erscheint nach dem nächsten normalen Besuch der aktualisierten Website.')+'</p>';
+  const entries=[
+   ['Изученных карточек','Gelernte Karten',r.records],['Пора повторить','Fällige Karten',r.overdue],['Доступно для тренировки','Trainierbar',r.trainable],['Нет в словаре','Im Wörterbuch nicht gefunden',r.missing],['Временно исключены','Vorläufig gesperrt',r.blocked],['Следующие повторения позже','Später fällig',r.future],['Позже чем через 7 дней','In mehr als 7 Tagen',r.future7],['Позже чем через 30 дней','In mehr als 30 Tagen',r.future30],['Некорректные записи','Ungültige Einträge',r.invalid],['Карточек в облачной истории','Karten im Cloud-Verlauf',r.cloudRecords],['Просрочено по облачной истории','Fällig laut Cloud-Verlauf',r.cloudOverdue],['Нет в словаре по облачной истории','Im Wörterbuch nicht gefunden (Cloud)',r.cloudMissing],['Повторные верные ответы менее чем за сутки','Weitere richtige Antworten innerhalb von 24 Stunden',r.quickSuccess]];
+  return '<details class="card review-teacher-diagnostic"><summary>'+uiText('Диагностика повторений','Wiederholungsdiagnose')+'</summary><p class="tiny muted">'+uiText('Снимок на момент синхронизации: ','Stand der Synchronisation: ')+esc(new Date(r.checkedAt).toLocaleString(uiLanguage==='de'?'de-CH':'ru-RU'))+'</p><dl class="admin-days">'+entries.map(([ru,de,n])=>'<div><dt>'+uiText(ru,de)+'</dt><dd>'+esc(n)+'</dd></div>').join('')+'</dl><p class="tiny muted">'+uiText('Сводка только для чтения. Сроки не изменяются.','Nur lesbare Übersicht. Fälligkeiten werden nicht geändert.')+'</p></details>';
+ }
  function activityPage(groupId,admin){
   const result=managementRead(groupId?'activity:'+groupId:'activity',()=>{
    if(groupId)return fetchGroupActivity(groupId);
@@ -6395,7 +6416,7 @@ try{
    <div class="card"><h2 id="activityExercises">${exercises}</h2><p>${uiText("Упражнений всего","Übungen insgesamt")}</p></div>
    <div class="card"><h2 id="activityWords">${words}</h2><p>${uiText("Изучаемых слов (сумма по аккаунтам)","Gelernte Wörter (Summe aller Konten)")}</p></div>
    </div><section class="card"><h2>${uiText("Упражнения за семь дней","Übungen der letzten sieben Tage")}</h2><dl class="admin-days">${totals.map((count,i)=>`<div><dt>${new Date((start+i)*86400000).toLocaleDateString(uiLanguage==='de'?'de-CH':'ru-RU',{day:'numeric',month:'short',timeZone:'UTC'})}</dt><dd>${count}</dd></div>`).join('')}</dl></section>
-   ${groupId?`<section class="card"><h2>${uiText("Участники","Teilnehmende")}</h2>${result.items.map(row=>`<div class="item"><strong>${esc(label(row.id))}</strong><p>${row.available?`${uiText("Упражнений","Übungen")} ${row.exercises} · ${uiText("Изучаемых слов","Gelernte Wörter")} ${row.words}`:uiText("Сводка пока недоступна","Zusammenfassung noch nicht verfügbar")}</p></div>`).join('')||'<p>'+uiText("В группе пока нет учеников.","Noch keine Lernenden in dieser Gruppe.")+'</p>'}</section>`:''}`;
+   ${groupId?`<section class="card"><h2>${uiText("Участники","Teilnehmende")}</h2>${result.items.map(row=>`<div class="item"><strong>${esc(label(row.id))}</strong><p>${row.available?`${uiText("Упражнений","Übungen")} ${row.exercises} · ${uiText("Изучаемых слов","Gelernte Wörter")} ${row.words}`:uiText("Сводка пока недоступна","Zusammenfassung noch nicht verfügbar")}</p>${teacherReviewPanel(row)}</div>`).join('')||'<p>'+uiText("В группе пока нет учеников.","Noch keine Lernenden in dieser Gruppe.")+'</p>'}</section>`:''}`;
  }
  const managementActions={
   managementNavigate(target){

@@ -193,10 +193,26 @@ service cloud.firestore {
     function activityCount(value) {
       return value is int && value >= 0 && value <= 1000000000;
     }
+    function validReviewSummary(r, summary) {
+      return r is map
+        && r.keys().hasOnly(['checkedAt','records','overdue','trainable','missing','blocked','future','invalid','future7','future30','cloudRecords','cloudOverdue','cloudMissing','quickSuccess'])
+        && r.checkedAt is int && r.checkedAt >= 0 && r.checkedAt <= request.time.toMillis() + 300000
+        && activityCount(r.records) && activityCount(r.overdue) && activityCount(r.trainable)
+        && activityCount(r.missing) && activityCount(r.blocked) && activityCount(r.future)
+        && activityCount(r.invalid) && activityCount(r.future7) && activityCount(r.future30)
+        && activityCount(r.cloudRecords) && activityCount(r.cloudOverdue)
+        && activityCount(r.cloudMissing) && activityCount(r.quickSuccess)
+        && r.records == r.overdue + r.future + r.invalid
+        && r.overdue == r.trainable + r.missing + r.blocked
+        && r.future30 <= r.future7 && r.future7 <= r.future
+        && r.cloudRecords <= summary.words && r.cloudOverdue <= r.cloudRecords
+        && r.cloudMissing <= r.cloudOverdue && r.quickSuccess <= summary.exercises;
+    }
     function validActivity() {
       let summary = request.resource.data;
       let days = summary.days;
-      return summary.keys().hasOnly(['exercises','words','weekStart','days'])
+      return summary.keys().hasOnly(['exercises','words','weekStart','days','review'])
+        && (!('review' in summary) || validReviewSummary(summary.review, summary))
         && activityCount(summary.exercises) && activityCount(summary.words)
         && summary.words <= summary.exercises
         && summary.weekStart is int && summary.weekStart >= 0 && summary.weekStart <= 100000
@@ -209,7 +225,8 @@ service cloud.firestore {
     match /learningActivity/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || role() == 'super_admin');
       allow list: if role() == 'super_admin';
-      allow create, update: if signedIn() && request.auth.uid == uid && validActivity();
+      allow create, update: if signedIn() && request.auth.uid == uid && validActivity()
+        && !('review' in request.resource.data);
     }
     match /personalProgress/{uid}/workspace/{itemId} {
       allow get, list: if signedIn() && request.auth.uid == uid;

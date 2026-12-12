@@ -725,3 +725,9 @@ button.mastery-mini{padding:12px;display:flex;flex-direction:column;gap:8px;text
 #view .thematic-card-header{display:flex;flex-direction:column;gap:12px}
 #view .thematic-card-header .thematic-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;line-height:1.35;min-height:25px}
 #view .thematic-card-header .thematic-meta .tag{flex:none;position:static;margin:0}
+
+/* Review diagnostics use readable cards, independent of the seven-day activity grid. */
+.review-diagnostic-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 190px),1fr)); gap: 10px; margin: 12px 0; }
+.review-diagnostic-grid > div { min-width: 0; padding: 12px 14px; background: var(--sage); border-radius: 12px; }
+.review-diagnostic-grid dt { line-height: 1.4; overflow-wrap: normal; word-break: normal; }
+.review-diagnostic-grid dd { margin: 8px 0 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }

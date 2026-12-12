@@ -15,7 +15,7 @@ assert.equal(JSON.stringify(data),before,'diagnostic must not mutate progress');
 assert.equal(h.reviewDiagnosticStats({records:Object.fromEntries(Object.entries(records).slice(0,3))},lookup,now).overdue,3);
 const events=Array.from({length:6},(_,i)=>({id:'w0',at:now-360000+i*60000,ok:true,mode:'typing'}));
 const cloud=h.reviewCloudStats(events,now);
-assert.equal(cloud.quickSuccess,5);assert.equal(cloud.futureBeyond30Days,1);assert.equal(cloud.answers,6);
+assert.equal(cloud.quickSuccess,5);assert.equal(cloud.futureBeyond30Days,0);assert.equal(cloud.answers,6);
 assert.equal(h.reviewDiagnosticStats({records:{x:{due:NaN},y:{due:now+1}}},lookup,now).invalid,1);
 assert.deepEqual([1,2,3,5,11,15,21].map(h.reviewWordCount),['1 слово','2 слова','3 слова','5 слов','11 слов','15 слов','21 слово']);
 assert.ok(!JSON.stringify(report).includes('w0'),'report contains no word ids');

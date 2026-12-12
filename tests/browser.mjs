@@ -716,6 +716,11 @@ await teacherPage.locator('.review-teacher-diagnostic summary').click();
 assert.ok((await teacherPage.locator('.review-teacher-diagnostic').innerText()).includes('Карточек в облачной истории'));
 assert.equal(await teacherPage.locator('.review-teacher-diagnostic dd').nth(0).textContent(),'1');
 assert.equal(await teacherPage.locator('.review-teacher-diagnostic dd').nth(1).textContent(),'0');
+const diagnosticLayout=await teacherPage.locator('.review-diagnostic-grid').evaluate(el=>({columns:getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat),overflow:el.scrollWidth>el.clientWidth}));
+assert.ok(diagnosticLayout.columns.every(n=>n>=150)&&!diagnosticLayout.overflow,'readable diagnostic cards');
+const earlyReview=await studentPage.evaluate(()=>{const at=Date.now(),first=reviewRecord(null,{ok:true,at,mode:'typing'});let next=first;for(let i=1;i<=6;i++)next=reviewRecord(next,{ok:true,at:at+i*60000,mode:'choice'});return {firstDue:first.due,finalDue:next.due,stage:next.reviewStage,seen:next.seen};});
+assert.equal(earlyReview.firstDue,earlyReview.finalDue);assert.equal(earlyReview.stage,1);assert.equal(earlyReview.seen,7);
+console.log(name+': due-date scheduler and readable teacher diagnostics passed');
 console.log(name+': teacher read-only aggregate review diagnosis passed');
 await teacherPage.evaluate(()=>{
  data.sets.push({id:'test-publication',name:'Материал для модерации',level:'A1',wordIds:['c0']});

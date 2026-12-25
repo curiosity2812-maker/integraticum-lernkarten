@@ -24,6 +24,17 @@ for(const lang of ['ru','de']){
  verify(api.hasLearningCard(uk)&&!api.hasLearningCard(incomplete),'minimum card data');
  verify(api.grammarSupportHtml(teacher)===''&&api.grammarSupportHtml(personal)==='','no inherited grammar hints');
  verify(api.cardSourceNote(reviewed)===''&&api.cardSourceNote(personal).includes(note),'source warning');
+ const a1=JSON.parse(readFileSync(new URL('../data/integraticum_a1_reviewed.json',import.meta.url),'utf8'));
+ const card=id=>({...reviewed,...a1.find(w=>w.id===id)});
+ const age=card('a1-517-2'),health=card('a1-210-2');
+ const accepts=(w,x)=>api.classifyVocabularyAnswer(x,w,[w],'ru').ok;
+ for(const x of ['… Jahre alt sein','...Jahre alt sein','...\u00a0Jahre alt sein','Jahre alt sein'])verify(accepts(age,x),x);
+ for(const x of ['jahre alt sein','Jahre alt','…'])verify(!accepts(age,x),'reject '+x);
+ const origin={...personal,de:'Ich komme aus ...'};
+ for(const x of ['Ich komme aus…','Ich komme aus...','Ich komme aus','Ich komme aus\u200b …'])verify(accepts(origin,x),x);
+ verify(!accepts(origin,'Ich komme'),'missing preposition');
+ verify(accepts({...personal,de:'von … bis …'},'von ... bis'),'internal placeholder');
+ verify(health.part==='expression'&&accepts(health,'Was fehlt Ihnen?')&&!accepts(health,'fehlen'),'complete medical question');
  const exact=api.classifyVocabularyAnswer('der Tasse',personal,[reviewed],'ru');
  verify(exact.ok&&exact.errorType==='card_match','exact card comparison, not verified correctness');
  const mismatch=api.classifyVocabularyAnswer('die Tasse',personal,[reviewed],'ru');

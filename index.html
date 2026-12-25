@@ -60,7 +60,7 @@
 </main><nav class="nav" id="nav" aria-label="Основная навигация">
   <button onclick="go('home')" type="button" data-page="home"><svg class="icon" aria-hidden="true"><use href="#icon-home"></use></svg><span>Главная</span></button>
   <button onclick="go('library')" type="button" data-page="library"><svg class="icon" aria-hidden="true"><use href="#icon-book"></use></svg><span>Словарь</span></button>
-  <button onclick="go('plan')" type="button" data-page="plan"><svg class="icon" aria-hidden="true"><use href="#icon-layers"></use></svg><span>Заучивание</span></button>
+  <button onclick="go('plan')" type="button" data-page="plan"><svg class="icon" aria-hidden="true"><use href="#icon-layers"></use></svg><span>Учить</span></button>
   <button onclick="go('calendar')" type="button" data-page="calendar"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg><span>Календарь</span></button>
   <button onclick="go('account')" type="button" data-page="account"><svg class="icon" aria-hidden="true"><use href="#icon-account"></use></svg><span>Кабинет</span></button>
 </nav><script>
@@ -3786,6 +3786,8 @@ function groupMatchingQueue(queue,mode,pool,lang,random=Math.random){
  return [...remaining.entries()].sort((a,b)=>a[0]-b[0]).map(([,x])=>x);
 }
 function classifyDictation(input,w){
+ const template=templateAnswer(input,w);
+ if(template)return classifyDictation(template.actual,template.card);
  const exact=x=>String(x||'').normalize('NFC').trim().replace(/\s+/g,' ');
  const result=classifyTyped(input,w);
  if(result.ok&&!orthographyEqual(input,w.de))return {ok:false,partial:true,errorType:'spelling',explanation:uiText('Проверь заглавные и строчные буквы.','Achte auf Groß- und Kleinschreibung.')};
@@ -4237,6 +4239,13 @@ function playExerciseAudio(){const q=session?.queue[session.index]?.question;if(
 function checkDictation(){if(feedback||!String(answer).trim())return;const item=session?.queue[session.index],w=word(item.id);feedback=classifyDictation(answer,{...w,de:item.question.prompt});render();}
 // One bilingual instruction contract for all 21 learning modes.
 function learningInstruction(mode,w={},q={}){
+ if(mode==='typing'){
+  if(/\?\s*$/u.test(w.de))return uiText('Переведи вопрос на немецкий язык','Übersetze die Frage ins Deutsche');
+  if(/…|\.{3}/u.test(w.de))return uiText('Напиши выражение по-немецки. Многоточие можно пропустить','Schreibe den Ausdruck auf Deutsch. Die Auslassungspunkte sind optional');
+  if(w.part==='sentence')return uiText('Переведи предложение на немецкий язык','Übersetze den Satz ins Deutsche');
+  if(['phrase','expression'].includes(w.part))return uiText('Напиши выражение по-немецки','Schreibe den Ausdruck auf Deutsch');
+  if(w.part==='noun'&&!w.nounSenseKind&&/^(der|die|das) /i.test(w.de))return uiText('Напиши немецкое существительное с артиклем','Schreibe das deutsche Nomen mit Artikel');
+ }
  const parts={noun:['существительное','Nomen'],verb:['глагол','Verb'],adj:['прилагательное','Adjektiv'],adv:['наречие','Adverb'],prep:['предлог','Präposition'],pron:['местоимение','Pronomen'],conj:['союз','Konjunktion']};
  if(w.nounSenseKind==='process'&&['typing','recall','reverse_choice'].includes(mode)){
   if(mode==='typing')return uiText('Напиши существительное, образованное от инфинитива глагола','Schreibe das aus einem Verbinfinitiv gebildete Nomen');
@@ -4468,6 +4477,15 @@ function orthographyEqual(input,expected){
 }
 function displayGerman(s){return typeof comfortPrefs==='function'&&comfortPrefs().orthography==='ch'?swissSpelling(s):String(s??'');}
 function eg(s){return e(displayGerman(s));}
+// Only catalogue placeholders may be omitted. Keep real punctuation and case.
+function templateAnswer(input,w){
+ const target=String(w.de||'');
+ if(!/…|\.{3}/u.test(target))return null;
+ const clean=x=>writtenExact(String(x??'').replace(/[\u200B\u2060\uFEFF]/gu,'').replace(/(?:…|\.(?:\s*\.){2})/gu,' ').replace(/\s+([?!,])/gu,'$1'));
+ const expected=clean(target),actual=clean(input);
+ if(!expected||!actual)return null;
+ return {actual,card:{...w,de:expected}};
+}
 function writtenExact(s){return String(s||'').normalize('NFC').trim().replace(/\s+/g,' ');}
 function writtenDifference(input,expected){
  const a=Array.from(writtenExact(input)),b=Array.from(writtenExact(expected));
@@ -4489,6 +4507,8 @@ function capitalizationExplanation(input,expected){
  return uiText('Буквы совпадают, но проверь заглавные и строчные буквы. Правильно: «'+expected+'». ','Die Buchstaben stimmen überein, aber achte auf Groß- und Kleinschreibung. Richtig: „'+expected+'“. ')+writtenDifference(input,expected);
 }
 function classifyTyped(input,w){
+ const template=templateAnswer(input,w);
+ if(template)return classifyTyped(template.actual,template.card);
  const result=classifyTypedBase(input,w),actual=writtenExact(spellingInput(input,w.de)),expected=writtenExact(spellingTarget(w.de)),optional=optionalPhraseArticle(w);
  const target=optional&&norm(actual)===norm(optional+' '+expected)?optional+' '+expected:expected;
  const canonical=optional&&norm(actual)===norm(optional+' '+expected)?optional+' '+writtenExact(w.de):writtenExact(w.de);
@@ -4511,6 +4531,8 @@ function classifyTyped(input,w){
  return {...result,explanation:uiText('Твой ответ: «'+actual+'». Ожидается «'+expected+'». Проверь значение слова и его написание.','Deine Antwort: „'+actual+'“. Erwartet wird „'+expected+'“. Prüfe Bedeutung und Schreibweise.')};
 }
 function classifyCardAnswer(input,w){
+ const template=templateAnswer(input,w);
+ if(template)return classifyCardAnswer(template.actual,template.card);
  const actual=writtenExact(input),expected=writtenExact(w?.de);
  const result=classifyTypedBase(input,w);
  const ok=!!actual&&!!expected&&orthographyEqual(actual,expected);
@@ -4576,12 +4598,26 @@ function skipQuestion(){
 }
 function nextQuestion(){if(!feedback)return;if(exerciseMode(session.queue[session.index])==='matching')return finishMatchingQuestion(session.queue[session.index]);let item=session.queue[session.index],w=word(item.id),mode=exerciseMode(item),ok=feedback.ok,r=rec(w.id)||{seen:0,streak:0};const entry={id:w.id,ok,mode,partial:!!feedback.partial,errorType:feedback.errorType||(ok?'correct':'recall'),at:Date.now(),eventId:crypto.randomUUID()};data.records[w.id]=reviewRecord(r,entry);data.history.push(entry);window.integraticumCloud?.record(entry);if(data.history.length>2000)data.history=data.history.slice(-2000);session.results.push({id:w.id,ok});if(ok)session.correct++;if(!ok&&item.tries<1)session.queue.push({...item,id:w.id,tries:item.tries+1,exercise:mode,...(item.choiceIds?{choiceIds:shuffleLearning(item.choiceIds)}:{}),...(item.question?{question:{...item.question,options:shuffleLearning(item.question.options)}}:{})});session.index++;answer='';revealed=false;feedback=null;persistLearning();render()}
 function releaseSessionView(){session=null;answer='';feedback=null;revealed=false;window.speechSynthesis?.cancel?.();}function pauseSession(){if(confirm(uiText("Приостановить занятие? Можно продолжить позже.","Training pausieren? Du kannst später weiterlernen."))){persistLearning();releaseSessionView();learningSetup=false;go('plan')}}function endSession(){persistLearning();releaseSessionView();learningSetup=false;go('plan')}
+function nextReviewText(cards,records,now=Date.now()){
+ let next=Infinity;
+ const times=new Map();
+ for(const w of cards){
+  const t=records[w.id]?.due;
+  if(!Number.isFinite(t)||t<=now||!hasLearningCard(w)||w.dictionary_duplicate)continue;
+  const minute=Math.floor(t/60000)*60000;
+  next=Math.min(next,minute);
+  times.set(minute,(times.get(minute)||0)+1);
+ }
+ if(!Number.isFinite(next))return '';
+ const n=times.get(next),date=new Date(next).toLocaleString(uiText('ru-RU','de-CH'),{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+ return uiText('Следующее повторение — '+date+' · '+reviewWordCount(n),'Nächste Wiederholung am '+date+' · '+n+(n===1?' Wort':' Wörter'));
+}
 function reviewView(){
   let dueList=allWords().filter(due).sort((a,b)=>rec(a.id).due-rec(b.id).due);
   let fresh=allWords().filter(w=>!rec(w.id)&&hasLearningCard(w)).slice(0,15);
   let available=dueList.length?dueList.filter(hasLearningCard).slice(0,15):fresh;
   let label=dueList.length?uiText('Повторить '+reviewWordCount(available.length),available.length+' '+(available.length===1?'Wort':'Wörter')+' wiederholen'):uiText('Начать изучение: '+reviewWordCount(available.length),available.length+' neue '+(available.length===1?'Wort':'Wörter')+' lernen');
-  return `<h1>Wiederholung</h1><section class="card hero"><h2>${dueList.length} ${uiText('слов для повторения','Wörter zur Wiederholung')}</h2><p class="muted">${dueList.length?uiText('Повторим слова, которые уже изучали.','Wiederhole bereits gelernte Wörter.'):uiText('Пока нет слов для повторения. Можно начать с новых слов.','Noch keine fälligen Wörter. Du kannst neue Wörter lernen.')}</p><button class="wide" ${!available.length?'disabled':''} onclick="startSession(${JSON.stringify(available.map(w=>w.id)).replace(/"/g,"'")},'smart')">${label}</button></section>${dueList.slice(0,30).map(w=>`<div class="item row"><b>${eg(w.de)}</b><span class="muted tiny">${e(translation(w))}</span></div>`).join('')}${reviewDiagnosticPanel()}`;
+  return `<h1>Wiederholung</h1><section class="card hero"><h2>${dueList.length} ${uiText('слов для повторения','Wörter zur Wiederholung')}</h2><p class="muted">${dueList.length?uiText('Повторим слова, которые уже изучали.','Wiederhole bereits gelernte Wörter.'):nextReviewText(allWords(),data.records)||uiText('Пока нет слов для повторения. Можно начать с новых слов.','Noch keine fälligen Wörter. Du kannst neue Wörter lernen.')}</p><button class="wide" ${!available.length?'disabled':''} onclick="startSession(${JSON.stringify(available.map(w=>w.id)).replace(/"/g,"'")},'smart')">${label}</button></section>${dueList.slice(0,30).map(w=>`<div class="item row"><b>${eg(w.de)}</b><span class="muted tiny">${e(translation(w))}</span></div>`).join('')}${reviewDiagnosticPanel()}`;
 }
 // Diagnostics are opt-in; the report contains only aggregate counts.
 const reviewDiagnosticEnabled=new URLSearchParams(location.search).get('reviewdiag')==='1';
@@ -4949,8 +4985,11 @@ function dailyGoalCard(){
 }
 function dailyPlanCard(){
  const p=currentDailyPlan(),prefs=comfortPrefs(),pending=homeLearningSummary(data).pending;
- const rows=[['review','repeat',uiText('Интервальное повторение','Intervallwiederholung'),uiText('Сначала самые просроченные слова.','Älteste fällige Wörter zuerst.')],['fresh','book',uiText('Новые слова','Neue Wörter'),p.selected?uiText('Из активных наборов.','Aus aktiven Lernsets.'):uiText('Проверенная лексика уровня ','Geprüfter Wortschatz ') + prefs.planLevel],['errors','target',uiText('Работа над ошибками','Fehlertraining'),uiText('Дополнительно: слова с недавними ошибками.','Optional: Wörter mit jüngsten Fehlern.')],['consolidation','check',uiText('Закрепление наборов','Festigung der Lernsets'),uiText('Дополнительно: начатые слова активных наборов.','Optional: begonnene Wörter aktiver Lernsets.')]];
- return '<section class="card daily-plan"><div class="home-section-heading"><h2>'+uiText('Персональный план на сегодня','Persönlicher Tagesplan')+'</h2><button class="ghost" onclick="go(\'settings\')">'+uiText('Настроить','Anpassen')+'</button></div>'+(pending?'<div class="daily-plan-resume"><b>'+uiText('Есть незавершённое занятие','Ein Training ist noch offen')+'</b><button class="secondary" onclick="resumeLearning('+pending.i+')">'+uiText('Продолжить','Fortsetzen')+'</button></div>':'')+rows.map(([key,icon,label,desc],i)=>'<article class="daily-plan-step"><span class="set-topic-icon">'+uiIcon(icon)+'</span><div><h3>'+e(label)+'</h3><p class="tiny muted">'+e(desc)+'</p><b>'+p[key].length+' '+uiText('слов в плане','Wörter im Plan')+'</b></div><button data-daily-step="'+key+'" '+(p[key].length?'':'disabled')+' onclick="startDailyStep(this.dataset.dailyStep)">'+(p[key].length?uiText('Начать','Starten')+' · '+Math.min(10,p[key].length):uiText('Нет заданий','Keine Aufgaben'))+'</button></article>').join('')+'<p class="tiny muted">'+uiText('Всего сейчас к интервальному повторению: ','Insgesamt aktuell fällig: ')+p.dueTotal+'. '+uiText('План пересчитывается после ответов; за один запуск до 10 слов. Можно выбирать режим и слова вручную.','Der Plan wird nach Antworten neu berechnet; pro Start bis zu 10 Wörter. Übungsmodus und Wörter bleiben frei wählbar.')+'</p></section>';
+ const reviewHint=p.review.length?uiText('Сначала самые просроченные слова.','Älteste fällige Wörter zuerst.'):
+  p.dueTotal?uiText('Вне плана есть слова к повторению.','Weitere Wörter sind ausserhalb des Tagesplans fällig.'):
+  nextReviewText(allWords(),data.records)||uiText('Сначала изучи новые слова.','Lerne zuerst neue Wörter.');
+ const rows=[['review','repeat',uiText('Интервальное повторение','Intervallwiederholung'),reviewHint],['fresh','book',uiText('Новые слова','Neue Wörter'),p.selected?uiText('Из активных наборов.','Aus aktiven Lernsets.'):uiText('Проверенная лексика уровня ','Geprüfter Wortschatz ') + prefs.planLevel],['errors','target',uiText('Работа над ошибками','Fehlertraining'),uiText('Дополнительно: слова с недавними ошибками.','Optional: Wörter mit jüngsten Fehlern.')],['consolidation','check',uiText('Закрепление наборов','Festigung der Lernsets'),uiText('Дополнительно: начатые слова активных наборов.','Optional: begonnene Wörter aktiver Lernsets.')]];
+ return '<section class="card daily-plan"><div class="home-section-heading"><h2>'+uiText('Персональный план на сегодня','Persönlicher Tagesplan')+'</h2><button class="ghost" onclick="go(\'settings\')">'+uiText('Настроить','Anpassen')+'</button></div>'+(pending?'<div class="daily-plan-resume"><b>'+uiText('Есть незавершённое занятие','Ein Training ist noch offen')+'</b><button class="secondary" onclick="resumeLearning('+pending.i+')">'+uiText('Продолжить','Fortsetzen')+'</button></div>':'')+rows.map(([key,icon,label,desc],i)=>'<article class="daily-plan-step"><span class="set-topic-icon">'+uiIcon(icon)+'</span><div><h3>'+e(label)+'</h3><p class="tiny muted">'+e(desc)+'</p><b>'+(key==='review'&&!p.review.length?'':p[key].length+' '+uiText('слов в плане','Wörter im Plan'))+'</b></div>'+(key==='review'&&!p.review.length?(p.dueTotal?'<button onclick="go(\'review\')">'+uiText('Повторить','Wiederholen')+'</button>':''):'<button data-daily-step="'+key+'" '+(p[key].length?'':'disabled')+' onclick="startDailyStep(this.dataset.dailyStep)">'+(p[key].length?uiText('Начать','Starten')+' · '+Math.min(10,p[key].length):uiText('Нет заданий','Keine Aufgaben'))+'</button>')+'</article>').join('')+'<p class="tiny muted">'+uiText('Всего сейчас к интервальному повторению: ','Insgesamt aktuell fällig: ')+p.dueTotal+'. '+uiText('План пересчитывается после ответов; за один запуск до 10 слов. Можно выбирать режим и слова вручную.','Der Plan wird nach Antworten neu berechnet; pro Start bis zu 10 Wörter. Übungsmodus und Wörter bleiben frei wählbar.')+'</p></section>';
 }
 function openDailyPlan(){learningSetup=false;go('plan');document.querySelector('.daily-plan')?.scrollIntoView({block:'start'});}
 function goalSelect(id,label,values,p){return '<div class="field"><label for="'+id+'">'+e(label)+'</label><select id="'+id+'" onchange="setComfort(\''+id+'\',Number(this.value))">'+values.map(n=>'<option value="'+n+'" '+(p[id]===n?'selected':'')+'>'+n+'</option>').join('')+'</select></div>';}
@@ -5450,7 +5489,7 @@ function updateNavigation() {
   const footer=document.querySelector('.site-sources');
   if(footer&&footer.dataset.language!==uiLanguage){const open=footer.querySelector('details')?.open;footer.innerHTML=footerSources[uiLanguage];footer.dataset.language=uiLanguage;footer.setAttribute('aria-label',uiText('Источники материалов','Materialquellen'));if(open)footer.querySelector('details').open=true;}
   document.documentElement.lang=uiLanguage;
-  const labels={home:['Главная','Startseite'],library:['Словарь','Wörterbuch'],plan:['Заучивание','Vokabeltraining'],calendar:['Календарь','Kalender'],account:['Кабинет','Mein Konto']};
+  const labels={home:['Главная','Startseite'],library:['Словарь','Wörterbuch'],plan:window.matchMedia('(max-width: 640px)').matches?['Учить','Lernen']:['Заучивание','Vokabeltraining'],calendar:['Календарь','Kalender'],account:['Кабинет','Mein Konto']};
   document.querySelectorAll('#nav button[data-page]').forEach(b=>{const pair=labels[b.dataset.page];if(pair)b.querySelector('span').textContent=uiText(...pair)});
   document.getElementById('nav').setAttribute('aria-label',uiText('Основная навигация','Hauptnavigation'));
   document.getElementById('menuButton').setAttribute('aria-label',uiText('Меню','Menü'));

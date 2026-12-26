@@ -27,6 +27,46 @@ with sync_playwright() as playwright:
       const cards=allWords(),pool=reviewedLearningPool(),bad=[];
       const check=(ok,msg)=>{if(!ok)bad.push(msg)};
       let variants=0,held=0;
+      const revised=cards.filter(w=>w.languageCorrection==='catalog26');
+      const visible=new Set(dictionaryCards().map(w=>w.id));
+      const aliases=revised.filter(w=>w.duplicateOf);
+      const excluded=revised.filter(w=>w.restrictedRegister);
+      check(revised.length===943,'revision coverage '+revised.length);
+      check(revised.filter(w=>w.legacyLevel).length===53,'level coverage');
+      check(excluded.length===5,'register exclusions');
+      check(aliases.length===234,'duplicate coverage');
+      const restored=revised.filter(w=>visible.has(w.id)&&hasLearningCard(w));
+      check(restored.length===704,'restored cards');
+      const b1=restored.filter(w=>learningLevelMatches(w,'B1')).map(w=>w.de).sort();
+      check(b1.join('|')==='der Koch|der Sinn|stammen','B1 evidence');
+      check(restored.filter(w=>learningLevelMatches(w,'unknown')).length===701,'unverified levels');
+      const volume=restored.find(w=>w.de==='der Band');
+      check(volume?.forms==='die Bände'&&!learningLevelMatches(volume,'A2'),'book vs music');
+      check(cards.some(w=>w.de==='die Band'&&w.ru.includes('группа')),'musical group');
+      const oldWork=aliases.find(w=>w.de==='die Arbeit');
+      check(oldWork&&word(oldWork.duplicateOf)?.de==='die Arbeit','saved set lookup');
+      check(!classifyVocabularyAnswer('der Arbeit',oldWork,pool,'ru').ok,'wrong article');
+      check(!classifyVocabularyAnswer('parken',restored.find(w=>w.de==='geparkt'),pool,'ru').ok,'infinitive instead of participle');
+      for(const w of revised){
+        check(w.level_verified ? w.level==='B1'&&w.levelEvidencePage&&w.example : !w.level,'unsupported CEFR '+w.id);
+        check(w.id===word(w.id)?.id,'missing ID '+w.id);
+        check(!!exerciseGloss(w,'ru')&&!w.ru.includes('на проверке'),w.de+' missing gloss');
+        if(w.duplicateOf){
+          const target=word(w.duplicateOf);
+          check(!visible.has(w.id)&&visible.has(w.duplicateOf)&&target?.de===w.de&&target?.part===w.part&&hasLearningCard(target),'alias '+w.id+' '+w.de+' '+target?.de);
+        }else check(visible.has(w.id),'hidden '+w.id);
+        if(w.restrictedRegister){
+          check(!hasLearningCard(w)&&!due(w),'register '+w.de);
+          continue;
+        }
+        check(hasLearningCard(w),'blocked '+w.id);
+        check(classifyVocabularyAnswer(w.de,w,pool,'ru').ok,w.de+' spelling');
+        check(classifyVocabularyAnswer(swissSpelling(w.de),w,pool,'uk').ok,w.de+' Swiss spelling');
+        if(w.part==='verb')check(!!w.forms,'missing verb form '+w.de);
+      }
+      for(const [de,ru,part] of [['das Bild','картина','noun'],['die Arbeit','работа','noun'],['der Band','том','noun'],['geparkt','припаркованный','adj'],['klingen','звучать','verb']]){
+        check(revised.some(w=>w.de===de&&w.ru.includes(ru)&&w.part===part),de);
+      }
       for(const w of cards){
         if(w.learningBlocked){held++;check(!hasLearningCard(w),w.id);continue}
         if(!hasLearningCard(w))continue;
@@ -62,7 +102,7 @@ with sync_playwright() as playwright:
       const blocked=cards.find(w=>w.learningBlocked);
       const plan=dailyPlanModel([blocked],[blocked.id],{[blocked.id]:{seen:1,due:1}},[],comfortPrefs());
       check(!plan.dueTotal&&!plan.fresh.length,'blocked daily plan');
-      return {total:cards.length,held,variants,bad};
+      return {total:cards.length,held,variants,revised:revised.length,aliases:aliases.length,excluded:excluded.length,bad};
     }""")
     print(result)
     assert not errors, errors

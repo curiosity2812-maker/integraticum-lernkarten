@@ -63,7 +63,7 @@
   <button onclick="go('plan')" type="button" data-page="plan"><svg class="icon" aria-hidden="true"><use href="#icon-layers"></use></svg><span>Учить</span></button>
   <button onclick="go('calendar')" type="button" data-page="calendar"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg><span>Календарь</span></button>
   <button onclick="go('account')" type="button" data-page="account"><svg class="icon" aria-hidden="true"><use href="#icon-account"></use></svg><span>Кабинет</span></button>
-</nav><script>
+</nav><script src="js/catalog-translations.js"></script><script>
 'use strict';
 const CATALOG=[
 ['die Wohnung','квартира','квартира','noun','A1','Жильё','die Wohnungen','Ich wohne in einer kleinen Wohnung.'],
@@ -7357,7 +7357,7 @@ function grammarSupportHtml(w) {
   function refreshCatalog() {
     const rebuildStart=performance.now();
     const importedById = new Map(imported.map(w => [w.id,w]));
-    const a2Cards = a2Reviewed.map(w => { const previous = importedById.get(w.id); return {...previous, ...w, lemma:w.lemma||w.de, part:reviewedParts[w.part]||w.part, ru:w.translations_ru.join('; '), uk:previous?.uk||'', topic:w.topic||previous?.topic||'Без темы', topics:w.topics||previous?.topics||[], official:true, level_verified:true, a2Reviewed:true, dictionary_unverified:false, dictionary_duplicate:false, example_source:''}; });
+    const a2Cards = a2Reviewed.map(w => { const previous = importedById.get(w.id); return {...previous, ...w, lemma:w.lemma||w.de, part:reviewedParts[w.part]||w.part, ...window.integraticumTranslations.resolve(w), topic:w.topic||previous?.topic||'Без темы', topics:w.topics||previous?.topics||[], official:true, level_verified:true, a2Reviewed:true, dictionary_unverified:false, dictionary_duplicate:false, example_source:''}; });
     const variantsByTarget = new Map();
     for (const entry of b1Reviewed) {
       if (!entry.combined_into) continue;
@@ -7375,7 +7375,7 @@ function grammarSupportHtml(w) {
       const level = reviewedCatalogLevel(entry);
       return withVariants({
       ...entry, part:reviewedParts[entry.part] || entry.part,
-      ru:entry.translations_ru.join('; '), uk:'', official:true, b1Reviewed:true,
+      ...window.integraticumTranslations.resolve(entry), official:true, b1Reviewed:true,
       level, level_verified:Boolean(level),
       dictionary_duplicate:Boolean(entry.combined_into)
       });
@@ -7433,7 +7433,7 @@ function grammarSupportHtml(w) {
       throw new Error('Не удалось проверить состав словаря A1.');
     }
     reviewedCount=rows.length;
-    reviewed = rows.map(w => ({...w, part:reviewedParts[w.part]||w.part,
+    reviewed = rows.map(w => ({...w, ...window.integraticumTranslations.resolve(w), part:reviewedParts[w.part]||w.part,
       official:true, level_verified:true, a1Reviewed:true}));
   });
   const loadingA2 = loadDictionary(A2_SOURCE, 'a2', rows => {

@@ -33,7 +33,7 @@ const server=createServer((req,res)=>{
  if(path==='/before/'||path==='/after/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(versions[path.split('/')[1]]);}
  const file=resolve(root,path.replace(/^\/(?:before|after)\//,'').replace(/^\/+/,''));
  if(!file.startsWith(root+sep)){res.statusCode=403;return res.end();}
- try{const ext=file.split('.').at(-1);res.setHeader('Content-Type',({json:'application/json',css:'text/css',svg:'image/svg+xml',png:'image/png',ico:'image/x-icon',webmanifest:'application/manifest+json'})[ext]||'application/octet-stream');res.end(readFileSync(file));}catch{res.statusCode=404;res.end();}
+ try{const ext=file.split('.').at(-1);res.setHeader('Content-Type',({js:'application/javascript; charset=utf-8',json:'application/json',css:'text/css',svg:'image/svg+xml',png:'image/png',ico:'image/x-icon',webmanifest:'application/manifest+json'})[ext]||'application/octet-stream');res.end(readFileSync(file));}catch{res.statusCode=404;res.end();}
 });
 await new Promise(r=>server.listen(8766,'127.0.0.1',r));
 const delta=(a,b)=>Object.fromEntries([...new Set([...Object.keys(a),...Object.keys(b)])].map(k=>[k,(b[k]||0)-(a[k]||0)]));

@@ -1,0 +1,106 @@
+{
+  "stage": 5,
+  "baseCommit": "8e4481c1707944f6ee439237ea1ebe5c32905293",
+  "policy": "Move existing approved sense edits out of application code; do not authorize held translations or infer Ukrainian. Retain IDs, CEFR, evidence, and source grammatical fields.",
+  "reviewedFiles": {
+    "data/integraticum_a1_reviewed.json": 9,
+    "data/integraticum_a2_reviewed.json": 5,
+    "data/b1_catalog/cards_01.json": 3,
+    "data/b1_catalog/cards_02.json": 12,
+    "data/b1_catalog/cards_03.json": 7,
+    "data/b1_catalog/cards_04.json": 1,
+    "data/b1_catalog/cards_05.json": 2,
+    "data/b1_catalog/cards_06.json": 2,
+    "data/b1_catalog/cards_08.json": 6,
+    "data/b1_catalog/cards_09.json": 3,
+    "data/b1_catalog/cards_10.json": 5,
+    "data/b1_catalog/cards_11.json": 7
+  },
+  "legacy": {
+    "canonicalSupplement": "data/legacy_sense_review.json",
+    "records": 2573,
+    "senseRules": 1958,
+    "presentationRules": 615,
+    "overlappingReviewedRules": 5,
+    "heldSenseRules": 943,
+    "otherHeldRules": 147,
+    "baseSourceBlob": "0052f912e87501ab6c8e4e72b41f0145c558a48a",
+    "sourceBlobMatchesTree": true
+  },
+  "checks": {
+    "legacyRows": 31061,
+    "legacyReviewMatched": 2573,
+    "presentationDiff": 0,
+    "legacyFinalDiff": 0,
+    "oldBlocked": 1090,
+    "newBlocked": 1090,
+    "appliedPresentation": 615,
+    "reviewedRows": 5121,
+    "reviewedCorrections": 62,
+    "reviewedFinalDiff": 0,
+    "unchangedOtherRows": true,
+    "idsEvidenceAliasLevelComparisonUnchanged": true,
+    "duplicateReviewedIds": 0,
+    "nodeUnitTests": {
+      "passed": 6,
+      "failed": 0
+    },
+    "classicScriptSyntax": true,
+    "firebaseModuleUnchanged": true
+  },
+  "relatedContrastGroupFixes": [
+    {
+      "group": "emotional-adj",
+      "removed": [
+        "b1-gespannt-expectant"
+      ],
+      "remaining": 8
+    },
+    {
+      "group": "emotional-nouns",
+      "removed": [
+        "b1-sorge-worry"
+      ],
+      "remaining": 6
+    },
+    {
+      "group": "time-nouns",
+      "removed": [
+        "b1-eile-hurry"
+      ],
+      "remaining": 5
+    },
+    {
+      "group": "verb-weather",
+      "removed": [
+        "b1-frieren-weather-frost",
+        "b1-ziehen-draught"
+      ],
+      "remaining": 4
+    },
+    {
+      "group": "adj-finance-adj",
+      "removed": [
+        "b1-wert-worth"
+      ],
+      "remaining": 4
+    },
+    {
+      "group": "adv-time-progress",
+      "removed": [
+        "b1-aufwaerts-improve"
+      ],
+      "remaining": 7
+    }
+  ],
+  "existingRegression": {
+    "status": "not fully passed",
+    "lastRunFailure": "Error: B1 inventory count mismatch",
+    "note": "A1 and A2 checks passed. Mixed B1 group membership was corrected; the old inventory and weather fixture expectations were updated for the seven removed memberships, pending a full rerun."
+  },
+  "limitations": [
+    "The 15 MB original legacy source could not be retrieved through GitHub in this session. A shared mandatory review dictionary now serves both legacy formats, while the original and compact base rows are unchanged; physical consolidation is deferred to stage 7.",
+    "Structural grammar display suppression remains temporarily equivalent to old behavior. Grades, IDs and original grammatical data are preserved. Review and remove unjustified suppression in stage 6.",
+    "Browser and Firebase integration tests not run; not published."
+  ]
+}

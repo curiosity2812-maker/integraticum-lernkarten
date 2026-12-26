@@ -3,7 +3,14 @@ import {readFileSync} from 'node:fs';
 const s=readFileSync('index.html','utf8');
 assert.equal((s.match(/<\/html>/g)||[]).length,1,'single HTML document');
 assert.equal((s.match(/id="authEmail"/g)||[]).length,1,'single account form template');
-assert.equal((s.match(/<\/script>/g)||[]).length,2,'no duplicated scripts');
+const scripts=[...s.matchAll(/<script\b[^>]*>/g)].map(m=>m[0]);
+assert.deepEqual(scripts,[
+ '<script src="js/catalog-translations.js">',
+ '<script src="js/catalog-sense-review.js">',
+ '<script>',
+ '<script type="module">'
+],'exactly one of each required catalog helper and application script, in order');
+assert.equal((s.match(/<\/script>/g)||[]).length,scripts.length,'matching script tags');
 const from=s.indexOf('function norm(s)'),to=s.indexOf('function checkTyped()',from);
 const exercise=s.slice(s.indexOf('const exerciseRegistry='),s.indexOf('function startSession('));
 const helpers=s.slice(s.indexOf('function qualityHasMultipleSenses('),s.indexOf('function choiceSenseCue('));

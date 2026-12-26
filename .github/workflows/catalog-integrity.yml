@@ -1,0 +1,45 @@
+name: Catalog integrity (offline)
+on:
+  push:
+    branches: [audit/linguistic-review-26]
+    paths:
+      - 'data/**'
+      - 'js/catalog-*.js'
+      - 'index.html'
+      - 'scripts/audit_catalog.mjs'
+      - 'tests/**'
+      - '.github/workflows/catalog-integrity.yml'
+  pull_request:
+    paths:
+      - 'data/**'
+      - 'js/catalog-*.js'
+      - 'index.html'
+      - 'scripts/audit_catalog.mjs'
+      - 'tests/**'
+      - '.github/workflows/catalog-integrity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare source, compact storage and actual catalog loaders
+        run: node scripts/audit_catalog.mjs --output=catalog-audit.json
+      - name: Static catalog and learning regression
+        run: |
+          node --test tests/catalog-*.test.cjs
+          for test in tests/learning-*.mjs tests/review-*.mjs tests/spaced-review.mjs tests/swiss-orthography.mjs; do
+            node "$test" || exit 1
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-audit
+          path: catalog-audit.json
+          if-no-files-found: ignore

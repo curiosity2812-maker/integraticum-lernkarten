@@ -1,0 +1,48 @@
+{
+  "blob": "dc85abf5f6c7dcb0202eb5e314f052c887632511",
+  "scope": "static index.html catalog and training paths; no browser run",
+  "counts": {
+    "blocked": 943,
+    "translationOnly": 1009,
+    "wordAndPart": 63
+  },
+  "legacy": {
+    "legacyNounCorrections": 342,
+    "legacyOtherNounCorrections": 270
+  },
+  "findings": [
+    {
+      "lines": "305–323",
+      "issue": "legacy presentation overrides German, POS, RU, examples and blocking; preserve safeguards until migrated"
+    },
+    {
+      "lines": "5288–5290",
+      "issue": "legacy adapter clears uk/forms and reconstructs level/source"
+    },
+    {
+      "lines": "5331–7355",
+      "issue": "senseEdits overrides RU, sometimes German/POS and clears forms/definition/hint; null blocks and clears examples; unverified clears examples"
+    },
+    {
+      "lines": "7360",
+      "issue": "A2 ignores own uk, inherits previous fields, rebuilds RU, clears example_source"
+    },
+    {
+      "lines": "7378–7381",
+      "issue": "B1 clears uk, rebuilds RU and recomputes level/alias flags"
+    },
+    {
+      "lines": "7430–7453",
+      "issue": "A1/A2 loader normalizes part and verification flags; retain validation"
+    },
+    {
+      "lines": "100,354–375",
+      "issue": "language fallback and training gloss filtering are presentation not source writes; may hide missing UK"
+    },
+    {
+      "lines": "8683",
+      "issue": "published sets snapshot limited fields and default missing level to A1; separate migration needed"
+    }
+  ],
+  "next": "unified translation resolver and regression fixtures; do not remove blocks blindly"
+}

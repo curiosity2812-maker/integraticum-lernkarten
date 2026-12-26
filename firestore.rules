@@ -67,7 +67,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name','level','code','ownerUid','ownerName','createdAt'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 90
         && request.resource.data.code is string && request.resource.data.code.size() <= 24;
-      allow update, delete: if false;
+      allow update: if teacher() && ownsGroup(groupId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 90
+        && request.resource.data.name.matches('.*[^ ].*');
+      allow delete: if false;
 
       match /activity/{uid} {
         allow get: if signedIn() && (request.auth.uid == uid || role() == 'super_admin'

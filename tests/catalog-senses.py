@@ -26,14 +26,20 @@ with sync_playwright() as playwright:
     result = page.evaluate("""()=>{
       const cards=allWords(),pool=reviewedLearningPool(),bad=[];
       const check=(ok,msg)=>{if(!ok)bad.push(msg)};
-      let variants=0,held=0;
+      let variants=0,held=0,missingUk=0;
       for(const w of cards){
         if(w.learningBlocked){held++;check(!hasLearningCard(w),w.id);continue}
         if(!hasLearningCard(w))continue;
         for(const lang of ['ru','uk']){
           const gloss=exerciseGloss(w,lang);
-          check(gloss.length>0,w.id+' empty '+lang);
-          if(['adj','noun','verb'].includes(w.part))check(!gloss.includes('?'),w.id+' question '+gloss);
+          const own=typeof w[lang]==='string'&&w[lang].trim()&&!['—','-','Перевод на проверке','Переклад на перевірці'].includes(w[lang].trim());
+          if(!own){
+            check(!gloss&&!lexicalTranslation(w,lang)&&!canLearnInLanguage(w,lang),w.id+' fallback/eligibility '+lang);
+            if(lang==='uk')missingUk++;
+          }else{
+            check(gloss.length>0&&canLearnInLanguage(w,lang),w.id+' real translation unavailable '+lang);
+            if(['adj','noun','verb'].includes(w.part))check(!gloss.includes('?'),w.id+' question '+gloss);
+          }
         }
         if(w.official&&(w.a1Reviewed||w.a2Reviewed||w.b1Reviewed)){
           for(const de of writtenVariants(w.de)){
@@ -62,7 +68,28 @@ with sync_playwright() as playwright:
       const blocked=cards.find(w=>w.learningBlocked);
       const plan=dailyPlanModel([blocked],[blocked.id],{[blocked.id]:{seen:1,due:1}},[],comfortPrefs());
       check(!plan.dueTotal&&!plan.fresh.length,'blocked daily plan');
-      return {total:cards.length,held,variants,bad};
+      // Verify actual UI and daily selection without a real account or Firebase.
+      const ruOnly=cards.find(w=>!w.dictionary_duplicate&&canLearnInLanguage(w,'ru')&&!canLearnInLanguage(w,'uk')&&w.a2Reviewed);
+      const both=cards.find(w=>!w.dictionary_duplicate&&canLearnInLanguage(w,'uk')&&w.a1Reviewed);
+      const previousLang=data.lang;
+      data.lang='uk';
+      check(translation(ruOnly)==='Український переклад відсутній','dictionary missing label');
+      check(translation(both)===both.uk,'genuine Ukrainian display');
+      selectedWord=ruOnly.id;
+      const detail=wordView(),list=resultsHtml([ruOnly,both]);
+      check(detail.includes('UK:</b> Український переклад відсутній'),'word detail missing label');
+      check(detail.includes('RU:</b>'),'Russian clearly labelled in detail');
+      check(list.includes('Український переклад відсутній')&&list.includes(e(both.uk)),'dictionary list');
+      const prefs={...comfortPrefs(),newGoal:10,reviewGoal:10};
+      const dueRecords={[ruOnly.id]:{seen:1,due:1},[both.id]:{seen:1,due:1}};
+      const ukPlan=dailyPlanModel([ruOnly,both],[ruOnly.id,both.id],dueRecords,[],prefs,new Date(),'uk');
+      const ruPlan=dailyPlanModel([ruOnly,both],[ruOnly.id,both.id],dueRecords,[],prefs,new Date(),'ru');
+      check(ukPlan.review.length===1&&ukPlan.review[0]===both.id&&ruPlan.review.length===2,'language-aware review plan');
+      learningSource='library';learningFilter={level:'all',topic:'all',part:'all'};learningOrder='all';learningMode='cards';
+      const candidates=learningCandidates();
+      check(candidates.some(w=>w.id===both.id)&&!candidates.some(w=>w.id===ruOnly.id)&&candidates.every(w=>canLearnInLanguage(w,'uk')),'actual Ukrainian learning pool');
+      data.lang=previousLang;
+      return {total:cards.length,held,variants,missingUk,ukCandidates:candidates.length,bad};
     }""")
     print(result)
     assert not errors, errors

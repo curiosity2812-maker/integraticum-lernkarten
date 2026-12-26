@@ -52,7 +52,7 @@ const run=new Function('window','fetch','performance','console',[
  'return (async()=>{let page="audit",contextTrainingRows=[],reviewedThematicSets=[],thematicLoadFailed=false,thematicValidationCache=null;const data={lang:"ru"};',
  ...code,
  'await Promise.all([loadingA1,loadingA2,loadingLegacy,loadingContext,loadingSets,loadingB1]);',
- 'return {cards:CATALOG,parts:reviewedParts,metrics:catalogLoadMetrics,context:contextTrainingRows,sets:thematicSets(),status:{...status,b1:b1State,full:window.integraticumFullCatalog},visible:window.integraticumDictionaryCount,api:{hasLearningCard,reviewedLexeme,nounLearningForms,verbLearningForms,governedCases,contextRowAllowed,lexicalTranslation,translation:(w,lang)=>{data.lang=lang;return translation(w)},reviewedCatalogLevel}};})()'
+ 'return {cards:CATALOG,parts:reviewedParts,metrics:catalogLoadMetrics,context:contextTrainingRows,sets:thematicSets(),status:{...status,b1:b1State,full:window.integraticumFullCatalog},visible:window.integraticumDictionaryCount,api:{hasLearningCard,canLearnInLanguage,reviewedLexeme,nounLearningForms,verbLearningForms,governedCases,contextRowAllowed,lexicalTranslation,translation:(w,lang)=>{data.lang=lang;return translation(w)},reviewedCatalogLevel}};})()'
 ].join('\n'));
 async function assemble(forcePrimary){
  const window={integraticumSenseReview:sense,integraticumTranslations:translations,integraticumReleaseDictionaryCaches(){}};
@@ -185,13 +185,28 @@ for(const r of runtime.context){
 if(runtime.context.length!==context.length)issue('invalidContextRows',{source:context.length,loaded:runtime.context.length});
 if(contextStats.missingCard.length)issue('danglingContextCardIds',contextStats.missingCard);
 if(contextStats.wrongLevel.length)issue('wrongContextCardLevel',contextStats.wrongLevel);
+// A translation's absence is never allowed to become another language's gloss or an exercise.
+const languageGuard={};
+for(const lang of ['ru','uk']){
+ const other=lang==='ru'?'uk':'ru';
+ const missing=cards.filter(w=>!text(w[lang]));
+ const own=cards.filter(w=>text(w[lang]));
+ const fallback=missing.filter(w=>api.lexicalTranslation(w,lang)!=='');
+ const eligibleMissing=missing.filter(w=>api.canLearnInLanguage(w,lang));
+ const ordinaryFallback=missing.filter(w=>text(w[other])&&api.translation(w,lang)===w[other].trim());
+ const altered=own.filter(w=>api.lexicalTranslation(w,lang)!==w[lang].trim()||api.translation(w,lang)!==w[lang].trim());
+ for(const [key,list] of [['lexicalFallback',fallback],['eligibleWithoutTranslation',eligibleMissing],['ordinaryFallback',ordinaryFallback],['alteredOwnTranslation',altered]])
+  if(list.length)issue('translationLanguageGuard',{lang,key,ids:list.map(w=>w.id)});
+ languageGuard[lang]={missing:missing.length,own:own.length,lexicalFallback:fallback.length,eligibleWithoutTranslation:eligibleMissing.length,ordinaryFallback:ordinaryFallback.length,alteredOwnTranslation:altered.length,visibleLearnable:visible.filter(w=>api.canLearnInLanguage(w,lang)).length,visibleMissingExcludingBlocked:visible.filter(w=>api.hasLearningCard(w)&&!api.canLearnInLanguage(w,lang)).length};
+}
 const report={
- version:1,scope:'Offline audit of production dictionary loaders and final assembled official catalog; no browser, Firebase, student data or independent semantic certification.',
+ version:2,scope:'Offline audit of production dictionary loaders and final assembled official catalog; no browser, Firebase, student data or independent semantic certification.',
  storage:{primaryFiles:primary.files.length,compactFiles:compact.files.length,rows:primary.rows,rawEqual:isDeepStrictEqual(legacy,packed),rawSha256:hash(legacy),runtimeEqual:isDeepStrictEqual(cards,fallback.cards),runtimeSha256:hash(cards),compactStatus:runtime.status,primaryFallbackStatus:fallback.status},
  sources:sourceStats,legacy:legacyStats,
  totals:{assembled:cards.length,visible:visible.length,hiddenDuplicates:cards.length-visible.length,learningBlocked:cards.filter(w=>w.learningBlocked).length,visibleLearningBlocked:visible.filter(w=>w.learningBlocked).length,visibleLearnable:visible.filter(api.hasLearningCard).length,allLearnable:cards.filter(api.hasLearningCard).length,verified:verified.length,effectiveLevels:buckets(visible,w=>w.level_verified?w.level:'unknown'),heldIds:holdIds},
  translationCoverage:coverage,verifiedTranslationCoverage,
- displayFallback:{confirmed:visible.some(w=>!text(w.uk)&&text(w.ru)&&api.translation(w,'uk')===w.ru),visibleLearnableOrdinaryDisplay:visible.filter(w=>api.hasLearningCard(w)&&!text(w.uk)&&text(w.ru)&&api.translation(w,'uk')===w.ru).length,description:'Both ordinary display and lexical exercise helpers substitute the other language without a language indicator when the requested translation is absent; counts exclude hold placeholders.'},
+ languageGuard,
+ displayFallback:{confirmed:Object.values(languageGuard).some(x=>x.ordinaryFallback||x.lexicalFallback),visibleLearnableOrdinaryDisplay:visible.filter(w=>api.hasLearningCard(w)&&!text(w.uk)&&text(w.ru)&&api.translation(w,'uk')===w.ru).length,description:'Missing translations are labelled for display and excluded from language-specific learning; data completeness remains a separate issue.'},
  duplicates:{note:'Exact German headword + part + Russian text only; candidates for editorial review, not a safe basis for automatic deletion.',groups:duplicates.length,cards:duplicates.reduce((n,g)=>n+g.ids.length,0),candidates:duplicates},
  grammar:{...grammar,note:'Exercise parser exclusions are not proof of linguistic errors; complex and plural-only forms are intentionally excluded.'},
  thematic:{source:sets.length,active:runtime.sets.length,byLevel:buckets(runtime.sets,s=>s.level),rejected:setRejected},

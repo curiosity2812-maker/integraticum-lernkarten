@@ -94,9 +94,63 @@
     }
   ],
   "existingRegression": {
-    "status": "not fully passed",
-    "lastRunFailure": "Error: B1 inventory count mismatch",
-    "note": "A1 and A2 checks passed. Mixed B1 group membership was corrected; the old inventory and weather fixture expectations were updated for the seven removed memberships, pending a full rerun."
+    "status": "partial: not fully rerun after final targeted expectation correction",
+    "passedSections": [
+      "SYNONYM_CONTEXT_CHECK",
+      "OTHER_RELATION_CONTEXT_CHECK",
+      "A1_CONTRAST_AUDIT",
+      "A1_ACTUAL_QUESTIONS",
+      "A2_CONTRAST_AUDIT",
+      "B1_FINAL_BATCH",
+      "B1_CONTRAST_FINAL"
+    ],
+    "lastFullRunFailure": "Error: screenshot case b1-hageln-weather",
+    "reason": "The old screenshot test required exactly three distractors for hageln even when only two reviewed, compatible verb distractors remain. Updated the fixture to expect the verified safe candidate counts, 2 for hageln and 0 for es friert.",
+    "targetedScreenshotCases": [
+      {
+        "id": "b1-glatt-slippery",
+        "part": "adj",
+        "count": 3,
+        "allRelated": true,
+        "allSamePart": true
+      },
+      {
+        "id": "b1-hageln-weather",
+        "part": "verb",
+        "count": 2,
+        "allRelated": true,
+        "allSamePart": true
+      },
+      {
+        "id": "b1-frieren-weather-frost",
+        "part": "phrase",
+        "count": 0,
+        "allRelated": true,
+        "allSamePart": true
+      },
+      {
+        "id": "b1-nebel-fog",
+        "part": "noun",
+        "count": 3,
+        "allRelated": true,
+        "allSamePart": true
+      },
+      {
+        "id": "b1-eis-frozen-water",
+        "part": "noun",
+        "count": 3,
+        "allRelated": true,
+        "allSamePart": true
+      },
+      {
+        "id": "b1-tropfen-liquid",
+        "part": "noun",
+        "count": 3,
+        "allRelated": true,
+        "allSamePart": true
+      }
+    ],
+    "remaining": "Full learning-quality regression must be rerun from the final tree."
   },
   "limitations": [
     "The 15 MB original legacy source could not be retrieved through GitHub in this session. A shared mandatory review dictionary now serves both legacy formats, while the original and compact base rows are unchanged; physical consolidation is deferred to stage 7.",

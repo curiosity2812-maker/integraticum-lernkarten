@@ -257,8 +257,9 @@ for(const set of reviewedThematicSets){
 }
 const examples=['b1-glatt-slippery','b1-hageln-weather','b1-frieren-weather-frost','b1-nebel-fog','b1-eis-frozen-water','b1-tropfen-liquid'].map(id=>{
  const w=byId.get(id),out=cached.get(id);
- const weatherChanged=['b1-hageln-weather','b1-frieren-weather-frost'].includes(id);
- assert(w&&Array.isArray(out)&&(weatherChanged?[0,3].includes(out.length):out.length===3),'screenshot case '+id);
+ // Two suitable options are preferable to inventing a third; an isolated phrase has no compatible verb options.
+ const expectedCount=id==='b1-hageln-weather'?2:id==='b1-frieren-weather-frost'?0:3;
+ assert(w&&Array.isArray(out)&&out.length===expectedCount,'screenshot case '+id);
  if(id==='b1-frieren-weather-frost')assert(w.part==='phrase'&&out.every(x=>x.part==='phrase'),'obsolete weather verb distractors '+id);
  assert(out.every(x=>x.topic===w.topic||qualityGroups(w).some(g=>qualityGroups(x).includes(g))),'unrelated screenshot option '+id);
  return {id,prompt:exerciseGloss(w,'ru'),options:[w,...out].map(x=>x.de)};

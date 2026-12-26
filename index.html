@@ -5270,7 +5270,7 @@ function grammarSupportHtml(w) {
       const presentation=legacyCardPresentation(r,verbGlosses,review);
       const card={id:'dict_'+(r.id || i), legacyLemma:wordText, ...presentation,
         ...(review?.sense?{legacySenseReview:review.sense}:{}),
-        uk:'', level_verified:Boolean(r.translation_verified===true && r.cefr_source?.scope==='sense' && r.cefr_source.name==='Goethe-Institut Wortliste' && !['A1','A2'].includes(r.cefr_source.level)), level:(()=>{const raw=String(r.level ?? r.cefr_level ?? r.cefr ?? r.goethe_level ?? r.language_level ?? '').trim().toUpperCase();return /^(A1|A2|B1|B2|C1)$/.test(raw)?raw:''})(), topic:(Array.isArray(r.topics)&&r.topics.length?r.topics[0]:r.topic)||'Без темы', forms:'',
+        uk:'', level_verified:Boolean(r.translation_verified===true && r.cefr_source?.scope==='sense' && r.cefr_source.name==='Goethe-Institut Wortliste' && !['A1','A2'].includes(r.cefr_source.level)), level:(()=>{const raw=String(r.level ?? r.cefr_level ?? r.cefr ?? r.goethe_level ?? r.language_level ?? '').trim().toUpperCase();return /^(A1|A2|B1|B2|C1)$/.test(raw)?raw:''})(), topic:(Array.isArray(r.topics)&&r.topics.length?r.topics[0]:r.topic)||'Без темы', ...window.integraticumSenseReview.sourceGrammar(r),
         example_source:!presentation.languageCorrection&&/^https:\/\/tatoeba\.org\/en\/sentences\/show\/[0-9]+$/.test(r.example_source) ? r.example_source : '',
         official:true, dictionary_unverified:!r.translation_verified};
       if(card.de)adapted.push(card);
@@ -5317,7 +5317,7 @@ function grammarSupportHtml(w) {
   function refreshCatalog() {
     const rebuildStart=performance.now();
     const importedById = new Map(imported.map(w => [w.id,w]));
-    const a2Cards = a2Reviewed.map(w => { const previous = importedById.get(w.id); return {...previous, ...w, lemma:w.lemma||w.de, part:reviewedParts[w.part]||w.part, ...window.integraticumTranslations.resolve(w), topic:w.topic||previous?.topic||'Без темы', topics:w.topics||previous?.topics||[], official:true, level_verified:true, a2Reviewed:true, dictionary_unverified:false, dictionary_duplicate:false, example_source:''}; });
+    const a2Cards = a2Reviewed.map(w => { const previous = importedById.get(w.id); return {...window.integraticumSenseReview.mergeReviewedSource(previous,w), lemma:w.lemma||w.de, part:reviewedParts[w.part]||w.part, ...window.integraticumTranslations.resolve(w), topic:w.topic||previous?.topic||'Без темы', topics:w.topics||previous?.topics||[], official:true, level_verified:true, a2Reviewed:true, dictionary_unverified:false, dictionary_duplicate:false, example_source:''}; });
     const variantsByTarget = new Map();
     for (const entry of b1Reviewed) {
       if (!entry.combined_into) continue;
@@ -5393,7 +5393,7 @@ function grammarSupportHtml(w) {
 
   const loadingA1 = loadDictionary(A1_SOURCE, 'reviewed', rows => {
     if (!rows.length || new Set(rows.map(w => w.id)).size !== rows.length ||
-        rows.some(w => !w.de || !w.ru || w.level!=='A1')) {
+        rows.some(w => !w.de || !w.ru || w.level!=='A1' || !window.integraticumSenseReview.reviewedGrammarReady(w))) {
       throw new Error('Не удалось проверить состав словаря A1.');
     }
     reviewedCount=rows.length;
@@ -5405,7 +5405,7 @@ function grammarSupportHtml(w) {
     const officialSource = value => { try { const url=new URL(value); return url.protocol==='https:' && ['www.goethe.de','lernplattform.goethe.de'].includes(url.hostname); } catch { return false; } };
     if (!rows.length || new Set(rows.map(w=>w.id)).size !== rows.length || rows.some(w=>
         !/^[A-Za-z0-9_-]+$/.test(w.id) || !w.de || !w.part || w.level!=='A2' ||
-        !w.translations_ru?.length || !w.definition_de || !w.example || !w.example_ru ||
+        !w.translations_ru?.length || !w.definition_de || !w.example || !w.example_ru || !window.integraticumSenseReview.reviewedGrammarReady(w) ||
         !scopes.has(w.source_evidence?.level?.scope) || !officialSource(w.source_evidence.level.url) ||
         !Number.isInteger(w.source_evidence.level.page) || !w.source_evidence.meaning?.length ||
         w.source_evidence.meaning.some(url=>!/^https:\/\//.test(url)))) {
@@ -5445,7 +5445,7 @@ function grammarSupportHtml(w) {
     if (rows.length !== manifest.cards || byId.size !== rows.length ||
         rows.filter(row => row.combined_into).length !== manifest.aliases ||
         rows.some(row => !/^b1-[A-Za-z0-9_-]+$/.test(row.id) || lowerIds.has(row.id) ||
-          !row.de || !row.translations_ru?.length ||
+          !row.de || !row.translations_ru?.length || !window.integraticumSenseReview.reviewedGrammarReady(row) ||
           row.combined_into && !lowerIds.has(row.combined_into) &&
             (!byId.has(row.combined_into) || byId.get(row.combined_into).combined_into))) {
       throw new Error('Invalid or incomplete B1 catalog');

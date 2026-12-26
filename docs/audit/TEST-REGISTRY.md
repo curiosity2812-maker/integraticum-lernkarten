@@ -1,19 +1,17 @@
-# Test registry — checkpoint 02
-
-Execution: Node v24.24.0 in local isolated workspace; no user accounts, no production writes. Original eight Node suites were run successfully at baseline. New admission test initially failed on an official reserve fixture (true instead of false). After code change, it passed across 31,061 raw rows and all assembled catalogue entries. During development the old queue fallback assertion exposed a changed behavior; pending quarantined items are now retained and explicitly skipped without recording a result, and the regression was updated to assert this preservation.
-
-| Test | Baseline | Final audit branch |
+# Реестр проверок — контрольная точка 03
+Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
+ 
+| Проверка | Результат | Ограничение |
 |---|---|---|
-| tests/spaced-review.mjs | PASS | PASS |
-| tests/review-diagnostics.mjs | PASS | PASS |
-| tests/review-history.mjs | PASS | PASS |
-| tests/swiss-orthography.mjs | PASS (95 checks) | PASS |
-| tests/learning-engine-integration.mjs | PASS | PASS |
-| tests/learning-audio-matching.mjs | PASS (33 + 90 checks) | PASS |
-| tests/learning-lexical-relations.mjs | PASS | PASS |
-| tests/learning-quality.mjs | PASS (92,967 assertions; legacy checks separately) | PASS |
-| tests/catalog-admission.mjs | FAIL (new fixture exhibited defect) | PASS (31,061 raw rows excluded, 35,566 assembled IDs, 3,784 eligible; 2 due, 2 new in fixture; existing records unchanged) |
-
-Old tests/learning-quality.mjs formerly expected corrected reserve entries to remain trainable. These expectations have been changed to assert corrected presentation with continued exclusion, while all answer-evaluation regression checks still execute. tests/catalog-senses.py expected corrected reserve entries eligible and was updated correspondingly (not successfully executed: browser launch failed). No tests removed. Local Python Playwright exists but /usr/bin/chromium references an absent /usr/lib/chromium/chromium executable. Actual test attempt exit 1: TargetClosedError. No claim of branch browser pass. Firebase npm dependencies and emulator unavailable locally. CI on audit branch requested via workflow configuration; actual run status must be checked.
-
-Production anonymous browser: public homepage, dictionary navigation, counts and health phrase search PASS as observed. Exact deployed inline-script fingerprint matches baseline; no authenticated/role/sync/multi-device tests were performed. No release.
+| Восемь существующих Node suites (предыдущая точка) | PASS: spaced-review, review-diagnostics, review-history, swiss-orthography, learning-engine-integration, learning-audio-matching, learning-lexical-relations, learning-quality (92 967 assertions + legacy) | Предыдущий isolated main, не полный лингвистический/браузерный аудит. |
+| Допуск резерва | FAIL baseline; полная сборка 30 692 неподтверждённых eligible ID (AUD-004) | Кандидат прошлой ветки passed на isolated tests, не устранено в main. |
+| Матрица генераторов | 64 328 вызовов 17 режимов, 16 339 generated, 0 выявленных нарушений контракта; 3 784 self-typing passed, 3 784 прямых distractor checks | Один seed .51, RU, ограниченный контракт, не педагогическая корректность, не UI/звук. |
+| Корректный артикль A2 | FAIL для Bild, Bad, Luxemburger; Stelle неполный допуск режимов (AUD-009) | Исходный классификатор, действительный словарь, синтетический ввод. |
+| Workspace malformed conflict | FAIL: SyntaxError на '{broken' (AUD-006) | Исходный workspaceResolve; emulator отсутствует, не проверено реальное соединение. |
+| Offline retry >2000 | FAIL: attempted 2501, localHistory 2000, localSeen 2501, retried 2000, missing 501, firstRetried e502 (AUD-008) | Исходные nextQuestion/reviewRecord/syncProgress; моделируется отсутствие всех подтверждений и перезапуск, не утверждение о реальном пользовательском инциденте. |
+| Правила Firestore | Прочитаны все 272 строки; найдены AUD-002/006/010/011, проверены исходные тестовые сценарии | Эмулятор и фактические deployed rules пока не проверены. |
+| Публичный сайт (предыдущая точка) | PASS загрузка главной и поиск словаря, совпадение числа видимых карточек и двух отпечатков inline scripts (689320/af64b06, 78174/6adb2534) | Анонимный браузер, без учетных записей. Не удостоверяет версию deployed rules/CSS/всех данных. |
+| Реальные браузерные изолированные тесты | BLOCKED: Chromium wrapper отсутствующий путь /usr/lib/chromium/chromium, Playwright TargetClosedError | Firebase dependencies/emulator недоступны. Не считать выполненными. |
+| Firebase backup/restore, real stage3 isolated role/browser/multi-device | NOT RUN | Определить существующий тестовый контур и доступы; не писать в production. |
+ 
+Воспроизводимые фрагменты и матрицы находятся в evidence. Не менялись тесты приложения в текущем сеансе. Предыдущие кандидаты изменений остаются в истории audit branch, но не являются объектом проверки и не включены в main. 

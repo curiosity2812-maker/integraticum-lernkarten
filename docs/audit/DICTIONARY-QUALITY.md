@@ -1,28 +1,57 @@
-# Dictionary quality registry — checkpoint 02
+# Словарь и педагогическая проверка — контрольная точка 03
+Объект: main 00ba891934159b52a87b308033959e4d21a04618. Украинский перевод вне объёма, никакие отсутствующие UK поля не учитываются как ошибки. Никакого расширения B1+/B2/C1, резерв не считается проверенным.
 
-## Raw sources (Git-verified compact and reviewed JSON)
-| Source | Rows | Unique IDs | Missing Ukrainian | Missing source evidence |
+## Источники
+A1 JSON: 832 строк; A2 JSON: 630; B1 исходные chunks: 3 659 (1 006 алиасов). Компактный резерв: 31 061, у всех translation_verified=false. Первичный data/integraticum_dictionary_cards_unverified.json восстановлен байт-в-байт: Git SHA 0052f912e87501ab6c8e4e72b41f0145c558a48a, 15 276 750 байт; сравнение структуры всех 31 061 строк с декодированными компактными файлами: равенство, 0 различий. Архив sense_alignment (Git-проверен) содержит 26 133 164 байта sense_records.jsonl, report.json исторически указывает 31 061 lexical_senses и 11 editorially aligned senses; это не текущая редакционная проверка. Второй оригинальный файл scripts/integraticum_dictionary_cards_unverified.json пока не извлечён (14 816 988 байт, SHA 25823ab567a9fb773bb65f1b59aac50bcdf27df8).
+ 
+## Реальное объединение каталога (исходный загрузчик)
+| Уровень | Видимых | reviewedLexeme=true | hasLearningCard=true | Явно blocked |
 |---|---:|---:|---:|---:|
-| A1 JSON | 832 | 832 | 796 | 0 |
-| A2 JSON | 630 | 630 | 630 | 0 |
-| B1 source files | 3659 | 3659 | 3659 | 0 |
-| Compact legacy | 31061 | 31061 | 31061 (schema lacks UK) | not equivalent to reviewed evidence |
+| A1 | 918 | 918 | 918 | 0 |
+| A2 | 786 | 786 | 786 | 0 |
+| B1 | 2080 | 2080 | 2080 | 0 |
+| Резерв без подтверждённого CEFR | 30608 | 0 | 29518 | 1090 |
+| Видимые итого | 34392 | 3784 | 33302 | 1090 |
+Дополнительно 1 174 алиаса/дубликата: все проходят hasLearningCard, хотя не reviewedLexeme; суммарно 35 566 уникальных ID, 34 476 технически допустимы, 30 692 допустимы без reviewedLexeme. Это объём системного нарушения допуска, не количество неправильных переводов. Редакторские флаги не доказывают независимую проверку каждого значения.
 
-B1 manifest: 1006 aliases, 2653 non-alias entries. Legacy raw labels: A1 902, A2 700, B1 1591, blank 27868; **all 31061 source rows have translation_verified=false**. Raw and assembled counts differ due to same-ID replacement, aliases, level evidence and stable-ID retention. Never add raw counts and call them approved vocabulary. Raw sourceBlob equals primary original Git blob SHA, but direct original/compact byte parity not yet tested.
-
-## Actual assembled catalogue (production loader/function extraction, synthetic local; checked in tests/catalog-admission.mjs)
-- Stored IDs: 35566 unique; search-visible IDs: 34392; hidden duplicates/aliases: 1174.
-- Visible CEFR unknown: 30608 (also observed in live anonymous browser).
-- Existing explicit learningBlocked flag: 1090 (includes prior ambiguity and sense quarantines). Not a complete defect count.
-- Admission on audit branch: 3784; restricted official remainder is retained by stable ID, not deleted.
-| Level | Visible, level-verified | Technically eligible after gate | Missing UK |
+## Матрица технического покрытия на каждой видимой A1–B1 карточке
+Исполнен именно код main, загруженный из Git-верифицированных файлов. Node, реальные adaptLegacy/refreshCatalog и функции упражнений с подстановкой синтетического окружения, lang='ru', детерминированный random=0.51; не браузер. 3 784 проверки точного ответа своей карточки (все приняты), 3 784 проверки генерации вариантов прямого перевода, 64 328 вызовов 17 специализированных режимов, из них 16 339 вернули задания, 47 989 вернули null, 0 нарушений проверенного контракта/исключений. Null означает «не сгенерировано для данной карточки и seed», а не автоматически ошибка. Проверены ID/режим, точное совпадение эталонного ответа с options, уникальность options и принятие эталона; для matching проверен контракт pair, не целое групповое задание. 0 отказов НЕ значит 0 ошибок данных, все правильные варианты/seed/UI/аудио/реальные ученики не проверены.
+ 
+| Режим | A1 | A2 | B1 |
 |---|---:|---:|---:|
-| A1 | 918 | 918 | 882 |
-| A2 | 786 | 786 | 786 |
-| B1 | 2080 | 2080 | 2080 |
-| Total | 3784 | 3784 | 3748 |
+| Прямой перевод (4 варианта) |600|446|1742|
+| Прямой перевод (fallback) |318|340|338|
+| Артикль |366|317|839|
+| Множественное число |304|263|622|
+| Обратный перевод |594|486|1757|
+| Формы глагола |169|133|327|
+| Спряжение |36|25|68|
+| Управление |1|3|21|
+| Аудирование (генерация, не звук) |455|404|1299|
+| Диктант (генерация, не звук) |814|729|1846|
+| Matching-кандидат |681|629|1630|
+| Синонимы |13|12|120|
+| Антонимы |28|22|60|
+| Словообразование |15|8|95|
+| Контекстное слово |142|139|530|
+| Контекстный предлог |13|16|118|
+| Контекстный падеж |13|15|114|
+| Контекстная форма |17|11|13|
+| Вписать слово |2|2|3|
+ 
+### Подтверждённые сбои ответов (AUD-009)
+| Уровень / ID | de / forms | Ввод пользователя | Фактический результат |
+|---|---|---|---|
+| A2 dict_ca8c924901404bf30186 | Bild / das Bild · die Bilder | das Bild | ok=false, meaning. Объяснение считает «das Bild» значением «фотография», хотя это же существительное и правильная форма целевой карточки «картина; изображение». |
+| A2 dict_e1adb38997e75ddb454a | Bad / das Bad · die Bäder | das Bad | ok=false, meaning; ошибочно противопоставляет «ванная комната» и «ванна (приём ванны)» при одинаковой немецкой форме. |
+| A2 dict_3dc5a6d7ce6d8be32e4a | Luxemburger / der Luxemburger · die Luxemburger | der Luxemburger | ok=false, meaning; без артикля принято. |
+| A2 dict_62580b4434f23e318ced | Stelle / die Stelle · die Stellen | die Stelle | ok=true only as alternative; без артикля также true. Артикль/мн.ч. не генерируются, хотя forms содержит их. |
+Все 4: nounLearningForms возвращает null; прямой точный ответ без артикля принят. Этот тест демонстрирует недостаточность self-typing для подтверждения корректности. Ссылки на source lines и remedy — BUG-REGISTRY.md.
 
-Technical eligibility uses existing level/source-review flags plus validity, not independent linguistic verification. No cards newly marked linguistically verified. No B1+, B2, C1 expansion. The raw legacy regression checks all source rows are gated **before** approved replacements take place. Personal/teacher cards remain a separate source and must not be represented as officially verified.
-
-## Source lifecycle
-Present module has source flags, not the complete verified lifecycle. A full per-card registry (source -> structural review -> language review -> exercise/direction tests -> admission/quarantine) must still be implemented. The full linguistic audit is open for all 3784 A1–B1 cards, not just previously reported problem records. Context training raw count 1000; thematic sets 291. Context eligibility and per-item linguistic checks pending.
+### Структурные отметки, требующие ручной проверки
+- 34 пустых definition_de, 8 пустых forms у noun/verb/adj, 10 noun без начального артикля. Они пересекаются; 10 включают корректные названия праздников/языка. Не считать все метки доказанными ошибками.
+- Не найдено пустых примеров DE/RU, Cyrillic в немецких определениях/примерах или явных placeholder '—', '-' и '?' в указанных полях. Это только формальная проверка.
+- Доказательный список каждого ID с битовой маской режимов и отметкой **LINGUISTIC_PENDING** в evidence/coverage-A1.tsv, coverage-A2.tsv, coverage-B1.tsv. Маска: бит 0 article, 1 plural, 2 reverse_choice, 3 verb_forms, 4 conjugation, 5 verb_government, 6 listening, 7 dictation, 8 matching, 9 synonyms, 10 antonyms, 11 word_formation, 12 context_choice, 13 context_prep, 14 context_case, 15 context_form, 16 context_write. Бит 1 означает сгенерировано/прошёл ограниченный контракт; для всех строк exact self-typing также принят; не доказывает язык. Матрица не маркируется «лингвистически проверено».
+ 
+## Следующая работа
+Ручная сверка A1→A2→B1, включая отдельные значения, словосочетания, устойчивые фразы, примеры, грамматические формы, источники/CEFR, варианты ответа, маски и тематические наборы. Начать с A1 TSV строки 2 (первый ID c0), не повторять уже выполненную техническую сборку. 3 784 карточки остаются в полном языковом аудите, четыре A2 имеют специальное доказательство выше. 291 тематический набор и контекстный банк 1000 исходных строк требуют отдельной проверки; не считать исходные строки доступными упражнениями. Расследование исходников и UI продолжается отдельно.

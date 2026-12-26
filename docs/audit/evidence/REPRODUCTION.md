@@ -1,0 +1,161 @@
+# Reproduction scripts — audit only, do not modify or deploy the app
+
+Use exact main SHA. The scripts run in a sibling audit-work directory, relative to audit-baseline. For catalogue script run from audit-baseline (node ../audit-work/catalog-audit.mjs); for remaining scripts run from audit-work. These are evidence artifacts only; no Firebase network calls.
+
+## catalog-audit.mjs
+
+```js
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const src=readFileSync('index.html','utf8');
+const extract=(a,b)=>{const start=src.indexOf(a),end=src.indexOf(b,start+a.length);assert.ok(start>=0&&end>start,a);return src.slice(start,end);};
+const eligibility=extract('function reviewedLexeme(', 'function nounLearningForms(');
+const dueSource=extract('function due(w)', 'function uniqueIds(');
+const plan=extract('function dailyPlanModel(', 'function currentDailyPlan(');
+const manifest=JSON.parse(readFileSync('data/legacy_compact/manifest.json'));
+const rows=manifest.files.flatMap(f=>JSON.parse(readFileSync('data/legacy_compact/'+f)).map(row=>Object.fromEntries(row.map((v,i)=>[manifest.keys[i],v]))));
+assert.equal(rows.length,manifest.rows);
+const readJson=p=>JSON.parse(readFileSync(p,'utf8'));
+const rawA1=readJson('data/integraticum_a1_reviewed.json'),rawA2=readJson('data/integraticum_a2_reviewed.json');
+const b1Manifest=readJson('data/b1_catalog/manifest.json');
+const rawB1=b1Manifest.files.flatMap(f=>readJson('data/b1_catalog/'+f));
+const loader=extract('const CATALOG=[','const KEY=')+'\n'+extract('const reviewedParts =','const nativeWordView')+'\n'+
+ eligibility+'\n'+extract('function norm(s)','function classifyTyped(').split('\n')[0]+'\n'+
+ extract('const fold = text =>','let dictionaryIndex=')+'\n'+
+ extract('async function adaptLegacy(rows)','async function loadDictionary(source')+'\n'+
+ `const builtIn=[...CATALOG],page='audit',status={reviewed:'ready',legacy:'ready',a2:'ready'},b1State='ready';
+ let reviewed=rawA1.map(w=>({...w,part:reviewedParts[w.part]||w.part,official:true,level_verified:true,a1Reviewed:true})),
+ a2Reviewed=rawA2,b1Reviewed=rawB1,imported=[];
+ const catalogLoadMetrics={legacyYieldCount:0,rebuilds:[]};const window={integraticumReleaseDictionaryCaches(){}};
+ imported=await adaptLegacy(rows);refreshCatalog();return CATALOG;`;
+const catalog=await new (Object.getPrototypeOf(async function(){}).constructor)('rows','rawA1','rawA2','rawB1',loader)(structuredClone(rows),rawA1,rawA2,rawB1);
+
+const api=new Function(eligibility+'\nreturn {reviewedLexeme,hasLearningCard};')();
+const visible=catalog.filter(w=>!w.dictionary_duplicate);
+const summary=Object.fromEntries(['A1','A2','B1','reserve'].map(level=>{
+  const group=visible.filter(w=>level==='reserve'?!w.level_verified:w.level_verified&&w.level===level);
+  return [level,{visible:group.length,eligible:group.filter(api.hasLearningCard).length,blocked:group.filter(w=>w.learningBlocked).length,reviewed:group.filter(api.reviewedLexeme).length,unverified:group.filter(w=>w.dictionary_unverified).length}];
+}));
+console.log(JSON.stringify({total:catalog.length,visible:visible.length,aliases:catalog.length-visible.length,eligible:catalog.filter(api.hasLearningCard).length,eligibleAliases:catalog.filter(w=>w.dictionary_duplicate&&api.hasLearningCard(w)).length,eligibleUnreviewed:catalog.filter(w=>!api.reviewedLexeme(w)&&api.hasLearningCard(w)).length,summary},null,2));
+import {writeFileSync} from 'node:fs';
+writeFileSync('../audit-work/catalog.json',JSON.stringify(catalog));
+writeFileSync('../audit-work/catalog-summary.json',JSON.stringify(summary,null,2));
+
+```
+
+## generator-audit.mjs
+
+```js
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8');
+const s=read('index.html');
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel(');
+const m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m);
+const u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
+
+const catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const sets=JSON.parse(read('data/thematic_sets/reviewed.json'));
+const bank=JSON.parse(read('data/context_training/reviewed.json'));
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(ru,de)=>ru;
+const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));
+contextTrainingRows=bank;
+const modes=['article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation','context_choice','context_prep','context_case','context_form','context_write'];
+const stats={},ledger=[],failures=[];
+for(const w of pool){
+ const level=w.level, stat=stats[level]??={cards:0,typedPass:0,typedFail:0,translation4:0,translationFallback:0,modes:{}};
+ stat.cards++;
+ const row={id:w.id,level,mask:0,flags:[]};
+ const seed=()=>.51;
+ try{const typed=classifyVocabularyAnswer(w.de,w,pool,'ru');if(typed.ok)stat.typedPass++;else{stat.typedFail++;row.flags.push('SELF_TYPED');failures.push({id:w.id,mode:'typing',de:w.de,ru:w.ru,error:typed.errorType});}}catch(e){row.flags.push('TYPED_EXCEPTION');failures.push({id:w.id,mode:'typing',error:String(e)})}
+ try{const distractors=qualityDistractors(w,pool,'ru',seed);if(distractors.length===3)stat.translation4++;else stat.translationFallback++;}catch(e){row.flags.push('DISTRACTOR_EXCEPTION');failures.push({id:w.id,mode:'translation',error:String(e)})}
+ for(let i=0;i<modes.length;i++){
+  const mode=modes[i],m=stat.modes[mode]??={generated:0,notApplicable:0,failed:0};
+  try{
+   const q=lexicalQuestion(mode,w,pool,'ru',seed);
+   if(!q){m.notApplicable++;continue;}
+   row.mask|=1<<i;m.generated++;
+   if(q.wordId!==w.id||q.mode!==mode||(!q.pair&&(!Array.isArray(q.options)||!q.options.includes(q.correct)||new Set(q.options).size!==q.options.length||!validateLexicalAnswer(q,q.correct)?.ok))){row.flags.push(mode+'_CONTRACT');m.failed++;failures.push({id:w.id,mode,q});}
+  }catch(e){m.failed++;row.flags.push(mode+'_EXCEPTION');failures.push({id:w.id,mode,error:String(e)});}
+ }
+ if(!w.definition_de?.trim())row.flags.push('DEFINITION_EMPTY');
+ if(['noun','verb','adj'].includes(w.part)&&!w.forms?.trim())row.flags.push('FORMS_EMPTY');
+ if(w.part==='noun'&&!/^(der|die|das) /.test(w.de))row.flags.push('NOUN_NO_ARTICLE_CANDIDATE');
+ if(!exerciseGloss(w,'ru'))row.flags.push('GLOSS_EMPTY');
+ ledger.push(row);
+}
+return {stats,ledger,failures,modes};`);
+const results=run(catalog,sets,bank);
+import {writeFileSync} from 'node:fs';
+writeFileSync('generator-results.json',JSON.stringify(results,null,2));
+console.log(JSON.stringify({stats:results.stats,failures:results.failures.slice(0,20),totalFailures:results.failures.length},null,2));
+
+```
+
+## sync-audit.mjs
+
+```js
+import {readFileSync} from 'node:fs';
+const source=readFileSync('../audit-baseline/index.html','utf8');
+const take=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)+a.length));
+const resolution=new Function(take('function workspaceEqual(','function workspaceFlush(')+'\nreturn workspaceResolve;')();
+const item={kind:'sets',key:'s1',payload:'{broken',deleted:false},remote={...item,payload:'{"id":"s1","name":"Valid"}'};
+let workspace;
+try{resolution(item,remote,null,'conflict');workspace='no error'}catch(e){workspace=e.name+': '+e.message}
+console.log('WORKSPACE_CONFLICT',JSON.stringify({workspace}));
+const progress=new Function(take('function reviewRecord(','function adaptiveMode(')+take('function nextQuestion(){','function releaseSessionView(')+take('function syncProgress(user)','let workspaceStop=')+`
+let progressUnsubscribe=null,accountDataUid='u',callback,feedback,answer='',revealed=false;
+const reviewDiagnosticEnabled=false,auth={currentUser:{uid:'u'}},db={},data={history:[],records:{}};
+const session={queue:[{id:'w',tries:0}],index:0,results:[],correct:0};
+const word=id=>({id}),rec=id=>data.records[id],exerciseMode=()=> 'choice',persistLearning=()=>{},render=()=>{};
+let n=0;const crypto={randomUUID:()=> 'e'+(++n)},sent=[],first=[];
+const window={integraticumCloud:{record:(h)=>first.push(h.eventId)}};
+const collection=()=>({}),onSnapshot=(r,o,fn)=>{callback=fn;return ()=>{}},save=()=>{},progressStatus=()=>{},captureActivity=()=>{};
+for(let i=0;i<2501;i++){session.index=0;feedback={ok:true};nextQuestion()}
+// Simulate all cloud writes failing and browser reload; there is no persistent SDK queue in source.
+window.integraticumCloud.record=h=>sent.push(h.eventId);
+syncProgress({uid:'u'});callback({docs:[],docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}});
+return {attempted:first.length,localHistory:data.history.length,localSeen:data.records.w.seen,retried:sent.length,missing:first.filter(id=>!sent.includes(id)).length,firstRetried:sent[0]};`)();
+console.log('OFFLINE',JSON.stringify(progress));
+
+```
+
+## noun-audit.mjs
+
+```js
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8');
+const s=read('index.html');
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel(');
+const m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m);
+const u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
+
+const catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const sets=JSON.parse(read('data/thematic_sets/reviewed.json'));
+const bank=JSON.parse(read('data/context_training/reviewed.json'));
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(ru,de)=>ru;
+const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));
+contextTrainingRows=bank;
+const modes=['article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation','context_choice','context_prep','context_case','context_form','context_write'];
+
+const keys=['dict_ca8c924901404bf30186','dict_62580b4434f23e318ced','dict_e1adb38997e75ddb454a','dict_3dc5a6d7ce6d8be32e4a'];
+const output=keys.map(id=>{
+ const w=pool.find(w=>w.id===id);
+ const correct=w.forms.split(' · ')[0];
+ return {id,de:w.de,forms:w.forms,correctInput:correct,correctResult:classifyVocabularyAnswer(correct,w,pool,'ru'),storedResult:classifyVocabularyAnswer(w.de,w,pool,'ru'),articleQuestion:lexicalQuestion('article',w,pool,'ru',()=>.51)};
+});
+return output;
+`);
+const results=run(catalog,sets,bank);
+console.log(JSON.stringify(results,null,2));
+```
+
+## Recorded results
+
+```text
+WORKSPACE_CONFLICT SyntaxError: Expected property name or closing brace in JSON at position 1
+OFFLINE {"attempted":2501,"localHistory":2000,"localSeen":2501,"retried":2000,"missing":501,"firstRetried":"e502"}
+```

@@ -28,8 +28,11 @@ function instrument(source){
 }
 const versions={before:instrument(original),after:instrument(optimized)};
 const root=resolve('.');
+const primaryManifest=JSON.parse(readFileSync('data/integraticum_dictionary_cards_unverified.json','utf8'));
+const originalLegacy=JSON.stringify(primaryManifest.files.flatMap(file=>JSON.parse(readFileSync('data/'+file,'utf8'))).map(({legacy_review,...row})=>row));
 const server=createServer((req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
+ if(path==='/before/data/integraticum_dictionary_cards_unverified.json'){res.setHeader('Content-Type','application/json');return res.end(originalLegacy);}
  if(path==='/before/'||path==='/after/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(versions[path.split('/')[1]]);}
  const file=resolve(root,path.replace(/^\/(?:before|after)\//,'').replace(/^\/+/,''));
  if(!file.startsWith(root+sep)){res.statusCode=403;return res.end();}

@@ -62,12 +62,62 @@
       ...(legacySenseReview.de!==undefined?{de:legacySenseReview.de,part:legacySenseReview.part,lemma:legacySenseReview.de,...sourceGrammar(legacySenseReview.grammar)}:{}),
       ...(clean.dictionary_unverified?{example:'',example_ru:''}:{})};
   }
+  // Version 2: one canonical object-row dictionary and one lossless compact encoding.
+  const legacyKeys=Object.freeze(['id','word','part_of_speech','gender','translation_candidates_ru','translation_verified','example_de','example_ru','example_sense_verified','example_source','example_audio','pronunciation','example_count','publication_status','cefr_level','cefr_source']);
+  const reviewKey='legacy_review';
+  function manifestBase(m,format,pattern){
+    if(m?.version!==2||m.format!==format||!Number.isInteger(m.rows)||m.rows<1||
+      !Number.isInteger(m.reviews)||m.reviews<1||m.reviews>m.rows||
+      !Number.isInteger(m.holds)||m.holds<0||m.holds>m.reviews||
+      !/^[0-9a-f]{40}$/.test(m.sourceBlob||'')||
+      !Array.isArray(m.files)||!m.files.length||new Set(m.files).size!==m.files.length||m.files.some(f=>typeof f!=='string'||!pattern.test(f)))throw Error('Invalid legacy dictionary manifest');
+    return m;
+  }
+  function primaryManifest(m){
+    return manifestBase(m,'sharded-json-objects',/^legacy_main\/cards_[0-9]{2}\.json$/);
+  }
+  function compactManifest(m,primary){
+    manifestBase(m,'compact-array-rows',/^cards_[0-9]{2}\.json$/);
+    if(JSON.stringify(m.keys)!==JSON.stringify(legacyKeys)||m.reviewKey!==reviewKey||
+       ['version','rows','reviews','holds','sourceBlob'].some(k=>m[k]!==primary[k]))throw Error('Compact dictionary is not synchronized with primary');
+    return m;
+  }
+  function encodeLegacyRow(row){
+    if(!row||typeof row!=='object'||Array.isArray(row))throw Error('Invalid primary dictionary row');
+    const n=Object.hasOwn(row,'cefr_level')?16:14,reviewed=Object.hasOwn(row,reviewKey);
+    if(Object.keys(row).length!==n+Number(reviewed)||!legacyKeys.slice(0,n).every(k=>Object.hasOwn(row,k)))throw Error('Unrecognized primary dictionary fields: '+row.id);
+    const a=legacyKeys.slice(0,n).map(k=>row[k]);
+    if(reviewed)a.push(row[reviewKey]);
+    return a;
+  }
+  function decodeLegacyRow(row){
+    if(!Array.isArray(row)||![14,15,16,17].includes(row.length))throw Error('Invalid compact dictionary row');
+    const reviewed=row.length===15||row.length===17,n=row.length-Number(reviewed);
+    const out=Object.fromEntries(row.slice(0,n).map((v,k)=>[legacyKeys[k],v]));
+    if(reviewed)out[reviewKey]=row[n];
+    return out;
+  }
+  function embeddedLegacyReviews(rows,manifest){
+    if(!Array.isArray(rows)||rows.length!==manifest.rows||new Set(rows.map(r=>r?.id)).size!==rows.length||rows.some(r=>!hasText(r?.id)))throw Error('Incomplete legacy dictionary');
+    const reviews=[];
+    let holds=0;
+    for(const row of rows){
+      encodeLegacyRow(row); // Reject missing or unknown base fields rather than silently dropping them.
+      if(!Object.hasOwn(row,reviewKey))continue;
+      const x=row[reviewKey];
+      if(!x||x.id!==row.id||x.expected_word!==String(row.word||'').trim()||x.expected_part!==row.part_of_speech)throw Error('Embedded review source mismatch: '+row.id);
+      reviews.push(x);
+      if(x.sense?.status==='hold'||x.presentation?.fields?.learningBlocked===true)holds++;
+    }
+    if(reviews.length!==manifest.reviews||holds!==manifest.holds)throw Error('Incomplete embedded review coverage');
+    return indexLegacyReviews({version:1,rows:manifest.reviews,records:reviews});
+  }
   // Preserve existing duplicate decisions during this migration. The originals are
   // retained in the source audit metadata, never used to display a translation.
   function comparison(card){
     return card.sense_review?.previous?{...card,...card.sense_review.previous}:card;
   }
-  const api=Object.freeze({indexLegacyReviews,legacyReviewFor,legacyPresentation,sourceGrammar,reviewedGrammarReady,mergeReviewedSource,finalize,comparison});
+  const api=Object.freeze({indexLegacyReviews,legacyReviewFor,legacyPresentation,sourceGrammar,reviewedGrammarReady,mergeReviewedSource,finalize,comparison,legacyKeys,primaryManifest,compactManifest,encodeLegacyRow,decodeLegacyRow,embeddedLegacyReviews});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.integraticumSenseReview=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

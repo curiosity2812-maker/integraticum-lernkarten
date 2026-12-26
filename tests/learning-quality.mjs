@@ -417,9 +417,10 @@ console.log('LEARNING_QUALITY '+JSON.stringify(run(lists,sets,bank)));
 
 
 // Regression: real legacy rows, noun/verb ambiguity and feedback styling.
-const legacyManifest=JSON.parse(read('data/legacy_compact/manifest.json'));
-const legacyRows=legacyManifest.files.flatMap(p=>JSON.parse(read('data/legacy_compact/'+p)).map(row=>Object.fromEntries(row.map((value,i)=>[legacyManifest.keys[i],value]))));
-const reviewIndex=senseReview.indexLegacyReviews(JSON.parse(read('data/legacy_sense_review.json')));
+const primaryManifest=senseReview.primaryManifest(JSON.parse(read('data/integraticum_dictionary_cards_unverified.json')));
+const legacyManifest=senseReview.compactManifest(JSON.parse(read('data/legacy_compact/manifest.json')),primaryManifest);
+const legacyRows=legacyManifest.files.flatMap(p=>JSON.parse(read('data/legacy_compact/'+p)).map(senseReview.decodeLegacyRow));
+const reviewIndex=senseReview.embeddedLegacyReviews(legacyRows,primaryManifest);
 const legacyApi=new Function('window',"const uiText=(ru,de)=>ru;const qualityCore=s=>norm(s).replace(/^(der|die|das)\\s+/,'');"+s.slice(s.indexOf('function reviewedLexeme('),s.indexOf('function nounLearningForms('))+'\n'+s.slice(s.indexOf('function lexicalTranslation('),s.indexOf('const qualityPools='))+'\n'+s.slice(s.indexOf('function learningInstruction('),s.indexOf('// Pronunciation inside training'))+'\n'+s.slice(s.indexOf('function norm(s)'),s.indexOf('function checkTyped()'))+'\nreturn {legacyVerbGlosses,legacyCardPresentation,hasLearningCard,learningInstruction,classifyVocabularyAnswer};')({integraticumSenseReview:senseReview});
 const verbGlosses=legacyApi.legacyVerbGlosses(legacyRows);
 const legacyCards=legacyRows.map(row=>({id:'dict_'+row.id,...legacyApi.legacyCardPresentation(row,verbGlosses,senseReview.legacyReviewFor(row,reviewIndex)),official:true,dictionary_unverified:!row.translation_verified}));

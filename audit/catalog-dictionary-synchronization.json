@@ -1,0 +1,106 @@
+{
+  "stage": 7,
+  "baseCommit": "9f373533f0cd3d7669707160c40cb0cf322710f2",
+  "policy": "Canonical primary object rows embed all review data. Compact rows are a lossless encoding generated from the primary. Never alter raw candidates or remove hold state during synchronization.",
+  "storage": {
+    "primaryManifest": "data/integraticum_dictionary_cards_unverified.json",
+    "primaryShards": 18,
+    "compactManifest": "data/legacy_compact/manifest.json",
+    "compactShards": 9,
+    "embeddedField": "legacy_review",
+    "historicalStandaloneReview": "data/legacy_sense_review.json",
+    "removeStandaloneReview": true,
+    "originalMonolithicBlob": "0052f912e87501ab6c8e4e72b41f0145c558a48a",
+    "canonicalVirtualBlob": "b237b390f2e818c489fd6fe08ef0166500926174",
+    "reason": "The updated 15.8 MB monolithic JSON exceeded the 16 MiB GitHub connector request limit once escaped; replaced the old array path with a primary manifest and object-row shards. Original blob reproduced byte-for-byte from compact before migration."
+  },
+  "dataChecks": {
+    "rows": 31061,
+    "reviewRecords": 2573,
+    "holds": 1090,
+    "sourceHash": "0052f912e87501ab6c8e4e72b41f0145c558a48a",
+    "expectedOriginalHash": "0052f912e87501ab6c8e4e72b41f0145c558a48a",
+    "newCanonicalHash": "b237b390f2e818c489fd6fe08ef0166500926174",
+    "compactHash": "b237b390f2e818c489fd6fe08ef0166500926174",
+    "baseProjectionByteIdentical": true,
+    "allRowsByteIdentical": true,
+    "reviewDifferences": 0,
+    "runtimeBeforeAfterDifferences": 0,
+    "runtimeFormatDifferences": 0,
+    "oldBlocked": 1090,
+    "newBlocked": 1090,
+    "oldAdapted": 31061,
+    "newAdapted": 31061,
+    "primaryBytes": 15810841,
+    "compactBytes": 8663684
+  },
+  "loaderScenarios": {
+    "normal": {
+      "ok": true,
+      "format": "compact",
+      "rows": 31061,
+      "reviews": 2573,
+      "requests": 11,
+      "external": false,
+      "warnings": []
+    },
+    "missingCompactShard": {
+      "ok": true,
+      "format": "primary",
+      "rows": 31061,
+      "reviews": 2573,
+      "requests": 23,
+      "external": false,
+      "warnings": [
+        "Error: missing data/legacy_compact/cards_01.json"
+      ]
+    },
+    "truncatedCompactShard": {
+      "ok": true,
+      "format": "primary",
+      "rows": 31061,
+      "reviews": 2573,
+      "requests": 29,
+      "external": false,
+      "warnings": [
+        "Error: Incomplete legacy dictionary"
+      ]
+    },
+    "staleCompactManifest": {
+      "ok": true,
+      "format": "primary",
+      "rows": 31061,
+      "reviews": 2573,
+      "requests": 20,
+      "external": false,
+      "warnings": [
+        "Error: Compact dictionary is not synchronized with primary"
+      ]
+    },
+    "missingBoth": {
+      "ok": false,
+      "error": "Error: missing data/legacy_main/cards_01.json",
+      "requests": 8,
+      "warnings": [
+        "Error: missing data/legacy_compact/cards_01.json"
+      ]
+    },
+    "oldPrimary": {
+      "ok": false,
+      "error": "Error: Invalid legacy dictionary manifest",
+      "requests": 1,
+      "warnings": []
+    }
+  },
+  "nodeTests": {
+    "passed": 14,
+    "failed": 0,
+    "regenerateAndRepeatPassed": 4,
+    "packScriptExitCode": 0
+  },
+  "limitations": [
+    "The old monolithic JSON path now returns a manifest; external consumers not in this repository must use the listed object shards. The older monolithic file and standalone review data remain in Git history.",
+    "Complete browser, Firebase emulator and pedagogical regressions are not run in this stage. No deployment."
+  ],
+  "documentation": "docs/legacy-dictionary-storage.md"
+}

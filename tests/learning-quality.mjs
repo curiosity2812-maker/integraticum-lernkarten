@@ -349,7 +349,7 @@ assert(refreshPendingVerbQuestions(pending,lookup,[beginner],'ru',()=>.5),'valid
 assert(pending.queue.length===4&&pending.index===1&&pending.correct===1&&pending.results.length===1,'queue or progress lost');
 assert(pending.queue[0].question===legacyValid&&pending.queue[1].question.verbRevision===verbQuestionRevision,'legacy migration scope');
 assert(pending.queue[2].question===current,'current question unnecessarily replaced');
-assert(pending.queue[3].exercise==='recall'&&!pending.queue[3].question,'fallback not retained');
+assert(pending.queue[3].question===legacyValid&&!canStudyQueueItem(pending.queue[3],lookup),'quarantined pending item retained, but cannot be studied');
 assert(!refreshPendingVerbQuestions(pending,lookup,[beginner],'ru',()=>.5),'migration not idempotent');
 
 
@@ -430,7 +430,7 @@ for(let i=0;i<legacyRows.length;i++){
 const legacyGet=id=>legacyCards.find(c=>c.id==='dict_'+id);
 const tanken=legacyGet('f9eacca87303ddc01404'),reservation=legacyGet('d82e500edf291a8b62e9'),zukuenftig=legacyGet('8cf7b5ee566ff14c7eb4');
 const legacyAnswer=(input,card)=>legacyApi.classifyVocabularyAnswer(input,card,[],'ru');
-legacyAssert(tanken.de==='das Tanken'&&tanken.ru.includes('заправка')&&legacyApi.hasLearningCard(tanken),'Tanken noun correction');
+legacyAssert(tanken.de==='das Tanken'&&tanken.ru.includes('заправка')&&!legacyApi.hasLearningCard(tanken),'Tanken noun correction');
 legacyAssert(legacyAnswer('das Tanken',tanken).ok,'Tanken correct');
 legacyAssert(!legacyAnswer('tanken',tanken).ok&&legacyAnswer('tanken',tanken).explanation.includes('глагол'),'Tanken verb distinction');
 legacyAssert(legacyAnswer('die Buchung',reservation).ok&&legacyAnswer('die Buchung',reservation).alternative,'Buchung alternative');
@@ -458,7 +458,7 @@ for(let i=0;i<legacyRows.length;i++){
  legacyAssert(card.example===(correction.example?.[0]||'')&&card.example_ru===(correction.example?.[1]||''),'unrelated source example retained '+raw.id);
  if(correction.hold){nounHeld++;legacyAssert(card.learningBlocked&&!legacyApi.hasLearningCard(card),'held register admitted '+raw.id);continue;}
  nounRestored++;
- legacyAssert(legacyApi.hasLearningCard(card),'corrected noun not eligible '+raw.id);
+ legacyAssert(!legacyApi.hasLearningCard(card),'corrected reserve noun must remain excluded '+raw.id);
  legacyAssert(legacyAnswer(card.de,card).ok,'correct noun rejected '+raw.id);
  const bare=legacyAnswer(raw.word.toLocaleLowerCase('de'),card);
  legacyAssert(!bare.ok&&bare.partial&&bare.errorType==='article_missing'&&bare.explanation.includes(card.de),'noun/verb feedback '+raw.id);
@@ -479,7 +479,7 @@ for(const [id,correction] of Object.entries(otherMap)){
  legacyAssert(card.languageCorrection==='legacy_other_noun_sense'&&!card.example&&!card.example_ru,'presentation '+id);
  legacyAssert(card.learningBlocked===!!correction.hold,'hold state '+id);
  if(correction.hold){otherHeld++;legacyAssert(!legacyApi.hasLearningCard(card),'held card trainable '+id);legacyAssert(card.ru===correction.ru,'unreviewed translation still visible '+id);}
- else{otherFixed++;legacyAssert(card.ru===correction.ru&&legacyApi.hasLearningCard(card),'corrected translation '+id);}
+ else{otherFixed++;legacyAssert(card.ru===correction.ru&&!legacyApi.hasLearningCard(card),'corrected reserve translation remains excluded '+id);}
 }
 legacyAssert(otherFixed===134&&otherHeld===136,'expanded review coverage');
 const overlapApi=new Function("const norm=s=>String(s||'').normalize('NFC').trim().toLocaleLowerCase('de').replace(/\\s+/g,' ');"+s.slice(s.indexOf('function lexicalTranslation('),s.indexOf('const qualityPools='))+'\nreturn {lexicalSenseConflict};')();

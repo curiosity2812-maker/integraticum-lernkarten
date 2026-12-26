@@ -55,7 +55,7 @@ with sync_playwright() as playwright:
         check(!classifyVocabularyAnswer(no,w,pool,'ru').ok,id+' fragment');
       }
       for(const [de,ru] of [['wetten','заключать пари'],['überfragen','ставить в тупик вопросом'],['feilen','обрабатывать напильником'],['geschlossen','закрытый']])
-        check(cards.some(w=>w.de===de&&hasLearningCard(w)&&w.ru.includes(ru)),de);
+        check(cards.some(w=>w.de===de&&w.official&&!hasLearningCard(w)&&w.ru.includes(ru)),de);
       const q=cards.find(w=>w.de==='nach jemandem / etwas fragen');
       check(!classifyVocabularyAnswer('etwas fragen',q,pool,'ru').ok,'missing nach');
       check(classifyVocabularyAnswer('nach etwas fragen',q,pool,'ru').ok,'shared verb');

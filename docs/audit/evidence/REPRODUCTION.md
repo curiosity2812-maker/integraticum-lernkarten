@@ -159,3 +159,62 @@ console.log(JSON.stringify(results,null,2));
 WORKSPACE_CONFLICT SyntaxError: Expected property name or closing brace in JSON at position 1
 OFFLINE {"attempted":2501,"localHistory":2000,"localSeen":2501,"retried":2000,"missing":501,"firstRetried":"e502"}
 ```
+
+## stem-audit.mjs
+
+```js
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8');
+const s=read('index.html');
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel(');
+const m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m);
+const u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
+
+const catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const sets=JSON.parse(read('data/thematic_sets/reviewed.json'));
+const bank=JSON.parse(read('data/context_training/reviewed.json'));
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(ru,de)=>ru;
+const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));
+contextTrainingRows=bank;
+const modes=['article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation','context_choice','context_prep','context_case','context_form','context_write'];
+
+
+const cases=[['goethe-0b191a931e3071bbd50b-1','andere'],['b1-inner-adjective','innere'],['b1-letzt-previous','letzte'],['b1-letzt-final','letzter'],['b1-lieblings-prefix','Lieblingsbuch'],['b1-link-left-adjective','linke'],['b1-was-fuer-ein','was für einen']];
+const output=cases.map(([id,answer])=>{
+ const w=pool.find(w=>w.id===id);
+ return {id,level:w.level,de:w.de,ru:w.ru,answer,result:classifyVocabularyAnswer(answer,w,pool,'ru'),target:classifyVocabularyAnswer(w.de,w,pool,'ru'),gloss:exerciseGloss(w,'ru')};
+});
+return output;
+`);
+const results=run(catalog,sets,bank);
+console.log(JSON.stringify(results,null,2));
+```
+
+## AUD-015
+
+Reproduced using an inert local marker. Private evidence maintained separately for the owner; the public repository does not contain the reproduction input. No production test.
+
+## import-audit.mjs
+
+```js
+import {readFileSync} from 'node:fs';
+const s=readFileSync('../audit-baseline/index.html','utf8');
+const take=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length));
+const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+const f=new AsyncFunction(take('async function importData(file)','\nwindow.integraticumBridge')+take('function workspaceCapture(){','function workspaceEqual(')+`
+let workspaceUid='u',accountDataUid='u',workspaceApplying=false,workspacePending=new Map(),workspaceRemote=new Map(),workspaceBase=new Map(),saved=0;
+const defaults={version:2,sets:[],custom:[],records:{},history:[]};
+let data={...structuredClone(defaults),sets:[{id:'existing',wordIds:[]}],custom:[{id:'word',de:'Haus'}]};
+const workspaceItems=()=>new Map(['sets','custom'].flatMap(kind=>data[kind].map(w=>[kind+':'+w.id,{kind,key:w.id,payload:JSON.stringify(w),deleted:false}])));
+workspaceBase=workspaceItems();workspaceRemote=new Map(workspaceBase);
+const workspaceStore=()=>{},workspaceFlush=()=>{},uiText=(a,b)=>a,confirm=()=>true,go=()=>{},showNotice=()=>{},save=()=>{saved++;workspaceCapture()};
+await importData({text:async()=>JSON.stringify(defaults)});
+return {saved,cloudQueue:[...workspacePending].map(([key,entry])=>({key,deleted:entry.deleted}))};
+`);
+console.log(JSON.stringify(await f()));
+
+```
+
+Recorded: stem test seven exact strings accepted and six problematic inflected answer rejections plus one exercise-type candidate; wordView marker=1; imported synthetic backup yielded two queued deletion tombstones.

@@ -72,7 +72,7 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 90
-        && request.resource.data.name.matches('.*[^\\s].*');
+        && request.resource.data.name.matches('.*[^ ].*');
       allow delete: if false;
 
       match /activity/{uid} {

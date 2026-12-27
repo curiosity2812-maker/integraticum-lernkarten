@@ -1,4 +1,4 @@
-# Словарь и педагогическая проверка — контрольная точка 13
+# Словарь и педагогическая проверка — контрольная точка 14
 Объект: main 00ba891934159b52a87b308033959e4d21a04618. Украинский перевод вне объёма, никакие отсутствующие UK поля не учитываются как ошибки. Никакого расширения B1+/B2/C1, резерв не считается проверенным.
 
 ## Источники
@@ -135,3 +135,9 @@ A1 JSON: 832 строк; A2 JSON: 630; B1 исходные chunks: 3 659 (1 006 
 - Conjugation 129 eligible / 645 person questions: all passed source-target contract, not independent linguistic certification. 
 - Plural die Nummer (A2) actual correct answer in question is singular; die Nummern hidden, accepted only in unused set. AUD-054. die Tropfen medicine falsely assigned singular article die; AUD-053. Jeans valid control. Eight additional template/annotation plural skips AUD-037 (16 total examples).
 - Orthographic variants vor kurzem, seit kurzem, kennen lernen, nützen (own note, Duden meaning-specific preference) rejected, AUD-029. Expanded metatemplate coverage AUD-030; Austrian Schularbeit rejected on unqualified Klassenarbeit prompt AUD-046. Other regional controls accepted. See registry and examples.
+
+## Дополнение 14
+- A1–B1 3784/3784 первично осмотрены; все manual-*.tsv полный пословный список; все full linguistic status PENDING. Goethe headword/page №1–30: 29 точных + 1 фраза в примере.
+- Overlap 1–400, 74 пары различных записанных смыслов, 148 принятых направлений, 925 кандидатов. Новое пересечение Sport machen / treiben (A1) / Sport treiben (B1), не автоматическое удаление.
+- 8 B1 verb fields with variants/notes fail every tense; 23/24 slots pass on isolated control with one recorded variant (AUD-055), 6 further noun-format misses (AUD-037), 5 concrete template fixtures (AUD-030).
+- Primary fields flags AUD-013 include wert sein, auf jemanden / etwas zählen, Zeug, es zieht; missing forms/definition are structural candidates, not all are linguistic errors.

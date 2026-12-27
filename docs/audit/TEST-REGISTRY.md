@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 13
+# Реестр проверок — контрольная точка 14
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -76,3 +76,8 @@
 - All 129 generated regularConjugation IDs, each of 5 person slots: 645 questions actual correct matches generator target; not independent morphology certification. Per-question options/target in conjugation-person-ledger-1..3.tsv.
 - All reviewed nouns checked for parsed plural containing displayed headword, 2 IDs. die Nummer false singular answer actual generated and validator accepts; normative correct plural absent from options; Jeans control correct syncretic plural. 21 narrow plural/singular format candidates actual article/plural; die Tropfen medical sense false singular instruction confirmed, others control/candidate. Target 14 plural examples and 20 classifier fixtures preserved. 
 - B1 primary through 1200, overlap through 320 (+16 distinct recorded senses). Goethe A1 positions 1–12 official PDF printed pages verified; full lingo pending; evidence/independent-A1-headwords.tsv.
+
+## Дополнение 14
+- Actual source functions variant-mastery-audit.mjs.txt: 8 verb IDs x 3 tenses (all null), 23/24 normalized-copy controls generate; 5 template fixtures, 11 noun cases (one missing ID excluded from findings), 4 duplicate/overlap records. No actual dictionary changes.
+- reviewRecord + masteryStats + statisticsModel + learningSetStatus: 4 synthetic immediate correct answers, stage stays 1, set done, mastered=1. progressAnalysis: spelling error followed by three correct choice; word drops from difficultWords. Neither actual accounts nor real data touched.
+- Primary fields B1 through 2080 complete, overlap through 400. Goethe A1 through №30, full independent lingo pending.

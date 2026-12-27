@@ -1,0 +1,58 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8'),s=read('index.html'),catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u),i=s.indexOf('function adaptiveMode('),j=s.indexOf('function exerciseMode(',i);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n)+'\n'+s.slice(i,j);
+const extra=['reviewRecord','masteryStats','learningSetStatus','statisticsModel','progressAnalysis','answerWeaknessSkill'].map(name=>{
+ const i=s.indexOf('function '+name+'(');let end=s.indexOf('\nfunction ',i+1);if(['reviewRecord','progressAnalysis','learningSetStatus'].includes(name))end=s.indexOf('\n',i);return s.slice(i,end);
+}).join('\n');
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+extra+'\n'+String.raw`
+const uiText=(a,b)=>a;const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));contextTrainingRows=bank;
+
+const out={verbVariants:[],templates:[],plurals:[],duplicate:[],mastery:[],difficult:[]};
+const idmap=new Map(pool.map(w=>[w.id,w]));
+const get=id=>{const w=idmap.get(id);if(!w)throw Error(id);return w;};
+for(const [id,control] of [
+ ['b1-senden-send','sendet · sendete · hat gesendet'],
+ ['b1-nachsenden-forward','sendet nach · sendete nach · hat nachgesendet'],
+ ['b1-starten-takeoff','startet · startete · ist gestartet'],
+ ['b1-tauchen-dive','taucht · tauchte · ist getaucht'],
+ ['b1-verwenden-use','verwendet · verwendete · hat verwendet'],
+ ['b1-winken-wave','winkt · winkte · hat gewinkt'],
+ ['b1-trocknen-intransitive','trocknet · trocknete · ist getrocknet'],
+ ['b1-sitzen-fit','sitzt · saß · hat gesessen']
+]){
+ const w=get(id),normalized={...w,forms:control};
+ const variants=x=>({parsed:verbLearningForms(x),q:allowedVerbTenses(x).map((i,j,a)=>lexicalQuestion('verb_forms',x,pool,'ru',()=> (j+.1)/a.length)),conjugation:lexicalQuestion('conjugation',x,pool,'ru',()=>.1)});
+ out.verbVariants.push({id,de:w.de,ru:w.ru,forms:w.forms,actual:variants(w),isolatedControlForms:control,control:variants(normalized)});
+}
+for(const [id,answers] of [
+ ['b1-punkt-exact-time',['Punkt … Uhr','Punkt Uhr','Punkt neun Uhr']],
+ ['b1-schon-concession',['schon …, aber …','schon aber','schon klein, aber gemütlich']],
+ ['b1-sowohl-both',['sowohl … als auch','sowohl als auch','sowohl Tee als auch Kaffee']],
+ ['b1-weder-noch',['weder … noch','weder noch','weder Zeit noch Energie']],
+ ['b1-zwar-aber',['zwar … aber','zwar aber','zwar klein, aber gemütlich']]
+]){
+ const w=get(id);out.templates.push({id,de:w.de,ru:w.ru,example:w.example,instruction:learningInstruction('typing',w),answers:answers.map(answer=>({answer,result:classifyVocabularyAnswer(answer,w,pool,'ru')}))});
+}
+for(const id of ['b1-picknick-outdoor','b1-neffe-nephew','b1-opfer-victim','b1-risiko-risk','b1-seminar-course','b1-stau-traffic','b1-streik-strike','b1-visum-travel','b1-taste-stop','b1-zahncreme-paste','b1-zeug-stuff']){
+ const w=idmap.get(id);if(!w){out.plurals.push({id,missing:true});continue;}out.plurals.push({id,de:w.de,part:w.part,forms:w.forms,parsed:nounLearningForms(w),q:lexicalQuestion('plural',w,pool,'ru',()=>.1)});
+}
+for(const id of ['b1-sport-activity','b1-sport-treiben','b1-machen-worry','b1-sorge-worry']){
+ const w=get(id);out.duplicate.push({id,de:w.de,ru:w.ru,level:w.level,forms:w.forms,definition:w.definition_de,example:w.example,source:w.source_evidence});
+}
+const id='c0',at=Date.UTC(2026,11,27,9);let records={},h=[];
+const rec=id=>records[id],uniqueIds=ids=>[...new Set(ids)];
+for(let j=0;j<4;j++){
+ const event={id,at:at+j*1000,mode:'choice',ok:true,errorType:'correct',eventId:'audit-'+j};
+ h.push(event);records[id]=reviewRecord(records[id],event);
+ out.mastery.push({event,record:records[id],map:masteryStats([id],records,event.at),statistics:statisticsModel(h,records,7,event.at).mastered,set:learningSetStatus({wordIds:[id]})});
+}
+const wrong={id,at:at+5000,mode:'typing',ok:false,partial:true,errorType:'spelling',eventId:'audit-err'};
+let rows=[wrong];
+for(let j=0;j<4;j++){
+ out.difficult.push({history:[...rows],result:progressAnalysis(rows,at+9000)});
+ rows.push({id,at:at+6000+j*1000,mode:'choice',ok:true,errorType:'correct',eventId:'audit-choice-'+j});
+}
+return out;
+`);
+console.log(JSON.stringify(run(catalog,[],[]),null,2));

@@ -157,3 +157,8 @@ A1 JSON: 832 строк; A2 JSON: 630; B1 исходные chunks: 3 659 (1 006 
 - Goethe positions 156–255, accumulated 231 exact page/headword, 23 form/phrase/notation, one related-form-only gut-recovery (page 11 besser); directional Akk an source page 9 only spatial Dativ/temporal examples, exact sense pending. No full CEFR certification.
 - Independent recorded fields 23–35 (35 cumulative, 22 same-sense usage variants); Billett verified by Duden yet rejected in travel-ticket despite own note, AUD-046; Swiss Straße/Strasse control passes.
 - Overlap 561–640: 39 additional distinct recorded pairs; 158 total, 316 directions, 841 candidates.
+
+## Дополнение 18
+- Goethe A1 256–395, 343 exact; 52 form/phrase/related/partial (4 related-only, 1 partial compound headword). Positions 284,331,343 only related form; 264 masculine only, female label not explicitly printed. Printed page and line ledger; not full independent CEFR/sense confirmation.
+- Independent recorded fields A1 36–43, cumulative 43 (25 usage variants). Swiss teaching material confirms alternative krank forms, classroom status separate from classifier.
+- Overlap 641–720: 36 additional distinct recorded pairs; 194 total, 388 directions, 805 candidates.

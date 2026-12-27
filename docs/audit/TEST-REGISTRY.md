@@ -101,3 +101,9 @@
 - Actual captureActivity/scheduleActivity fake transaction: same checkedAt prevents changed summary write but acknowledgment updated; snapshot timestamp visible, not claim live dashboard. dailyGoalProgress isolated vs dailySplit future same-day mismatch (no production call of former located).
 - Actual classifier on travel-ticket: Billett rejected, own note/Duden confirm; Straße and Strasse both accepted; c18 umziehen movement vs reflexive clothing negative control.
 - 100 additional A1 official source rows; 13 more independent recorded fields, 80 overlap pairs primary screened. Browser launch blocked by absent underlying binary despite shell wrapper: chromium --version returned exec /usr/lib/chromium/chromium not found. No production source/data changes.
+
+## Дополнение 18
+- Actual single-device workspace transaction race reproduced with in-memory adapter; false conflict copy and stale original.
+- Actual personal set export/restore/editor round trip; note and example_ru losses, missing translation admitted, identity depends on catalogue index readiness; semantic card replacement retains history and schedule.
+- Actual published guest browser A1 manual typing, correct die Wohnung check/pause/resume; no next/commit; duplicate instruction, answer/feedback gone. Default library counts and public Billett search checked. No auth, real cloud or real user data.
+- 140 additional Goethe headword/page records, 8 independent recorded fields, 80 overlap pairs primary screened.

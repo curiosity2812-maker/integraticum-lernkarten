@@ -1,0 +1,72 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const s=readFileSync('../audit-baseline/index.html','utf8');
+const take=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>=0&&j>i,a);return s.slice(i,j)};
+const workspace=await new Function('return (async()=>{'+take('let workspaceStop=','window.integraticumWorkspace=')+String.raw`
+const KEY='audit',db={},auth={currentUser:{uid:'synthetic'}},window={render:()=>{}},localStorage={getItem:()=>null,setItem:()=>{}};
+const p={recent:[],recentTimes:{},favorites:[],focus:false,dailyGoal:10,newGoal:10,reviewGoal:10,planLevel:'A1',textSize:'normal',orthography:'ch'};
+const comfortPrefs=()=>p,normalizeComfort=x=>x,saveComfort=()=>{},applyComfort=()=>{},scheduleActivity=()=>{},calendarInteractivePage=()=>false;
+let accountDataUid='synthetic',page='sets',callback,release;const notices=[],progressStatus=x=>notices.push(x);
+const collection=()=>({}),onSnapshot=(r,o,f)=>{callback=f;return()=>{}};
+const data={learningSessions:[],sets:[{id:'s',name:'Original',wordIds:['a']}],custom:[{id:'a',de:'Haus',ru:'дом'}],lang:'ru',writing:'de',newCount:10,reviewCount:10,selectedSets:['s']};
+const store=new Map(),writes=[];let n=0,blocked=false;
+const doc=(db,...path)=>path.at(-1),crypto={randomUUID:()=> 'conflict-'+(++n)};
+const runTransaction=async (db,fn)=>{
+ const result=await fn({get:async ref=>({exists:()=>store.has(ref),data:()=>structuredClone(store.get(ref))}),set:(ref,value)=>{const copy=structuredClone(value);store.set(ref,copy);writes.push({ref,copy});}});
+ if(!blocked){blocked=true;await new Promise(r=>release=r)}
+ return result;
+};
+const save=()=>workspaceCapture();
+syncWorkspace(auth.currentUser);
+for(const [id,item] of workspaceItems())store.set(encodeURIComponent(id),structuredClone(item));
+const snapshot=()=>callback({docs:[...store.values()].map(x=>({data:()=>structuredClone(x)})),size:store.size,metadata:{fromCache:false,hasPendingWrites:false}});
+snapshot();
+const before=structuredClone(data.sets);
+data.sets[0].name='Change 1';save();
+while(!release)await Promise.resolve();
+// Single device edits again before the first successful transaction promise settles.
+data.sets[0].name='Change 2';save();
+const pendingBefore=JSON.parse(workspacePending.get('sets:s').base.payload).name;
+release();
+for(let i=0;i<60;i++)await Promise.resolve();
+assertNoPending();
+function assertNoPending(){if(workspacePending.size)throw Error('pending '+workspacePending.size)}
+snapshot();
+return {before,pendingBefore,after:structuredClone(data.sets),writes,notices,selected:data.selectedSets};
+})();`)();
+assert.equal(workspace.pendingBefore,'Original');
+assert.equal(workspace.after.find(s=>s.id==='s').name,'Change 1');
+assert(workspace.after.some(s=>s.name.startsWith('Change 2')&&s.id!=='s'));
+assert.deepEqual(workspace.selected,['s']);
+const backup=await new Function('return (async()=>{'+take('function uniqueIds(','function typeName(')+take('function downloadPersonalSet(','function setsView(')+take('function saveEditor(){','function deleteWord(')+take('function quickAddToSet(','function quickAddChoices(')+take('function reviewedLexeme(','// Keep article eligibility')+take('function hasLearningCard(','\n}',)+ '\n}'+String.raw`
+const original={id:'u',official:false,de:'das Haus',ru:'дом',uk:'',forms:'die Häuser',example:'Das Haus ist alt.',example_ru:'Дом старый.',part:'noun',topic:'Haus',level:'A1',note:'Important personal grammar note'};
+let data={sets:[{id:'s',name:'Source',description:'personal',level:'A1',topic:'Haus',wordIds:['u']}],custom:[structuredClone(original)],history:[{id:'u',ok:true}],records:{u:{seen:5,streak:5,due:9999999999999}},selectedSets:[]};
+let blob,selectedWord,editor,opened,notices=[],writes=0,n=0;const window={integraticumWordIndex:new Map()},crypto={randomUUID:()=> 'new-'+(++n)},word=id=>data.custom.find(w=>w.id===id)||window.integraticumWordIndex.get(id),comfortPrefs=()=>({orthography:'ch'}),displayGerman=x=>x,uiText=(a,b)=>a,showNotice=(msg,kind)=>notices.push({msg,kind}),save=()=>writes++,openSet=id=>opened=id,go=()=>{};
+const a={click:()=>{},remove:()=>{}},document={createElement:()=>a,body:{append:()=>{}},getElementById:id=>({value:fields[id]||''})};
+const URL={createObjectURL:b=>{blob=b;return 'blob:test'},revokeObjectURL:()=>{}},setTimeout=()=>{};
+downloadPersonalSet('s');const contents=JSON.parse(await blob.text());
+await restorePersonalSet({text:async()=>JSON.stringify(contents)});
+const restored=data.custom.find(x=>x.id!==original.id),restoredSet=data.sets.find(x=>x.id===opened);
+const missing={format:'integraticum-set-v1',name:'Missing translation',cards:[{de:'Baum',ru:'',uk:''}]};
+await restorePersonalSet({text:async()=>JSON.stringify(missing)});
+const invalidCard=data.custom.at(-1),noTranslationTrainable=hasLearningCard(invalidCard);
+const official={id:'catalog-c',de:'die Stadt',ru:'город',part:'noun',level:'A1',official:true};
+const officialBackup={format:'integraticum-set-v1',name:'Official set',cards:[{...official,catalogId:official.id}]};
+await restorePersonalSet({text:async()=>JSON.stringify(officialBackup)});
+const notReadyID=data.sets.at(-1).wordIds[0];
+window.integraticumWordIndex.set(official.id,official);
+await restorePersonalSet({text:async()=>JSON.stringify(officialBackup)});
+const readyID=data.sets.at(-1).wordIds[0];
+let fields={f_de:'der Baum',f_ru:'дерево',f_uk:'',f_part:'noun',f_level:'A1',f_topic:'Natur',f_forms:'die Bäume',f_example:'Der Baum wächst.',f_note:'new note',f_set:'s'};
+editor={originalId:'u',copy:false};saveEditor();
+const edited={card:word('u'),record:data.records.u,history:data.history.filter(h=>h.id==='u')};
+// Edit restored card's note with same fields; example_ru not shown/editable in the editor.
+editor={originalId:restored.id,copy:false};fields={f_de:restored.de,f_ru:restored.ru,f_uk:restored.uk,f_part:restored.part,f_level:restored.level,f_topic:restored.topic,f_forms:restored.forms,f_example:restored.example,f_note:'new note',f_set:restoredSet.id};
+saveEditor();const editedRestored=word(restored.id);
+return {original,backup:contents,restored,restoredSet,invalidCard,noTranslationTrainable,notReadyID,readyID,edited,editedRestored,notices,writes};
+})();`)();
+assert.equal(backup.original.note,'Important personal grammar note');assert(!('note' in backup.backup.cards[0]));assert(!('note' in backup.restored));assert.equal(backup.noTranslationTrainable,false);
+assert.notEqual(backup.notReadyID,'catalog-c');assert.equal(backup.readyID,'catalog-c');
+assert.equal(backup.edited.card.de,'der Baum');assert.equal(backup.edited.record.streak,5);assert.equal(backup.edited.history.length,1);
+assert.equal(backup.restored.example_ru,'Дом старый.');assert(!('example_ru' in backup.editedRestored));
+console.log(JSON.stringify({scope:'actual source functions, synthetic local account and in-memory transaction store only; no external network, no production data',workspace,backup},null,2));

@@ -1,0 +1,185 @@
+{
+  "scope": "actual source functions, synthetic local account and in-memory transaction store only; no external network, no production data",
+  "workspace": {
+    "before": [
+      {
+        "id": "s",
+        "name": "Original",
+        "wordIds": [
+          "a"
+        ]
+      }
+    ],
+    "pendingBefore": "Original",
+    "after": [
+      {
+        "id": "s",
+        "name": "Change 1",
+        "wordIds": [
+          "a"
+        ]
+      },
+      {
+        "id": "conflict-2",
+        "name": "Change 2 (конфликтная копия)",
+        "wordIds": [
+          "a"
+        ]
+      }
+    ],
+    "writes": [
+      {
+        "ref": "sets%3As",
+        "copy": {
+          "kind": "sets",
+          "key": "s",
+          "payload": "{\"id\":\"s\",\"name\":\"Change 1\",\"wordIds\":[\"a\"]}",
+          "deleted": false
+        }
+      },
+      {
+        "ref": "sets%3As",
+        "copy": {
+          "kind": "sets",
+          "key": "s",
+          "payload": "{\"id\":\"s\",\"name\":\"Change 1\",\"wordIds\":[\"a\"]}",
+          "deleted": false
+        }
+      },
+      {
+        "ref": "sets%3Aconflict-2",
+        "copy": {
+          "kind": "sets",
+          "key": "conflict-2",
+          "payload": "{\"id\":\"conflict-2\",\"name\":\"Change 2 (конфликтная копия)\",\"wordIds\":[\"a\"]}",
+          "deleted": false
+        }
+      }
+    ],
+    "notices": [
+      "Конфликт изменений: сохранена дополнительная копия."
+    ],
+    "selected": [
+      "s"
+    ]
+  },
+  "backup": {
+    "original": {
+      "id": "u",
+      "official": false,
+      "de": "das Haus",
+      "ru": "дом",
+      "uk": "",
+      "forms": "die Häuser",
+      "example": "Das Haus ist alt.",
+      "example_ru": "Дом старый.",
+      "part": "noun",
+      "topic": "Haus",
+      "level": "A1",
+      "note": "Important personal grammar note"
+    },
+    "backup": {
+      "format": "integraticum-set-v1",
+      "name": "Source",
+      "description": "personal",
+      "level": "A1",
+      "topic": "Haus",
+      "orthography": "ch",
+      "cards": [
+        {
+          "displayDe": "das Haus",
+          "catalogId": null,
+          "de": "das Haus",
+          "ru": "дом",
+          "uk": "",
+          "forms": "die Häuser",
+          "example": "Das Haus ist alt.",
+          "example_ru": "Дом старый.",
+          "part": "noun",
+          "topic": "Haus",
+          "level": "A1"
+        }
+      ]
+    },
+    "restored": {
+      "id": "new-1",
+      "official": false,
+      "de": "das Haus",
+      "ru": "дом",
+      "uk": "",
+      "forms": "die Häuser",
+      "example": "Das Haus ist alt.",
+      "example_ru": "Дом старый.",
+      "part": "noun",
+      "topic": "Haus",
+      "level": "A1"
+    },
+    "restoredSet": {
+      "id": "new-2",
+      "name": "Source",
+      "description": "personal",
+      "level": "A1",
+      "topic": "Haus",
+      "wordIds": [
+        "new-1"
+      ]
+    },
+    "invalidCard": {
+      "id": "new-3",
+      "official": false,
+      "de": "Baum",
+      "ru": "",
+      "uk": "",
+      "forms": "",
+      "example": "",
+      "example_ru": "",
+      "part": "",
+      "topic": "",
+      "level": ""
+    },
+    "noTranslationTrainable": false,
+    "notReadyID": "new-5",
+    "readyID": "catalog-c",
+    "edited": {
+      "card": {
+        "de": "der Baum",
+        "ru": "дерево",
+        "uk": "",
+        "part": "noun",
+        "level": "A1",
+        "topic": "Natur",
+        "forms": "die Bäume",
+        "example": "Der Baum wächst.",
+        "note": "new note",
+        "id": "u",
+        "official": false
+      },
+      "record": {
+        "seen": 5,
+        "streak": 5,
+        "due": 9999999999999
+      },
+      "history": [
+        {
+          "id": "u",
+          "ok": true
+        }
+      ]
+    },
+    "editedRestored": {
+      "de": "das Haus",
+      "ru": "дом",
+      "uk": "",
+      "part": "noun",
+      "level": "A1",
+      "topic": "Haus",
+      "forms": "die Häuser",
+      "example": "Das Haus ist alt.",
+      "note": "new note",
+      "id": "new-1",
+      "official": false
+    },
+    "notices": [],
+    "writes": 6
+  }
+}

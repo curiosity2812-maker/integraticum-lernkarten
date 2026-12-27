@@ -248,3 +248,8 @@ Run session-import-audit.mjs.txt and pause-answer-audit.mjs.txt as .mjs inside a
 
 ## Checkpoint 17
 Run date-deletion-audit.mjs.txt, activity-audit.mjs.txt and swiss-ticket-audit.mjs.txt as .mjs in audit-work, catalog.json beside script, unchanged ../audit-baseline/index.html. Actual source functions, synthetic dates, fake snapshot/transaction, no network or production writes. NaN is local model only. Teacher diagnostics explicit snapshot timestamp, false acknowledgment reproduced independently. Source ledgers and overlaps updated.
+
+## Checkpoint 18
+- Run node audit-work/personal-set-audit.mjs in audit scratch with immutable baseline; results personal-set-audit.json. All storage/transports simulated.
+- Public guest: open https://integraticum.web.app/, Заучивание → Начать новое заучивание; library all/new shows 33302; set A1, count 5, typing, turn save selection off. First question die Wohnung, click Проверить (not Далее), pause confirmed, plan 0/5, resume same question, blank input. Observe duplicate instruction. Public dictionary Billett search. See evidence/live-browser-checkpoint18.json.
+- Source ledgers: exact printed Goethe rows 256–395, source links in TSV, independent fields 36–43; overlap candidates 641–720. Never treat a partial/source check as full certification.

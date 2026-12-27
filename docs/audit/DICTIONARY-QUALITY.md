@@ -1,4 +1,4 @@
-# Словарь и педагогическая проверка — контрольная точка 14
+# Словарь и педагогическая проверка — контрольная точка 15
 Объект: main 00ba891934159b52a87b308033959e4d21a04618. Украинский перевод вне объёма, никакие отсутствующие UK поля не учитываются как ошибки. Никакого расширения B1+/B2/C1, резерв не считается проверенным.
 
 ## Источники
@@ -141,3 +141,9 @@ A1 JSON: 832 строк; A2 JSON: 630; B1 исходные chunks: 3 659 (1 006 
 - Overlap 1–400, 74 пары различных записанных смыслов, 148 принятых направлений, 925 кандидатов. Новое пересечение Sport machen / treiben (A1) / Sport treiben (B1), не автоматическое удаление.
 - 8 B1 verb fields with variants/notes fail every tense; 23/24 slots pass on isolated control with one recorded variant (AUD-055), 6 further noun-format misses (AUD-037), 5 concrete template fixtures (AUD-030).
 - Primary fields flags AUD-013 include wert sein, auf jemanden / etwas zählen, Zeug, es zieht; missing forms/definition are structural candidates, not all are linguistic errors.
+
+## Дополнение 15
+- Goethe A1 positions 1–75: 72 exact headword/page + 3 phrase/form in source example (ein bisschen, alle, alles); no CEFR certification of unverified senses.
+- Independent recorded fields A1 1–12: Duden and PONS, original examples and notes evaluated manually; 8 same-sense usage variants examined along with primary fields. Separate independent-A1-fields.tsv; no exercise certification. c2 Schrank/Kasten actual rejected even though its own note and Duden confirm the regional sense.
+- Overlap positions 1–480, 96 distinct recorded sense pairs / 192 directions / 903 remaining candidates.
+- Search misses actual listed inflections in 9 fixtures, not missing from data. 180 current filter parity checks pass.

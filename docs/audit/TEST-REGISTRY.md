@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 14
+# Реестр проверок — контрольная точка 15
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -81,3 +81,10 @@
 - Actual source functions variant-mastery-audit.mjs.txt: 8 verb IDs x 3 tenses (all null), 23/24 normalized-copy controls generate; 5 template fixtures, 11 noun cases (one missing ID excluded from findings), 4 duplicate/overlap records. No actual dictionary changes.
 - reviewRecord + masteryStats + statisticsModel + learningSetStatus: 4 synthetic immediate correct answers, stage stays 1, set done, mastered=1. progressAnalysis: spelling error followed by three correct choice; word drops from difficultWords. Neither actual accounts nor real data touched.
 - Primary fields B1 through 2080 complete, overlap through 400. Goethe A1 through №30, full independent lingo pending.
+
+## Дополнение 15
+- Actual learningPool/learningCandidates/v6StartLearning; startSession boundary captured, no UI/browser or actual account; 291 thematic sets, all repeated selection identical at count=10; 245 not all reached. Library each A1/A2/B1 count=50, second call same 50, new control next. Per-ID TSV.
+- Actual reviewRecord/dailyPlanModel/dailySplit/progressAnalysis: full and partial error, due−1h/due/due+1h; 4h and 12h due correctly set, plan omits repeats today when dueTotal=1. Historical actual diff bae83942 confirms manual review fallback.
+- Actual dictionaryResults: 180 seeded filter/query parity checks vs independent direct linear predicate of current contract, 0 mismatches; 9 real inflected queries miss targets and 9 lemma controls pass. Query scope gap, may be requirement candidate.
+- Actual classifier c2: Schrank correct, Kasten meaning error; independently supported regional counterpart at Duden cited by own hint. Source evidence in independent-A1-fields.tsv (12 core fields plus 8 usage variants), 75 Goethe headword/phrase/form rows.
+- Actual GitHub five historical patches reviewed; record commit SHA and patch in evidence/history-review-audit.json. No full historical diff pass claimed. Browser binary still absent, no production account touched.

@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8'),s=read('index.html'),catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u),i=s.indexOf('function adaptiveMode('),j=s.indexOf('function exerciseMode(',i);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n)+'\n'+s.slice(i,j);
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(a,b)=>a;const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));contextTrainingRows=bank;
+
+
+const w=pool.find(x=>x.id==='c2');
+return {id:w.id,de:w.de,ru:w.ru,variantHints:w.usageVariants,instruction:learningInstruction('typing',w),test:['der Schrank','der Kasten','Kasten'].map(answer=>({answer,result:classifyVocabularyAnswer(answer,w,pool,'ru')}))};
+`);console.log(JSON.stringify(run(catalog,[],[]),null,2));

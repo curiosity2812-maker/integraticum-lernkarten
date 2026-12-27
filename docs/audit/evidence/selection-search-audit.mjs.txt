@@ -1,0 +1,74 @@
+import fs from 'node:fs';
+const s=fs.readFileSync('../audit-baseline/index.html','utf8'),catalog=JSON.parse(fs.readFileSync('catalog.json')),sets=JSON.parse(fs.readFileSync('../audit-baseline/data/thematic_sets/reviewed.json'));
+const extract=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);if(i<0||j<i)throw Error(a);return s.slice(i,j);};
+const line=a=>{let i=s.indexOf(a);return s.slice(i,s.indexOf('\n',i));};
+const source=[
+ extract('function reviewedLexeme(','// Keep article eligibility'),
+ extract('function hasLearningCard(','function cardSourceNote('),
+ extract('function translation(w)','function today('),
+ extract('function rec(id)','function typeName('),
+ extract('function norm(s)','function classifyTyped(').split('\n')[0],
+ extract('function learningTopicKey(','// Migrate only pending legacy verb questions;'),
+ extract('function thematicSets()','function thematicTitle('),
+ line('function reviewRecord('),line('function progressAnalysis('),
+ extract('function dailySplit(','function currentDailyPlan('),
+ line('function learningSetStatus('),
+ extract('function lexicalTranslation(','function lexicalSame(')
+].join('\n');
+// The UI boundary is captured, not rendered; the production functions above are unchanged.
+const result=new Function('CATALOG','reviewedThematicSets',source+'\n'+String.raw`
+let data={lang:'ru',records:{},custom:[],sets:[],selectedSets:[]},calls=[],notices=[],filter={q:'',part:'all',level:'all',topic:'all',ch:false},thematicValidationCache=null;
+const index=new Map(CATALOG.map(w=>[w.id,w]));
+const window={integraticumWordIndex:index},word=id=>index.get(id)||data.custom.find(w=>w.id===id),
+dictionaryCards=()=>window.dictionaryCards(),allWords=()=>[...CATALOG,...data.custom],
+uiText=(a,b)=>a,
+thematicKeys=()=>[],thematicAlias=new Map(),thematicGroups=[],
+isLexicalMode=mode=>!['smart','cards','recall','typing','choice'].includes(mode),
+startSession=(ids,mode)=>calls.push({ids,mode}),save=()=>{},showNotice=(m)=>notices.push(m),go=()=>{},document={getElementById:()=>null},
+unifiedLearningSets=()=>[],difficultWords=()=>[];
+`+'\n'+extract('const fold = text =>','// Keep the prototype\'s filtering')+'\n'+String.raw`
+const out={thematic:[],library:[],search:[],filterParity:{tested:0,mismatches:[]},dailyRetry:[]};
+const now=Date.UTC(2026,11,27,7),hour=3600000;
+const event=(id,at,ok,partial=false)=>({id,at,ok,partial,mode:'cards',errorType:ok?'correct':partial?'spelling':'recall',eventId:id+'-'+at});
+for(const set of thematicSets()){
+ learningSource='thematic';learningSet=set.id;learningMode='cards';data.records={};learningCount=10;learningOrder='all';
+ const eligible=learningCandidates().map(w=>w.id);v6StartLearning();const first=calls.at(-1).ids;
+ for(const id of first)data.records[id]=reviewRecord(undefined,event(id,now,true));
+ v6StartLearning();const second=calls.at(-1).ids;
+ learningOrder='new';const newIds=learningCandidates().map(w=>w.id);
+ out.thematic.push({id:set.id,level:set.level,eligible:eligible.length,first,second,unchosen:eligible.filter(id=>!new Set([...first,...second]).has(id)),newControl:newIds.slice(0,10)});
+}
+for(const level of ['A1','A2','B1']){
+ data.records={};learningSource='library';learningMode='cards';learningOrder='all';learningFilter={level,topic:'all',part:'all'};learningCount=50;
+ const eligible=learningCandidates().map(w=>w.id);v6StartLearning();const first=calls.at(-1).ids;
+ for(const id of first)data.records[id]=reviewRecord(undefined,event(id,now,true));
+ v6StartLearning();const second=calls.at(-1).ids;learningOrder='new';v6StartLearning();const next=calls.at(-1).ids;
+ out.library.push({level,eligible:eligible.length,first,second,next,firstUnion:new Set([...first,...second]).size});
+}
+const targets=[['c0','Wohnungen','Wohnung'],['c2','Schränke','Schrank'],['c3','Tische','Tisch'],['a1-251-1','gegangen','gehen'],['a1-251-1','ging','gehen'],['travel-fahren','gefahren','fahren'],['food-essen','gegessen','essen'],['a1-540-1','gesprochen','sprechen'],['dict_88b2b0ec9564240bec75','geschrieben','schreiben']];
+for(const [id,form,lemma] of targets){
+ const w=word(id);const run=q=>{filter={q,part:'all',level:'all',topic:'all',ch:false};const results=window.dictionaryResults();return {q,count:results.length,target:results.some(x=>x.id===id),topFive:results.slice(0,5).map(x=>[x.id,x.de])}};
+ out.search.push({id,de:w.de,forms:w.forms,form:run(form),lemma:run(lemma)});
+}
+const visible=window.dictionaryCards();const qs=['','Haus','дом','Straße','Strasse','schön','schoen','lernen','Bank','работа','gehen','gegangen'];const topics=[...new Set(visible.flatMap(w=>[w.topic,...(w.topics||[])])).values()].filter(Boolean);
+let seed=20261227;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+const pick=a=>a[Math.floor(rand()*a.length)];
+for(let i=0;i<180;i++){
+ filter={q:pick(qs),part:pick(['all','noun','verb','adj','prep','phrase']),level:pick(['all','A1','A2','B1','unknown']),topic:i%3?'all':pick(topics),ch:i%5===0};
+ const q=fold(filter.q),expected=visible.filter(w=>(filter.level==='all'||(filter.level==='unknown'?!w.level_verified:w.level_verified===true&&w.level===filter.level))&&(filter.topic==='all'||w.topic===filter.topic||w.topics?.includes(filter.topic))&&(filter.part==='all'||w.part===filter.part)&&(!filter.ch||w.ch)&&(!q||fold(w.de+' '+(w.lemma||'')+' '+w.ru+' '+w.uk+' '+(w.equivalent||'')+' '+(w.usageSearch||'')).includes(q))).map(w=>w.id);
+ const actual=window.dictionaryResults().map(w=>w.id);
+ out.filterParity.tested++;
+ if(JSON.stringify(actual)!==JSON.stringify(expected))out.filterParity.mismatches.push({filter,expected:expected.length,actual:actual.length});
+}
+for(const partial of [false,true]){
+ const id='c0',w=word(id);const previous=event(id,now-24*hour,true),failed=event(id,now,false,partial);
+ const records={[id]:reviewRecord(reviewRecord(undefined,previous),failed)};
+ const history=[previous,failed],dueAt=records[id].due;
+ for(const offset of [-1,0,1]){
+  const checkAt=dueAt+offset*hour,p=dailyPlanModel([w],[id],records,history,{newGoal:10,reviewGoal:10,planLevel:'A1'},new Date(checkAt));
+  out.dailyRetry.push({partial,offsetHours:offset,checkAt,dueAt,record:records[id],today:[...p.done.today],dueTotal:p.dueTotal,review:p.review,errors:p.errors,consolidation:p.consolidation});
+ }
+}
+return out;
+`)(catalog,sets);
+console.log(JSON.stringify(result,null,2));

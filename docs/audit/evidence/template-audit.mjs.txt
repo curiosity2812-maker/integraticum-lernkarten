@@ -1,0 +1,43 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8');const s=read('index.html'),catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(a,b)=>a;
+const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));contextTrainingRows=bank;
+const found={forms:[],audioTemplates:[],nounCoverage:[],dictationChecks:[]};
+for(const [id,answers] of [
+['dict_c8ee26abacab40cca8a9',['manch','manche','mancher','manches']],
+['dict_2ddce09ae9119e62f35e',['einige','einiger','einiges']],
+['dict_c49fc60c78a219ef1687',['jeder','jede','jedes']],
+['b1-gehen-moderate',['Es geht.','Geht so.','Es geht so.']],
+['b1-leidtun-apology',['Es tut mir leid.','Tut mir leid!']],
+['b1-etwas-nominalized-adjective',['etwas + substantiviertes Adjektiv','etwas Gutes','etwas Interessantes']],
+['b1-nord-ostsee-names',['die Nordsee und die Ostsee','die Nordsee','die Ostsee']],
+['b1-interessieren-reflexive',['sich für etwas interessieren','sich interessieren']],
+['b1-lust-to-do',['Lust haben, etwas zu tun','Lust haben zu kochen','Lust haben, zu kochen']],
+['dict_26e36f94c26843d4b2ff',['streiten','sich streiten']],
+['dict_37e3c530f81885f4b520-off',['frei haben']]]) {
+ const w=pool.find(x=>x.id===id);
+ if(w)found.forms.push({id,de:w.de,ru:w.ru,forms:w.forms,instruction:learningInstruction('typing',w),answers:answers.map(answer=>({answer,result:classifyVocabularyAnswer(answer,w,pool,'ru')}))});
+}
+for(const w of pool){
+ if(/(?:…|\.\.\.|\+|-$|^[a-zA-ZäöüÄÖÜß]+-\s*$|\b(?:jemanden|jemandem|etwas|Infinitiv|Adjektiv|Nebensatz)\b)/u.test(w.de)){
+  const q=lexicalQuestion('dictation',w,pool,'ru',()=>.51);
+  if(q)found.audioTemplates.push({id:w.id,level:w.level,de:w.de,ru:w.ru,part:w.part,correct:q.correct});
+ }
+}
+
+for(const [id,answers] of [
+['goethe-0b191a931e3071bbd50b-1',['ander-','andere']],
+['b1-etwas-nominalized-adjective',['etwas + substantiviertes Adjektiv','etwas Interessantes']],
+['dict_0c34654f5e5f13725e57',['um … zu','um zu','um Deutsch zu lernen']],
+['b1-weder-noch',['weder … noch','weder noch','weder Tee noch Kaffee']]
+]){
+ const w=pool.find(x=>x.id===id),q=lexicalQuestion('dictation',w,pool,'ru',()=>.51);
+ found.dictationChecks.push({id,q,answers:answers.map(input=>({input,result:classifyDictation(input,{...w,de:q.prompt})}))});
+}
+return found;
+`);
+const result=run(catalog,JSON.parse(read('data/thematic_sets/reviewed.json')),JSON.parse(read('data/context_training/reviewed.json')));
+console.log(JSON.stringify(result,null,2));

@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 09
+# Реестр проверок — контрольная точка 10
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -51,3 +51,9 @@
 - Source exerciseGloss scan 3 784, 10 changed strings; generated reverse_choice and matching fixtures with exact altered prompts (AUD-036); nounLearningForms/lexicalQuestion actual source on 21 candidate records, 4 definite format-driven skips (AUD-037), Quiz control. evidence/gloss-audit.json, gloss-audit.mjs.txt.
 - Source classifier new 3 orthographic alternatives, 2 reflexive variants, rejected as spelling or meaning; correct baseline headword accepted. Context_form feedback source rows 418,423,425 contains misleading RU explanation. Evidence context-explanation-audit.json.
 - A2 primary through row 490, context through 780, rule/explanation through 550. Independent linguistic review incomplete.
+
+## Дополнение 10
+- Exact source lexicalQuestion('dictation',w,pool,'ru',()=>.51) on all 3784 reviewed IDs satisfying broad template regex; 58 admitted, 16 explicit symbols/end-stems. Call source classifyDictation on 4 generated fixtures, 10 inputs: literal metadata/partial templates accepted, concrete realizations rejected; no browser audio test. Evidence template-audit.json and script.
+- Source classifyVocabularyAnswer: 11 fixtures including controls, 7 forms on 3 pronoun records rejected; Es geht so. rejected, own example; sich streiten rejected; concrete etwas Interessantes / etwas Gutes rejected while literal template accepted. Not every tested variant is necessarily an error. 
+- Overlap source results: 4 additional confirmed distinct recorded meanings; 15 in total (30 directions), 984 candidates. Primary screening positions 1–80. 
+- Primary A2 through 786, B1 through 100, context prompt/options through 1000, rules/explanations through 600.

@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 06
+# Реестр проверок — контрольная точка 07
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -34,3 +34,8 @@
 - Client membership state: при синтетическом удалении membership без изменения заявки reloads=0, refreshes=0, локальный клиент продолжает считать ранее загруженный набор видимым. Не означает возможность нового чтения на сервере. Calendar notices: обе группы (1,2) видимы в модели обычного участника. evidence/course-state-audit.json.
 - Context row 261: roh accepted, gebraten/gebacken rejected исходной validateLexicalAnswer; альтернативы возможны в данном контексте, так что shape PASS не гарантирует корректность задачи.
 - Продолжен primary A1 №261–380; context rows №231–300; весь хвост index.html:8080–8716 статически изучен.
+
+## Дополнение 07
+- Bulk preview→commit: die Bank/Schloss/Gericht с корректным русским вводом получают неверный sense ID, уведомление об успешном добавлении; 301 rows→300 без явного предупреждения. Source functions, fake data sets, actual catalogue. FAIL (AUD-027).
+- Delete word→syncProgress: local cards/history/records 0/0/0 после подтверждения, следующий synthetic server snapshot restores 0/1/1. FAIL (AUD-028).
+- Primary A1 450/918, context prompt/options 350/1000; independent linguistic audit incomplete.

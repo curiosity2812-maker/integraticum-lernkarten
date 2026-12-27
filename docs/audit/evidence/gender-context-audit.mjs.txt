@@ -1,0 +1,32 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8'),s=read('index.html'),catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u),k=s.indexOf('function checkContextWrite()'),t=s.indexOf('function pickLexical(',k);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n)+'\n'+s.slice(k,t);
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(a,b)=>a;const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));let session,feedback,answer;const render=()=>{};
+const out={gender:[],context:[],spelling:[],plural:[],pluralExplicitSkipped:[]};
+for(const w of pool){
+ if(w.part==='noun'&&/^(der|die) [^/]+ \/ (der|die) [^/]+$/u.test(w.de)){
+ const variants=w.de.split(' / '),qa=lexicalQuestion('article',w,pool,'ru',()=>.51),qp=lexicalQuestion('plural',w,pool,'ru',()=>.51);
+ out.gender.push({id:w.id,level:w.level,de:w.de,ru:w.ru,official:w.official,forms:w.forms,instruction:learningInstruction('typing',w),answers:[...variants,w.de].map(answer=>({answer,result:classifyVocabularyAnswer(answer,w,pool,'ru')})),article:qa,plural:qp});
+ }
+}
+for(const [i,answers] of [[60,['reduziert','gesenkt','verringert']],[61,['zuverlässige','verlässliche']],[62,['Lebenslauf','CV']],[63,['Wohnung','Appartement']],[64,['warte']],[65,['nimmt']],[66,['schädlich','ungesund']]]){
+ const r=bank[i-1],w=pool.find(x=>x.id===r.id);
+ contextTrainingRows=[r];const q=lexicalQuestion('context_write',w,pool,'ru',()=>.51);session={queue:[{question:q}],index:0};
+ out.context.push({i,id:w.id,de:w.de,gloss:exerciseGloss(w,'ru'),instruction:learningInstruction('context_write',w,q),q,answers:answers.map(input=>{feedback=null;answer=input;checkContextWrite();return {input,feedback};})});
+}
+for(const [id,answers] of [['b1-bekannt-geben-announce-publicly',['bekannt geben','bekanntgeben']],['b1-coiffeur-hairdresser-ch',['der Coiffeur','die Coiffeuse','der Friseur','die Friseurin']],['b1-brauchen-no-need-to',['nicht zu … brauchen','nicht … zu brauchen','nicht zu brauchen','nicht zu kommen brauchen']],['b1-briefkasten-mailbox',['der Briefkasten']],['b1-znueni-snack-ch',['der Znüni','das Znüni','der','das Znüni']],['b1-zvieri-snack-ch',['der Zvieri','das Zvieri','der']],['b1-ecard-austrian-insurance',['die e-card','die E-Card']],['b1-derselbe-the-very-same',['derselbe','dieselbe','dasselbe','dieselben','demselben']],['b1-haehnchen-chicken',['das Hähnchen','das Hühnchen','Hühnchen']],['b1-parfuem-fragrance',['das Parfüm','das Parfum']]]){
+ const w=pool.find(x=>x.id===id);out.spelling.push({id,de:w.de,ru:w.ru,forms:w.forms,instruction:learningInstruction('typing',w),answers:answers.map(answer=>({answer,result:classifyVocabularyAnswer(answer,w,pool,'ru')}))});
+}
+for(const id of ['b1-ausdruck-linguistic-expression','b1-ausdruck-printout','b1-briefkasten-mailbox','b1-auswahl-assortment','b1-auswahl-selection-process','b1-denkmal-monument','b1-ecard-austrian-insurance']){
+ const w=pool.find(x=>x.id===id);out.plural.push({id,de:w.de,ru:w.ru,forms:w.forms,parsed:nounLearningForms(w),q:lexicalQuestion('plural',w,pool,'ru',()=>.51)});
+}
+for(const w of pool){
+ if(w.part!=='noun'||!w.forms||!/^die [\p{L}\p{M}-]+(?: [\p{L}\p{M}-]+)*(?:\s*(?:·|;|\/)\s*die [\p{L}\p{M}-]+(?: [\p{L}\p{M}-]+)*)?$/u.test(w.forms))continue;
+ const f=nounLearningForms(w);
+ if(!f?.plurals?.length)out.pluralExplicitSkipped.push({id:w.id,level:w.level,de:w.de,ru:w.ru,forms:w.forms,parsed:f,article:lexicalQuestion('article',w,pool,'ru',()=>.51),plural:lexicalQuestion('plural',w,pool,'ru',()=>.51)});
+}
+return out;
+`);
+console.log(JSON.stringify(run(catalog,JSON.parse(read('data/thematic_sets/reviewed.json')),JSON.parse(read('data/context_training/reviewed.json'))),null,2));

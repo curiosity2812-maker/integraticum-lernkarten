@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 10
+# Реестр проверок — контрольная точка 11
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -57,3 +57,10 @@
 - Source classifyVocabularyAnswer: 11 fixtures including controls, 7 forms on 3 pronoun records rejected; Es geht so. rejected, own example; sich streiten rejected; concrete etwas Interessantes / etwas Gutes rejected while literal template accepted. Not every tested variant is necessarily an error. 
 - Overlap source results: 4 additional confirmed distinct recorded meanings; 15 in total (30 directions), 984 candidates. Primary screening positions 1–80. 
 - Primary A2 through 786, B1 through 100, context prompt/options through 1000, rules/explanations through 600.
+
+## Дополнение 11
+- Source scan 3784 reviewed records: 105 noun cards match two explicit gender forms; 210 separate responses all accepted, 105 combined inputs also tested (see per-ID results). 0 article, 0 plural; 84 of 105 have syntactically clean plural strings. Explicit-plural narrow filter returned 90 skips (84 of those gender cards, 6 other records; no claim all constitute bugs). Actual nounLearningForms and lexicalQuestion calls. evidence/gender-audit-1..3.json, explicit-plural-skips-audit.json.
+- Source checkContextWrite executed with synthetic session/render stub on all seven generated context_write rows: all 7 canonical accepted, 3 clearly valid alternative responses rejected on rows 60–61. Other alternatives kept as tested candidates; Appartement is an invalid-gender control. Evidence context-and-form-audit.json, gender-context-audit.mjs.txt.
+- Source classifier tested bekanntgeben (rejected spelling), Friseur/Friseurin (rejected meaning), canonical forms accepted; nounLearningForms/parser skips Denkmal and e-card; controls Ausdruck and Briefkasten correctly generate sense-specific or multi-plural options. 
+- Context source + prior generated results #928 and #989 stored in context-explanation-audit.json. All 1000 primary prompt/options and rules/explanations reviewed. B1 through 400. 
+- Overlap positions 81–160 screened; 8 confirmed additional pairs / 16 directed acceptances; total 23 pairs, 46 acceptances, 976 candidates. No production changes.

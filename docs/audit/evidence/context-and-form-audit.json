@@ -1,0 +1,872 @@
+{
+  "context": [
+    {
+      "i": 60,
+      "id": "b1-reduzieren-decrease",
+      "de": "reduzieren",
+      "gloss": "снижать; уменьшать; сокращать",
+      "instruction": "Впиши в пропуск немецкое слово, соответствующее переводу, в подходящей форме.",
+      "q": {
+        "version": 1,
+        "mode": "context_write",
+        "wordId": "b1-reduzieren-decrease",
+        "lang": "ru",
+        "prompt": "Die Firma hat die Kosten bereits ___.",
+        "meaning": "снижать; уменьшать; сокращать",
+        "options": [
+          "reduziert",
+          "reduzierst",
+          "reduzieren",
+          "reduzierte"
+        ],
+        "correct": "reduziert",
+        "accepted": [
+          "reduziert"
+        ],
+        "contextRule": "Perfekt: hat reduziert (Verben auf -ieren ohne ge-).",
+        "explanation": {
+          "ru": "Hat уже стоит в предложении, поэтому нужен Partizip II. Verben auf -ieren образуют его без ge-: reduzieren → reduziert.",
+          "de": "Hat steht bereits im Satz, daher fehlt das Partizip II. Verben auf -ieren bilden es ohne ge-: reduzieren → reduziert."
+        },
+        "contextSentence": "Die Firma hat die Kosten bereits reduziert.",
+        "errorType": "context_write"
+      },
+      "answers": [
+        {
+          "input": "reduziert",
+          "feedback": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct"
+          }
+        },
+        {
+          "input": "gesenkt",
+          "feedback": {
+            "ok": false,
+            "partial": false,
+            "errorType": "context_write"
+          }
+        },
+        {
+          "input": "verringert",
+          "feedback": {
+            "ok": false,
+            "partial": false,
+            "errorType": "context_write"
+          }
+        }
+      ]
+    },
+    {
+      "i": 61,
+      "id": "b1-zuverlaessig-reliable",
+      "de": "zuverlässig",
+      "gloss": "надёжный; надёжно",
+      "instruction": "Впиши в пропуск немецкое слово, соответствующее переводу, в подходящей форме.",
+      "q": {
+        "version": 1,
+        "mode": "context_write",
+        "wordId": "b1-zuverlaessig-reliable",
+        "lang": "ru",
+        "prompt": "Wir brauchen eine ___ Kollegin, auf die wir uns verlassen können.",
+        "meaning": "надёжный; надёжно",
+        "options": [
+          "zuverlässige",
+          "zuverlässiges",
+          "zuverlässiger",
+          "zuverlässigen"
+        ],
+        "correct": "zuverlässige",
+        "accepted": [
+          "zuverlässige"
+        ],
+        "contextRule": "Adjektiv nach eine, Nominativ/Akkusativ feminin: -e.",
+        "explanation": {
+          "ru": "Wir brauchen отвечает на вопрос Wen oder was? — Akkusativ. Kollegin женского рода, после eine прилагательное получает -e: eine zuverlässige Kollegin.",
+          "de": "Wir brauchen verlangt hier den Akkusativ. Kollegin ist feminin; nach eine erhält das Adjektiv die Endung -e: eine zuverlässige Kollegin."
+        },
+        "contextSentence": "Wir brauchen eine zuverlässige Kollegin, auf die wir uns verlassen können.",
+        "errorType": "context_write"
+      },
+      "answers": [
+        {
+          "input": "zuverlässige",
+          "feedback": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct"
+          }
+        },
+        {
+          "input": "verlässliche",
+          "feedback": {
+            "ok": false,
+            "partial": false,
+            "errorType": "context_write"
+          }
+        }
+      ]
+    },
+    {
+      "i": 62,
+      "id": "b1-lebenslauf-cv",
+      "de": "der Lebenslauf",
+      "gloss": "резюме; автобиографическая справка",
+      "instruction": "Впиши в пропуск немецкое слово, соответствующее переводу, в подходящей форме.",
+      "q": {
+        "version": 1,
+        "mode": "context_write",
+        "wordId": "b1-lebenslauf-cv",
+        "lang": "ru",
+        "prompt": "Bitte schicken Sie uns Ihren aktuellen ___.",
+        "meaning": "резюме; автобиографическая справка",
+        "options": [
+          "Lebenslauf",
+          "Lebenslaufs",
+          "Lebensläufe",
+          "Lebensläufen"
+        ],
+        "correct": "Lebenslauf",
+        "accepted": [
+          "Lebenslauf"
+        ],
+        "contextRule": "Akkusativ Singular: Ihren aktuellen Lebenslauf.",
+        "explanation": {
+          "ru": "Schicken требует здесь прямого дополнения в Akkusativ. Ваше резюме — мужской род, единственное число: Ihren aktuellen Lebenslauf.",
+          "de": "Das direkte Objekt von schicken steht hier im Akkusativ. Lebenslauf ist maskulin und steht im Singular: Ihren aktuellen Lebenslauf."
+        },
+        "contextSentence": "Bitte schicken Sie uns Ihren aktuellen Lebenslauf.",
+        "errorType": "context_write"
+      },
+      "answers": [
+        {
+          "input": "Lebenslauf",
+          "feedback": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct"
+          }
+        },
+        {
+          "input": "CV",
+          "feedback": {
+            "ok": false,
+            "partial": false,
+            "errorType": "context_write"
+          }
+        }
+      ]
+    },
+    {
+      "i": 63,
+      "id": "c0",
+      "de": "die Wohnung",
+      "gloss": "квартира; жильё (квартира)",
+      "instruction": "Впиши в пропуск немецкое слово, соответствующее переводу, в подходящей форме.",
+      "q": {
+        "version": 1,
+        "mode": "context_write",
+        "wordId": "c0",
+        "lang": "ru",
+        "prompt": "Ich wohne in einer kleinen ___.",
+        "meaning": "квартира; жильё (квартира)",
+        "options": [
+          "Wohnung",
+          "Wohnunge",
+          "Wohnungen",
+          "Wohnungs"
+        ],
+        "correct": "Wohnung",
+        "accepted": [
+          "Wohnung"
+        ],
+        "contextRule": "Dativ Singular: in einer kleinen Wohnung.",
+        "explanation": {
+          "ru": "Речь о месте проживания (Wo?), поэтому in требует Dativ. Die Wohnung → in einer kleinen Wohnung. Существительное остаётся в единственном числе.",
+          "de": "Gefragt ist der Wohnort (Wo?), deshalb steht nach in der Dativ: in einer kleinen Wohnung. Das Nomen bleibt im Singular."
+        },
+        "contextSentence": "Ich wohne in einer kleinen Wohnung.",
+        "errorType": "context_write"
+      },
+      "answers": [
+        {
+          "input": "Wohnung",
+          "feedback": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct"
+          }
+        },
+        {
+          "input": "Appartement",
+          "feedback": {
+            "ok": false,
+            "partial": false,
+            "errorType": "context_write"
+          }
+        }
+      ]
+    },
+    {
+      "i": 64,
+      "id": "a1-607-1",
+      "de": "warten",
+      "gloss": "ждать; ожидать",
+      "instruction": "Впиши в пропуск немецкое слово, соответствующее переводу, в подходящей форме.",
+      "q": {
+        "version": 1,
+        "mode": "context_write",
+        "wordId": "a1-607-1",
+        "lang": "ru",
+        "prompt": "Ich ___ jeden Morgen auf den Bus.",
+        "meaning": "ждать; ожидать",
+        "options": [
+          "warte",
+          "warten",
+          "wartest",
+          "wartet"
+        ],
+        "correct": "warte",
+        "accepted": [
+          "warte"
+        ],
+        "contextRule": "Präsens: ich warte.",
+        "explanation": {
+          "ru": "Подлежащее ich — 1-е лицо единственного числа. У warten в Präsens форма ich warte; wartest относится к du, wartet — к er/sie/es или ihr, warten — к wir/sie/Sie.",
+          "de": "Das Subjekt ich ist die 1. Person Singular. Im Präsens heißt es ich warte; wartest gehört zu du, wartet zu er/sie/es oder ihr und warten zu wir/sie/Sie."
+        },
+        "contextSentence": "Ich warte jeden Morgen auf den Bus.",
+        "errorType": "context_write"
+      },
+      "answers": [
+        {
+          "input": "warte",
+          "feedback": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct"
+          }
+        }
+      ]
+    },
+    {
+      "i": 65,
+      "id": "dict_8d420bd733d1b4d8f567",
+      "de": "teilnehmen",
+      "gloss": "участвовать; принимать участие",
+      "instruction": "Впиши в пропуск немецкое слово, соответствующее переводу, в подходящей форме.",
+      "q": {
+        "version": 1,
+        "mode": "context_write",
+        "wordId": "dict_8d420bd733d1b4d8f567",
+        "lang": "ru",
+        "prompt": "Er ___ morgen am Kurs teil.",
+        "meaning": "участвовать; принимать участие",
+        "options": [
+          "nimmt",
+          "nehmt",
+          "nehmen",
+          "nimmst"
+        ],
+        "correct": "nimmt",
+        "accepted": [
+          "nimmt"
+        ],
+        "contextRule": "Präsens: er nimmt teil.",
+        "explanation": {
+          "ru": "Er — 3-е лицо единственного числа. У teilnehmen основа меняется: nehmen → nimmt, а teil стоит в конце главного предложения.",
+          "de": "Er ist die 3. Person Singular. Bei teilnehmen wechselt der Stamm: nehmen → nimmt; teil steht am Ende des Hauptsatzes."
+        },
+        "contextSentence": "Er nimmt morgen am Kurs teil.",
+        "errorType": "context_write"
+      },
+      "answers": [
+        {
+          "input": "nimmt",
+          "feedback": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct"
+          }
+        }
+      ]
+    },
+    {
+      "i": 66,
+      "id": "dict_4c2b20ac4521b5a12d44",
+      "de": "schädlich",
+      "gloss": "вредный",
+      "instruction": "Впиши в пропуск немецкое слово, соответствующее переводу, в подходящей форме.",
+      "q": {
+        "version": 1,
+        "mode": "context_write",
+        "wordId": "dict_4c2b20ac4521b5a12d44",
+        "lang": "ru",
+        "prompt": "Zu viel Zucker ist für die Zähne ___.",
+        "meaning": "вредный",
+        "options": [
+          "schädlich",
+          "schädliches",
+          "schädliche",
+          "schädlichen"
+        ],
+        "correct": "schädlich",
+        "accepted": [
+          "schädlich"
+        ],
+        "contextRule": "Prädikatives Adjektiv nach sein: keine Endung.",
+        "explanation": {
+          "ru": "После sein прилагательное здесь описывает подлежащее, а не стоит перед существительным. Поэтому окончание не нужно: ist schädlich.",
+          "de": "Nach sein beschreibt das Adjektiv hier das Subjekt und steht nicht vor einem Nomen. Deshalb braucht es keine Endung: ist schädlich."
+        },
+        "contextSentence": "Zu viel Zucker ist für die Zähne schädlich.",
+        "errorType": "context_write"
+      },
+      "answers": [
+        {
+          "input": "schädlich",
+          "feedback": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct"
+          }
+        },
+        {
+          "input": "ungesund",
+          "feedback": {
+            "ok": false,
+            "partial": false,
+            "errorType": "context_write"
+          }
+        }
+      ]
+    }
+  ],
+  "spelling": [
+    {
+      "id": "b1-bekannt-geben-announce-publicly",
+      "de": "bekannt geben",
+      "ru": "объявлять; сообщать официально",
+      "forms": "gibt bekannt · gab bekannt · hat bekannt gegeben",
+      "instruction": "Напиши выражение по-немецки",
+      "answers": [
+        {
+          "answer": "bekannt geben",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "explanation": "Правильно! Написание проверено."
+          }
+        },
+        {
+          "answer": "bekanntgeben",
+          "result": {
+            "ok": false,
+            "partial": true,
+            "errorType": "spelling",
+            "explanation": "Ответ близок по написанию, но не совпадает с образцом. Не хватает « » в позиции 8."
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1-coiffeur-hairdresser-ch",
+      "de": "der Coiffeur / die Coiffeuse",
+      "ru": "парикмахер",
+      "forms": "die Coiffeure · die Coiffeusen",
+      "instruction": "Напиши один из вариантов на немецком языке",
+      "answers": [
+        {
+          "answer": "der Coiffeur",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "die Coiffeuse",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "der Friseur",
+          "result": {
+            "ok": false,
+            "partial": false,
+            "errorType": "meaning",
+            "explanation": "Твой ответ: «der Friseur». Ожидается «der Coiffeur / die Coiffeuse». Проверь значение слова и его написание."
+          }
+        },
+        {
+          "answer": "die Friseurin",
+          "result": {
+            "ok": false,
+            "partial": false,
+            "errorType": "meaning",
+            "explanation": "Твой ответ: «die Friseurin». Ожидается «der Coiffeur / die Coiffeuse». Проверь значение слова и его написание."
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1-brauchen-no-need-to",
+      "de": "nicht zu … brauchen",
+      "ru": "не нужно (что-либо делать); не обязательно",
+      "forms": "braucht nicht zu kommen · brauchte nicht zu kommen",
+      "instruction": "Напиши выражение по-немецки. Многоточие можно пропустить",
+      "answers": [
+        {
+          "answer": "nicht zu … brauchen",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "explanation": "Правильно! Написание проверено."
+          }
+        },
+        {
+          "answer": "nicht … zu brauchen",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "explanation": "Правильно! Написание проверено."
+          }
+        },
+        {
+          "answer": "nicht zu brauchen",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "explanation": "Правильно! Написание проверено."
+          }
+        },
+        {
+          "answer": "nicht zu kommen brauchen",
+          "result": {
+            "ok": false,
+            "partial": false,
+            "errorType": "meaning",
+            "explanation": "Твой ответ: «nicht zu kommen brauchen». Ожидается «nicht zu brauchen». Проверь значение слова и его написание."
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1-briefkasten-mailbox",
+      "de": "der Briefkasten",
+      "ru": "почтовый ящик",
+      "forms": "die Briefkästen · die Briefkasten",
+      "instruction": "Напиши немецкое существительное с артиклем",
+      "answers": [
+        {
+          "answer": "der Briefkasten",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "explanation": "Правильно! Написание проверено."
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1-znueni-snack-ch",
+      "de": "der / das Znüni",
+      "ru": "утренний перекус (Швейцария); второй завтрак",
+      "forms": "die Znüni / die Znünis",
+      "instruction": "Напиши один из вариантов на немецком языке",
+      "answers": [
+        {
+          "answer": "der Znüni",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "das Znüni",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "der",
+          "result": {
+            "ok": false,
+            "partial": false,
+            "errorType": "meaning",
+            "explanation": "Твой ответ: «der». Ожидается «der / das Znüni». Проверь значение слова и его написание."
+          }
+        },
+        {
+          "answer": "das Znüni",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1-zvieri-snack-ch",
+      "de": "der / das Zvieri",
+      "ru": "полдник; перекус после обеда (Швейцария)",
+      "forms": "die Zvieri / die Zvieris",
+      "instruction": "Напиши один из вариантов на немецком языке",
+      "answers": [
+        {
+          "answer": "der Zvieri",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "das Zvieri",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "der",
+          "result": {
+            "ok": false,
+            "partial": false,
+            "errorType": "meaning",
+            "explanation": "Твой ответ: «der». Ожидается «der / das Zvieri». Проверь значение слова и его написание."
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1-ecard-austrian-insurance",
+      "de": "die e-card",
+      "ru": "карта медицинского страхования (Австрия)",
+      "forms": "die e-cards",
+      "instruction": "Напиши немецкое существительное с артиклем",
+      "answers": [
+        {
+          "answer": "die e-card",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "explanation": "Правильно! Написание проверено."
+          }
+        },
+        {
+          "answer": "die E-Card",
+          "result": {
+            "ok": false,
+            "partial": true,
+            "errorType": "spelling",
+            "explanation": "Буквы совпадают, но проверь заглавные и строчные буквы. Правильно: «die e-card». В позиции 5 сравни «E-C» → «e-c»."
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1-derselbe-the-very-same",
+      "de": "derselbe / dieselbe / dasselbe",
+      "ru": "тот же самый / та же самая / то же самое",
+      "forms": "derselbe · dieselbe · dasselbe · Pl. dieselben",
+      "instruction": "Напиши один из вариантов на немецком языке",
+      "answers": [
+        {
+          "answer": "derselbe",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "dieselbe",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "dasselbe",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "dieselben",
+          "result": {
+            "ok": false,
+            "partial": false,
+            "errorType": "meaning",
+            "explanation": "Твой ответ: «dieselben». Ожидается «derselbe / dieselbe / dasselbe». Проверь значение слова и его написание."
+          }
+        },
+        {
+          "answer": "demselben",
+          "result": {
+            "ok": false,
+            "partial": false,
+            "errorType": "meaning",
+            "explanation": "Твой ответ: «demselben». Ожидается «derselbe / dieselbe / dasselbe». Проверь значение слова и его написание."
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1-haehnchen-chicken",
+      "de": "das Hähnchen / Hühnchen",
+      "ru": "курица (как блюдо); курятина",
+      "forms": "die Hähnchen / die Hühnchen",
+      "instruction": "Напиши один из вариантов на немецком языке",
+      "answers": [
+        {
+          "answer": "das Hähnchen",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "das Hühnchen",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "Hühnchen",
+          "result": {
+            "ok": false,
+            "partial": false,
+            "errorType": "meaning",
+            "explanation": "Твой ответ: «Hühnchen». Ожидается «das Hähnchen / Hühnchen». Проверь значение слова и его написание."
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1-parfuem-fragrance",
+      "de": "das Parfüm / das Parfum",
+      "ru": "духи; парфюм",
+      "forms": "die Parfüms / die Parfums",
+      "instruction": "Напиши один из вариантов на немецком языке",
+      "answers": [
+        {
+          "answer": "das Parfüm",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        },
+        {
+          "answer": "das Parfum",
+          "result": {
+            "ok": true,
+            "partial": false,
+            "errorType": "correct",
+            "alternative": true,
+            "explanation": "Правильно! Это один из допустимых вариантов."
+          }
+        }
+      ]
+    }
+  ],
+  "plural": [
+    {
+      "id": "b1-ausdruck-linguistic-expression",
+      "de": "der Ausdruck",
+      "ru": "выражение (слово или сочетание слов)",
+      "forms": "die Ausdrücke",
+      "parsed": {
+        "article": "der",
+        "singular": "Ausdruck",
+        "plural": "die Ausdrücke",
+        "plurals": [
+          "die Ausdrücke"
+        ]
+      },
+      "q": {
+        "version": 1,
+        "mode": "plural",
+        "wordId": "b1-ausdruck-linguistic-expression",
+        "lang": "ru",
+        "prompt": "der Ausdruck",
+        "meaning": "выражение (слово или сочетание слов)",
+        "options": [
+          "die Ausdrücke",
+          "die Ausdruck",
+          "die Ausdrücks",
+          "die Ausdrucks"
+        ],
+        "correct": "die Ausdrücke",
+        "accepted": [
+          "die Ausdrücke"
+        ],
+        "errorType": "plural"
+      }
+    },
+    {
+      "id": "b1-ausdruck-printout",
+      "de": "der Ausdruck",
+      "ru": "распечатка",
+      "forms": "die Ausdrucke",
+      "parsed": {
+        "article": "der",
+        "singular": "Ausdruck",
+        "plural": "die Ausdrucke",
+        "plurals": [
+          "die Ausdrucke"
+        ]
+      },
+      "q": {
+        "version": 1,
+        "mode": "plural",
+        "wordId": "b1-ausdruck-printout",
+        "lang": "ru",
+        "prompt": "der Ausdruck",
+        "meaning": "распечатка",
+        "options": [
+          "die Ausdrucke",
+          "die Ausdrucken",
+          "die Ausdrucks",
+          "die Ausdruck"
+        ],
+        "correct": "die Ausdrucke",
+        "accepted": [
+          "die Ausdrucke"
+        ],
+        "errorType": "plural"
+      }
+    },
+    {
+      "id": "b1-briefkasten-mailbox",
+      "de": "der Briefkasten",
+      "ru": "почтовый ящик",
+      "forms": "die Briefkästen · die Briefkasten",
+      "parsed": {
+        "article": "der",
+        "singular": "Briefkasten",
+        "plural": "die Briefkästen",
+        "plurals": [
+          "die Briefkästen",
+          "die Briefkasten"
+        ]
+      },
+      "q": {
+        "version": 1,
+        "mode": "plural",
+        "wordId": "b1-briefkasten-mailbox",
+        "lang": "ru",
+        "prompt": "der Briefkasten",
+        "meaning": "почтовый ящик",
+        "options": [
+          "die Briefkästen",
+          "die Briefkastens",
+          "die Briefkastene",
+          "die Briefkästens"
+        ],
+        "correct": "die Briefkästen",
+        "accepted": [
+          "die Briefkästen",
+          "die Briefkasten"
+        ],
+        "errorType": "plural"
+      }
+    },
+    {
+      "id": "b1-auswahl-assortment",
+      "de": "die Auswahl",
+      "ru": "ассортимент; выбор (товаров)",
+      "forms": "die Auswahlen · в сочетании eine große Auswahl обычно Singular",
+      "parsed": {
+        "article": "die",
+        "singular": "Auswahl",
+        "plural": null,
+        "plurals": []
+      },
+      "q": null
+    },
+    {
+      "id": "b1-auswahl-selection-process",
+      "de": "die Auswahl",
+      "ru": "выбор; отбор",
+      "forms": "без множественного числа в значении отбора",
+      "parsed": {
+        "article": "die",
+        "singular": "Auswahl",
+        "plural": null,
+        "plurals": []
+      },
+      "q": null
+    },
+    {
+      "id": "b1-denkmal-monument",
+      "de": "das Denkmal",
+      "ru": "памятник",
+      "forms": "die Denkmäler · в книжной речи также die Denkmale",
+      "parsed": {
+        "article": "das",
+        "singular": "Denkmal",
+        "plural": null,
+        "plurals": []
+      },
+      "q": null
+    },
+    {
+      "id": "b1-ecard-austrian-insurance",
+      "de": "die e-card",
+      "ru": "карта медицинского страхования (Австрия)",
+      "forms": "die e-cards",
+      "parsed": null,
+      "q": null
+    }
+  ]
+}

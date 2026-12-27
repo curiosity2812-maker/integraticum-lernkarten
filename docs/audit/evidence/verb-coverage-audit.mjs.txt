@@ -1,0 +1,45 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8'),s=read('index.html'),catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u),i=s.indexOf('function adaptiveMode('),j=s.indexOf('function exerciseMode(',i);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n)+'\n'+s.slice(i,j);
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(a,b)=>a;const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));contextTrainingRows=bank;
+const out={stats:{},ledger:[],partial:[],skippedNonSimple:[],skippedSimple:[],conjugation:[],governed:[],queueFixtures:[],batchQueue:[],homonymControls:[],orthography:[],plural:[]};
+for(const w of pool.filter(x=>x.part==='verb')){
+ const stats=out.stats[w.level]??={verbs:0,parse:0,plain:0,any:0,all:0,zero:0,partial:0,firstMissing:0,firstPresentLaterMissing:0,conjugation:0,governed:0};
+ stats.verbs++;const f=verbLearningForms(w),allowed=allowedVerbTenses(w);if(f)stats.parse++;
+ const simple=/^\p{L}+$/u.test(w.de);if(simple)stats.plain++;
+ const qs=allowed.map((tense,i)=>({tense,question:lexicalQuestion('verb_forms',w,pool,'ru',()=> (i+.1)/allowed.length)}));
+ const yes=qs.filter(q=>q.question).length;
+ if(yes)stats.any++; if(yes===qs.length)stats.all++;
+ if(!yes){stats.zero++;if(f){const rec={id:w.id,level:w.level,de:w.de,forms:w.forms,ru:w.ru};(simple?out.skippedSimple:out.skippedNonSimple).push(rec);}}
+ if(yes>0&&yes<qs.length){stats.partial++; if(!qs[0].question)stats.firstMissing++;else stats.firstPresentLaterMissing++;out.partial.push({id:w.id,level:w.level,de:w.de,ru:w.ru,forms:w.forms,senseSiblings:lexicalSame(pool,w.de).filter(x=>x.id!==w.id).map(x=>({id:x.id,de:x.de,forms:x.forms,ru:x.ru})),questions:qs});}
+ const q=lexicalQuestion('conjugation',w,pool,'ru',()=>0);if(q)stats.conjugation++;
+ else if(f&&simple&&w.level==='B1'&&/^\p{Ll}+en$/u.test(w.de)&&f[0]===w.de.slice(0,-2)+'t'&&f[1]===w.de.slice(0,-2)+'te')out.conjugation.push({id:w.id,de:w.de,ru:w.ru,forms:w.forms});
+ const g=governedCases(w);out.ledger.push({id:w.id,level:w.level,de:w.de,parsed:!!f,allowed,generated:qs.filter(x=>x.question).map(x=>x.tense),conjugation:!!q,government:g});if(g.length){stats.governed++;out.governed.push({id:w.id,de:w.de,level:w.level,ru:w.ru,governed:g,note:w.note,grammar_hint:w.grammar_hint});}
+}
+for(const r of out.partial){
+ const w=pool.find(x=>x.id===r.id);const vals=allowedVerbTenses(w);const before=lexicalQuestion('verb_forms',w,pool,'ru',()=>0);
+ const queues=vals.map((tense,i)=>{const random=()=> (i+.1)/vals.length;return {tense,queue:buildLearningQueue([w.id],'verb_forms',[],'yes',()=>true,random,(_mode,_id)=>lexicalQuestion('verb_forms',w,pool,'ru',random))}});
+ out.queueFixtures.push({id:w.id,de:w.de,ru:w.ru,first:!!before,queues});
+}
+const idmap=new Map(pool.map(w=>[w.id,w]));
+for(const v of [0,.45,.8]){
+ const random=()=>v;
+ const ids=out.partial.map(r=>r.id);const queue=buildLearningQueue(ids,'verb_forms',[],'yes',id=>idmap.has(id),random,(_mode,id)=>lexicalQuestion('verb_forms',idmap.get(id),pool,'ru',random));
+ out.batchQueue.push({seed:v,requested:ids.length,actual:queue.length,retained:queue.map(r=>r.id),excluded:ids.filter(id=>!queue.some(r=>r.id===id))});
+}
+for(const id of ['a1-527-1','b1-blitzen-sparkle-eyes','b1-erschrecken-intransitive','b1-erschrecken-transitive','b1-brechen-break-a-bone','b1-brechen-bone-breaks']){
+ const w=idmap.get(id);if(!w)continue;const siblings=lexicalSame(pool,w.de).filter(x=>x.id!==id);
+ const reduced=prepareLexicalPool(pool.filter(x=>!siblings.includes(x)));const allowed=allowedVerbTenses(w);
+ out.homonymControls.push({id,de:w.de,ru:w.ru,forms:w.forms,siblings:siblings.map(x=>({id:x.id,de:x.de,ru:x.ru,forms:x.forms,parsed:verbLearningForms(x)})),questions:allowed.map((tense,i)=>({tense,full:lexicalQuestion('verb_forms',w,pool,'ru',()=> (i+.1)/allowed.length),isolatedSense:lexicalQuestion('verb_forms',w,reduced,'ru',()=> (i+.1)/allowed.length)}))});
+}
+for(const [id,answers] of [['b1-frage-out-of-question',['nicht infrage kommen','nicht in Frage kommen']],['b1-friseur-hairdresser',['der Friseur','die Friseurin','der Coiffeur','die Coiffeuse']],['b1-einkauf-purchases',['der Einkauf','die Einkäufe']],['b1-einnahme-revenue',['die Einnahme','die Einnahmen']],['b1-erschrecken-intransitive',['erschrecken','sich erschrecken']],['b1-gern-geschehen-thanks',['Gern geschehen!','Gerne geschehen!','Gern geschehen','Gerne geschehen']],['b1-gott-deity',['der Gott','Gott']],['b1-gehsteig-sidewalk',['der Gehsteig','der Gehweg','das Trottoir']],['b1-trottoir-sidewalk-ch',['das Trottoir','der Gehweg','der Gehsteig']],['b1-bankomat-atm-regional',['der Bankomat','der Bancomat','der Geldautomat']],['b1-geldautomat-atm',['der Geldautomat','der Bancomat','der Bankomat']]]){
+ const w=pool.find(x=>x.id===id);out.orthography.push({id,de:w.de,ru:w.ru,instruction:learningInstruction('typing',w),forms:w.forms,answers:answers.map(answer=>({answer,result:classifyVocabularyAnswer(answer,w,pool,'ru')}))});
+}
+for(const id of ['b1-fleck-stain','b1-forum-online','b1-fasching-carnival','b1-freiheit-liberty','b1-freude-joy']){
+ const w=pool.find(x=>x.id===id);out.plural.push({id,de:w.de,ru:w.ru,forms:w.forms,parsed:nounLearningForms(w),question:lexicalQuestion('plural',w,pool,'ru',()=>.51)});
+}
+return out;
+`);
+console.log(JSON.stringify(run(catalog,JSON.parse(read('data/thematic_sets/reviewed.json')),JSON.parse(read('data/context_training/reviewed.json'))),null,2));

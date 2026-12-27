@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 11
+# Реестр проверок — контрольная точка 12
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -64,3 +64,9 @@
 - Source classifier tested bekanntgeben (rejected spelling), Friseur/Friseurin (rejected meaning), canonical forms accepted; nounLearningForms/parser skips Denkmal and e-card; controls Ausdruck and Briefkasten correctly generate sense-specific or multi-plural options. 
 - Context source + prior generated results #928 and #989 stored in context-explanation-audit.json. All 1000 primary prompt/options and rules/explanations reviewed. B1 through 400. 
 - Overlap positions 81–160 screened; 8 confirmed additional pairs / 16 directed acceptances; total 23 pairs, 46 acceptances, 976 candidates. No production changes.
+
+## Дополнение 12
+- All 910 reviewed verb IDs: each currently allowed tense exercised independently via fixed RNG; source lexicalQuestion('conjugation'), governedCases, verbLearningForms. A1 187 (169 any/all), A2 169 (135 any,133 all), B1 554 (435 any,327 all); 739 any,629 all,171 zero. Per-card ledger. 110 partial (2 A2,108 B1) all admitted under RNG=0; individual queue per allowable tense and full batch fixtures RNG 0/.45/.8 produced 110/2/108 retained, all recorded. Not production frequency.
+- Homonym counterfactual: full pool vs same pool minus only sibling on sitzen/blitzen; positive controls erschrecken/brechen. No change to production or baseline. Inspect evidence/verb-coverage-summary.json.
+- Conjugation 129 generated, 84 B1 skipped weak-looking candidates; 25 source governedCases entries (not necessarily all eligible). Additional classifier tests including regional forms, punctuation, named noun, plural parser/samples and negative controls in summary.
+- Primary B1 through 800, overlap through 240; 35 recorded sense mismatches/70 directional acceptances, remaining 964 candidates. Independent source verification not credited; next A1 #1.

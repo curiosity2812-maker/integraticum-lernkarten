@@ -1,0 +1,26 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8');const s=read('index.html'),catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(a,b)=>a;
+const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));contextTrainingRows=bank;
+const found={pairs:[],stats:{}};
+const groups=new Map(),seen=new Set();
+for(const w of pool)for(const g of new Set(exerciseGloss(w,'ru').split(/\s*[;·]\s*/u).map(norm).filter(Boolean))){
+ const k=w.part+'|'+g;
+ if(!groups.has(k))groups.set(k,[]);
+ groups.get(k).push(w);
+}
+let attempts=0,accepted=0,both=0;
+for(const [key,list] of groups)for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+ const a=list[i],b=list[j];if(norm(a.de)===norm(b.de))continue;
+ const k=[a.id,b.id].sort().join('|');if(seen.has(k))continue;seen.add(k);
+ const ab=classifyVocabularyAnswer(b.de,a,pool,'ru'),ba=classifyVocabularyAnswer(a.de,b,pool,'ru');attempts+=2;accepted+=Number(ab.ok)+Number(ba.ok);both+=Number(ab.ok&&ba.ok);
+ found.pairs.push({a:a.id,b:b.id,part:a.part,gloss:key.split('|').slice(1).join('|'),deA:a.de,deB:b.de,ruA:exerciseGloss(a,'ru'),ruB:exerciseGloss(b,'ru'),defA:a.definition_de,defB:b.definition_de,ab:ab.ok,ba:ba.ok});
+}
+found.stats={pairs:found.pairs.length,attempts,accepted,both};
+return found;
+`);
+const result=run(catalog,JSON.parse(read('data/thematic_sets/reviewed.json')),JSON.parse(read('data/context_training/reviewed.json')));
+console.log(JSON.stringify(result,null,2));

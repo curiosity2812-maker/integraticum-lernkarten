@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 08
+# Реестр проверок — контрольная точка 09
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -45,3 +45,9 @@
 - Classifier actual source: FAIL valid alternative spellings (AUD-029), template presentation (AUD-030), reflexive headword (AUD-034), candidate design (AUD-032). Each tested answer/result in variants-audit.json; script variants-audit.mjs.txt.
 - Resume saved session: PASS control both available, FAIL remaining valid queue when one former ID unavailable, AUD-033. Stubbed word lookup / navigation; no production data.
 - Primary visual review of fields A1 918, A2 140, prompts/options 500 and rules 400 context rows complete for these positions only. No claim of independent source validation.
+
+## Дополнение 09
+- Source classifier directed pair scan (3 784 reviewed cards, same part and exact normalized displayed RU segment, distinct DE): 999 pairs, 1 998 evaluations, 1 997 accepted, 998 pair results both true; 11 confirmed distinct meanings, 22 false-positive directions. Other pairs are candidates, not failures. Original function called isolated; no production. evidence/overlap-summary.json, overlap-candidates-*.tsv, overlap-audit.mjs.txt.
+- Source exerciseGloss scan 3 784, 10 changed strings; generated reverse_choice and matching fixtures with exact altered prompts (AUD-036); nounLearningForms/lexicalQuestion actual source on 21 candidate records, 4 definite format-driven skips (AUD-037), Quiz control. evidence/gloss-audit.json, gloss-audit.mjs.txt.
+- Source classifier new 3 orthographic alternatives, 2 reflexive variants, rejected as spelling or meaning; correct baseline headword accepted. Context_form feedback source rows 418,423,425 contains misleading RU explanation. Evidence context-explanation-audit.json.
+- A2 primary through row 490, context through 780, rule/explanation through 550. Independent linguistic review incomplete.

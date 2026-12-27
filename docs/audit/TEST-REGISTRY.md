@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 07
+# Реестр проверок — контрольная точка 08
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -39,3 +39,9 @@
 - Bulk preview→commit: die Bank/Schloss/Gericht с корректным русским вводом получают неверный sense ID, уведомление об успешном добавлении; 301 rows→300 без явного предупреждения. Source functions, fake data sets, actual catalogue. FAIL (AUD-027).
 - Delete word→syncProgress: local cards/history/records 0/0/0 после подтверждения, следующий synthetic server snapshot restores 0/1/1. FAIL (AUD-028).
 - Primary A1 450/918, context prompt/options 350/1000; independent linguistic audit incomplete.
+
+## Дополнение 08
+- Three-seed original generators: 192 984 calls / 49 208 produced across 3 784 reviewed IDs, 17 modes, 3 seeds. 11 352 calls to translation distractors; 7 593 matching groups (7 698 target occurrences, 1 122 fallback, 7 488 extra pairs), 0 errors against tested shape/target contracts. No audio/browser semantics verified. Evidence: multiseed-summary.json, multiseed-{A1,A2,B1}.tsv (0–3 emitted counts per mode), multiseed-audit.mjs.txt.
+- Classifier actual source: FAIL valid alternative spellings (AUD-029), template presentation (AUD-030), reflexive headword (AUD-034), candidate design (AUD-032). Each tested answer/result in variants-audit.json; script variants-audit.mjs.txt.
+- Resume saved session: PASS control both available, FAIL remaining valid queue when one former ID unavailable, AUD-033. Stubbed word lookup / navigation; no production data.
+- Primary visual review of fields A1 918, A2 140, prompts/options 500 and rules 400 context rows complete for these positions only. No claim of independent source validation.

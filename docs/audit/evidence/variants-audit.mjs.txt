@@ -1,0 +1,32 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8');const s=read('index.html'),catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(a,b)=>a;
+const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));contextTrainingRows=bank;
+const found=[];
+for(const [id,answers] of [
+ ['dict_43a174bb27dee2692e85',['beschweren','sich beschweren']],
+ ['dict_cf7685c625fe7a0e14d2',['bedanken','sich bedanken']],
+ ['a1-573-1',['tschüss','tschüs','Tschüss','Tschüs']],
+ ['a1-340-1',['kennenlernen','kennen lernen']],
+ ['a1-523-1',['selbstständig','selbständig']],
+ ['dict_3e4813c34e8b8d750259',['das Deutsch','Deutsch']],
+ ['a1-ein-number-reviewed',['ein','eine','eins']],
+ ['a1-610-1',['was für ein?','was für eine?','was für einen?','was für ein Fahrrad?']],
+ ['b1-zu-infinitive-pronoun',['etwas zu + Infinitiv','etwas zu lesen','etwas zu essen']],
+ ['b1-sein-too-expensive',['jemandem zu + Adjektiv sein','mir zu teuer sein','jemandem zu teuer sein']],
+ ['b1-haben-time',['Zeit haben','Zeit zu haben']],
+ ['a1-628-1',['willkommen','Willkommen!']],
+ ['a1-628-1',['willkommen']],
+ ['a1-528-4',['So, …','So,','So']],
+ ['a1-392-1',['der Lastkraftwagen']]
+]){
+const w=pool.find(w=>w.id===id);if(!w)continue;
+found.push({id:w.id,de:w.de,ru:w.ru,forms:w.forms,instruction:learningInstruction('typing',w),answers:answers.map(answer=>({answer,result:classifyVocabularyAnswer(answer,w,pool,'ru')}))});
+}
+return found;
+`);
+const result=run(catalog,JSON.parse(read('data/thematic_sets/reviewed.json')),JSON.parse(read('data/context_training/reviewed.json')));
+console.log(JSON.stringify(result,null,2));

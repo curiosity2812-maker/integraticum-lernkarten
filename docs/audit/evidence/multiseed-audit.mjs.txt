@@ -1,0 +1,48 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8');const s=read('index.html');
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n);
+const catalog=JSON.parse(readFileSync('catalog.json','utf8')),sets=JSON.parse(read('data/thematic_sets/reviewed.json')),bank=JSON.parse(read('data/context_training/reviewed.json'));
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(a,b)=>a;
+const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));contextTrainingRows=bank;
+const modes=['article','plural','reverse_choice','verb_forms','conjugation','verb_government','listening','dictation','matching','synonyms','antonyms','word_formation','context_choice','context_prep','context_case','context_form','context_write'];
+const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+const stats={},errors=[],masks={},setsStats={};let done=0;
+for(const seed of [1,27491,923864]){
+ const r=rng(seed),stat=stats[seed]={calls:0,generated:0,translation4:0,translationFallback:0,byMode:{},byLevel:{},matching:{groups:0,targets:0,eligible:0,fallback:0,fail:0,extras:0}};
+ for(const w of pool){
+  const bit=masks[w.id]??=Array(modes.length).fill(0);
+  const level=stat.byLevel[w.level]??={calls:0,generated:0,translation4:0,translationFallback:0};
+  const distractors=qualityDistractors(w,pool,'ru',r);
+  const t=distractors.length===3?'translation4':'translationFallback';stat[t]++;level[t]++;
+  if(distractors.some(x=>qualityConflict(x,w,'ru'))||new Set(distractors.map(x=>exerciseGloss(x,'ru'))).size!==distractors.length)errors.push({seed,id:w.id,mode:'translation',error:'contract'});
+  for(let i=0;i<modes.length;i++){
+   const mode=modes[i],ms=stat.byMode[mode]??={calls:0,generated:0,fail:0};stat.calls++;ms.calls++;level.calls++;
+   try{const q=lexicalQuestion(mode,w,pool,'ru',r);if(!q)continue;stat.generated++;ms.generated++;level.generated++;bit[i]++;
+    if(q.wordId!==w.id||q.mode!==mode||(!q.pair&&(!Array.isArray(q.options)||!q.options.includes(q.correct)||new Set(q.options).size!==q.options.length||!validateLexicalAnswer(q,q.correct)?.ok))){ms.fail++;errors.push({seed,id:w.id,mode,q});}
+   }catch(e){ms.fail++;errors.push({seed,id:w.id,mode,error:String(e)})}
+  }
+ }
+ for(const level of ['A1','A2','B1']){
+  const selected=pool.filter(w=>w.level===level); 
+  // Deterministic random ordering, tests complete set of reviewed matching candidates.
+  const words=shuffleLearning(selected,r);
+  for(let i=0;i<words.length;i+=10){
+   const batch=words.slice(i,i+10);
+   const candidates=batch.map(w=>({id:w.id,tries:0,question:lexicalQuestion('matching',w,pool,'ru',r)})).filter(x=>x.question);stat.matching.eligible+=candidates.length;
+   const groups=groupMatchingQueue(candidates,'matching',pool,'ru',r);const got=[];
+   for(const q of groups){if(!q.question){stat.matching.fallback++;got.push(q.id);continue;}
+    const {pairs,options,targetIds}=q.question;stat.matching.targets+=targetIds.length;stat.matching.groups++;stat.matching.extras+=pairs.length-targetIds.length;got.push(...targetIds);
+    const answers=Object.fromEntries(pairs.map((p,i)=>[i,options.indexOf(p.translation)]));
+    const res=validateMatching(q.question,answers);
+    if(new Set(options).size!==pairs.length||!res||res.length!==pairs.length||res.some(x=>!x.ok)||!targetIds.every(id=>pairs.some(p=>p.id===id))){stat.matching.fail++;errors.push({seed,level,mode:'matching-group',q})}
+   }
+   if(got.length!==candidates.length||new Set(got).size!==got.length||got.some(id=>!candidates.some(x=>x.id===id))){stat.matching.fail++;errors.push({seed,level,mode:'matching-coverage',matched:got,candidates:candidates.map(x=>x.id)})}
+  }
+ }
+ console.log('seed',seed,JSON.stringify(stat)); 
+}
+return {stats,errors,modes,masks};
+`);
+const result=run(catalog,sets,bank);writeFileSync('multiseed-results.json',JSON.stringify(result));console.log('Total errors',result.errors.length);

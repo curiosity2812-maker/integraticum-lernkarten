@@ -218,3 +218,6 @@ console.log(JSON.stringify(await f()));
 ```
 
 Recorded: stem test seven exact strings accepted and six problematic inflected answer rejections plus one exercise-type candidate; wordView marker=1; imported synthetic backup yielded two queued deletion tombstones.
+
+## Checkpoint 08
+All original code is read only (main SHA listed in MASTER-AUDIT). Run multiseed-audit.mjs.txt and variants-audit.mjs.txt as local .mjs scripts in audit-work/ next to the reconstructed catalog.json; they read ../audit-baseline. Counts in each multiseed TSV cell represent how many of the three specified seeds returned a non-null question, not whether the particular card is linguistically correct. Resume-audit.mjs.txt uses only a synthetic 2-card saved session and a stub word lookup, no cloud or credentials. Duplicate candidates determined by normalized German (casefold, collapsed whitespace, stripped trailing space/period/exclamation/question/ellipsis) with nonempty intersection of normalized semicolon-separated Russian glosses; 72 pairs, 21 cross-level, 7 manually identified groups. No automated deduplication. 

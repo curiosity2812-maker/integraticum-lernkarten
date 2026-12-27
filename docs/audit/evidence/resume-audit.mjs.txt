@@ -1,0 +1,7 @@
+import {readFileSync} from 'node:fs';
+const s=readFileSync('../audit-baseline/index.html','utf8'),a=s.indexOf('function resumeLearning(i)'),b=s.indexOf('function savedLearningSnapshot',a);
+const fn=new Function('data','word','window','uiText','showNotice','reviewedLearningPool','refreshPendingVerbQuestions','refreshPendingPedagogicalQuestions','persistLearning','go', 'let session,answer,revealed,feedback;'+s.slice(a,b)+'\nresumeLearning(0);return session;');
+const data={learningSessions:[{queue:[{id:'removed'},{id:'present'}],index:0}]};
+let notices=[],navigation=[];
+const run=deleted=>{notices=[];navigation=[];let session=fn(data,id=>id==='present'||!deleted?{id}:null,{integraticumAuthReady:true},a=>a,v=>notices.push(v),()=>[],()=>false,()=>false,()=>{},v=>navigation.push(v));return {deleted,notice:notices,navigation,sessionLoaded:!!session}};
+console.log(JSON.stringify([run(false),run(true)],null,2));

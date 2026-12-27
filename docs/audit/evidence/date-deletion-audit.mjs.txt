@@ -1,0 +1,53 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const s=readFileSync('../audit-baseline/index.html','utf8');
+const take=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>=0&&j>i,a);return s.slice(i,j)};
+const dated=new Function(take('function reviewRecord(','function adaptiveMode(')+take('function reviewDiagnosticStats(','function reviewCloudStats(')+take('function statisticsModel(','function progressSummary(')+take('function answerWeaknessSkill(','function weaknessModel(')+take('function syncProgress(user)','let workspaceStop=')+String.raw`
+const NOW=Date.parse('2026-12-27T12:00:00Z'),day=86400000;
+const auth={currentUser:{uid:'synthetic'}},db={},window={integraticumCloud:{record:()=>{}}};
+let progressUnsubscribe=null,accountDataUid='synthetic',callback,data;
+const collection=()=>({}),onSnapshot=(r,o,f)=>{callback=f;return ()=>{}};
+const progressStatus=()=>{},captureActivity=()=>{},save=()=>{},reviewDiagnosticEnabled=false;
+const word=id=>({id}),hasLearningCard=()=>true;
+const row=(eventId,at,ok=true)=>({id:'word',eventId,at,ok,mode:'typing',partial:false,errorType:ok?'correct':'spelling'});
+const replay=(rows,start={history:[],records:{}})=>{
+ data=structuredClone(start);syncProgress(auth.currentUser);
+ callback({metadata:{fromCache:false,hasPendingWrites:false},docs:rows.map(({eventId,...h})=>({id:eventId,data:()=>h})),docChanges:()=>rows});
+ const d=reviewDiagnosticStats(data,word,NOW),st=statisticsModel(data.history,data.records,7,NOW),cloud=reviewCloudModel(rows);
+ return {record:data.records.word,history:data.history.length,diagnostics:d,statistics:{count:st.count,studied:st.studied,due:st.due,totalHistory:st.totalHistory},cloudInvalid:cloud.invalidAnswers,cloudRecord:cloud.records.word};
+};
+const good=replay([row('a',NOW)]);
+const future=replay([row('a',NOW),row('b',NOW+30*day,false)]);
+const afterClockCorrected=replay([row('a',NOW-1000),row('b',NOW+30*day,false),row('c',NOW)]);
+const invalid=replay([row('a',NOW),row('b',NaN,false)]);
+// Old locally retained record may contain attempts no longer recoverable from the capped activity log.
+const partialReplay=replay([row('cloud-new',NOW,false)],{history:[],records:{word:{seen:2001,streak:5,reviewStage:5,due:NOW+day,lastMode:'typing',reviewVersion:2}}});
+return {now:NOW,good,future,afterClockCorrected,invalid:{...invalid,dueFinite:Number.isFinite(invalid.record.due)},partialReplay};
+`)();
+assert.equal(dated.good.record.due,dated.now+86400000);
+assert.equal(dated.future.record.due,dated.now+30*86400000+4*3600000);
+assert.equal(dated.future.statistics.count,1);assert.equal(dated.future.diagnostics.futureBeyond30Days,1);
+assert.equal(dated.afterClockCorrected.record.due,dated.future.record.due);
+assert(!dated.invalid.dueFinite);assert.equal(dated.invalid.cloudInvalid,1);assert.equal(dated.invalid.diagnostics.invalid,1);
+assert.equal(dated.partialReplay.record.seen,2001);assert.equal(dated.partialReplay.record.streak,5);assert.equal(dated.partialReplay.cloudRecord.streak,0);
+const deletion=new Function(take('function allWords(){','function translation(')+take('function rec(id)','function due(')+take('function reviewRecord(','function adaptiveMode(')+take('function exerciseMode(','\n')+take('function nextQuestion(){','function releaseSessionView(')+take('let workspaceStop=','function workspaceFlush(')+take('function syncWorkspace(user)','window.integraticumWorkspace=')+take('function savedLearningSnapshot','function unifiedLearningSets')+String.raw`
+const KEY='test',db={},window={},CATALOG=[],localStorage={getItem:()=>null,setItem:()=>{}};
+const p={recent:[],recentTimes:{},favorites:[],focus:false,dailyGoal:10,newGoal:10,reviewGoal:10,planLevel:'A1',textSize:'normal',orthography:'ch'};
+const comfortPrefs=()=>p,normalizeComfort=x=>x,saveComfort=()=>{},applyComfort=()=>{},scheduleActivity=()=>{},progressStatus=()=>{},workspaceFlush=()=>{};
+let accountDataUid='synthetic',page='session',callback;const collection=()=>({}),onSnapshot=(r,o,f)=>{callback=f;return()=>{}};
+let session={learningId:'s',mode:'typing',queue:[{id:'a',tries:0},{id:'b',tries:0}],index:0,results:[],correct:0};
+const data={learningSessions:[structuredClone(session)],sets:[],custom:[{id:'a',de:'Haus',ru:'дом'},{id:'b',de:'Baum',ru:'дерево'}],lang:'ru',writing:'de',newCount:10,reviewCount:10,selectedSets:[],history:[],records:{}};
+let feedback={ok:true},answer='Haus',revealed=false;const save=()=>workspaceCapture(),render=()=>{},crypto={randomUUID:()=> 'event'};
+const wrap=(kind,key,payload,deleted=false)=>({kind,key,payload,deleted});
+syncWorkspace({uid:'synthetic'});
+const original=data.custom[0],remoteA=wrap('custom','a',JSON.stringify(original)),remoteB=wrap('custom','b',JSON.stringify(data.custom[1])),remoteSession=wrap('learningSessions','s',JSON.stringify(session));
+const snap=items=>callback({docs:items.map(x=>({data:()=>x})),size:items.length,metadata:{fromCache:false,hasPendingWrites:false}});
+snap([remoteA,remoteB,remoteSession]);
+const before={hasCurrent:!!word('a'),hasNext:!!word('b'),index:session.index};
+snap([wrap('custom','a','',true),remoteB,remoteSession]);
+let result;try{nextQuestion();result='ok'}catch(e){result=e.name+': '+e.message}
+return {before,after:{hasCurrent:!!word('a'),hasNext:!!word('b'),index:session.index,history:data.history.length,answer,result}};
+`)();
+assert(deletion.before.hasCurrent&&!deletion.after.hasCurrent&&deletion.after.hasNext);
+assert(deletion.after.result.includes('TypeError')&&deletion.after.history===0&&deletion.after.index===0);
+console.log(JSON.stringify({scope:'actual source functions; synthetic session/snapshots; storage, network, render and activity boundaries stubbed; no real accounts or writes',dated,deletion},null,2));

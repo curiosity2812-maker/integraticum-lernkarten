@@ -1,0 +1,20 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8'),s=read('index.html'),catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u),i=s.indexOf('function adaptiveMode('),j=s.indexOf('function exerciseMode(',i);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n)+'\n'+s.slice(i,j);
+
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(a,b)=>a;const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));contextTrainingRows=bank;
+const out=[];
+for(const [id,words] of [
+['travel-ticket',['die Fahrkarte','das Billett','Billett','das Ticket','der Fahrausweis','der Fahrschein']],
+['city-strasse',['die Straße','die Strasse']],
+['food-fruehstueck',['das Frühstück','das Morgenessen']],
+['city-halt',['die Haltestelle','der Halt']],
+['c18',['umziehen','sich umziehen']]
+]){
+const w=pool.find(x=>x.id===id);if(!w)throw Error(id);out.push({id,de:w.de,ru:w.ru,forms:w.forms,note:w.note,hints:w.usageVariants?.map(x=>x.grammar_hint),instruction:learningInstruction('typing',w),checks:words.map(answer=>({answer,result:classifyVocabularyAnswer(answer,w,pool,'ru')}))});
+}
+return {billett:catalog.filter(w=>w.de==='das Billett').map(w=>({id:w.id,level:w.level,ru:w.ru,reason:w.blockReason,blocked:w.learningBlocked,reviewed:reviewedLexeme(w),combined:w.combined_into})),out};
+`);
+console.log(JSON.stringify(run(catalog,[],[]),null,2));

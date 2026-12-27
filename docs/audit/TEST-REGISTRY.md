@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 16
+# Реестр проверок — контрольная точка 17
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -94,3 +94,10 @@
 - Actual importData/homeLearningSummary: valid backup control; bad learningSessions and null history entry each reach save, then error notice. Synthetic deferred file read and account context switch: save invoked in B for backup initiated in A. Actual account/cloud integration still pending.
 - Actual classifier/checkTyped/pauseSession/resumeLearning: valid die Wohnung shown correct, pause/resume resets feedback+answer before nextQuestion. Not committed history loss.
 - Goethe 80 more page/headword checks, 10 more independent recorded fields; overlap 80 more pairs primary screened. All source files untouched.
+
+## Дополнение 17
+- Actual syncProgress/reviewRecord/statisticsModel/diagnostics: normal clock, future 30d, corrected clock, nonfinite synthetic date, partial replay local seen=2001; discrepancies reproduced; no real Firestore.
+- Actual syncWorkspace with synthetic tombstone while active typing: current custom removed, next available, nextQuestion TypeError and no recorded history. Expanded AUD-033.
+- Actual captureActivity/scheduleActivity fake transaction: same checkedAt prevents changed summary write but acknowledgment updated; snapshot timestamp visible, not claim live dashboard. dailyGoalProgress isolated vs dailySplit future same-day mismatch (no production call of former located).
+- Actual classifier on travel-ticket: Billett rejected, own note/Duden confirm; Straße and Strasse both accepted; c18 umziehen movement vs reflexive clothing negative control.
+- 100 additional A1 official source rows; 13 more independent recorded fields, 80 overlap pairs primary screened. Browser launch blocked by absent underlying binary despite shell wrapper: chromium --version returned exec /usr/lib/chromium/chromium not found. No production source/data changes.

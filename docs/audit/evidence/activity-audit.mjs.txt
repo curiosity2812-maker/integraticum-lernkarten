@@ -1,0 +1,35 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const s=readFileSync('../audit-baseline/index.html','utf8');
+const take=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>=0&&j>i,a);return s.slice(i,j)};
+const day=new Function(take('function dailyGoalProgress(','function dailyPlanModel(')+String.raw`
+const now=new Date('2026-12-27T10:00:00+01:00'),h=[{id:'a',eventId:'future',at:+now+3600000,ok:true}];
+const split=dailySplit(h,{},now);
+return {now:+now,activityGoal:dailyGoalProgress(h,now),planToday:[...split.today],planFresh:split.fresh,planReview:split.review};
+`)();assert.equal(day.activityGoal,1);assert.equal(day.planToday.length,0);
+const activity=await new Function('return (async()=>{'+take('function reviewRecord(','function adaptiveMode(')+take('function reviewDiagnosticStats(','function reviewDiagnosticReport(')+take('const dayNumber=','\n')+take('function captureActivity(','window.integraticumRefreshReviewSummary=')+String.raw`
+const NOW=globalThis.Date.parse('2026-12-27T10:00:00Z'),hour=3600000;
+let tick=NOW;const Date=class extends globalThis.Date{static now(){return tick}};
+const auth={currentUser:{uid:'synthetic'}},db={},course={user:{uid:'synthetic'},memberships:[{groupId:'group'}]},courseLoaded=true,workspaceReady=true,workspaceUid='synthetic',window={integraticumFullCatalog:'ready'};
+let publishedActivity=null,activityTimer=null,activityAcknowledged=new Map(),scheduled;
+const data={records:{a:{seen:1,streak:1,reviewStage:1,due:NOW+hour}},history:[]},word=id=>({id}),hasLearningCard=()=>true;
+const store=new Map(),doc=(db,...path)=>({path:path.join('/')}),writes=[],setTimeout=(fn,ms)=>{scheduled=fn;return 1},clearTimeout=()=>{};
+const runTransaction=async(db,fn)=>fn({get:async ref=>({data:()=>structuredClone(store.get(ref.path))}),set:(ref,payload)=>{writes.push({path:ref.path,payload:structuredClone(payload)});store.set(ref.path,structuredClone(payload))}});
+const docs=[{data:()=>({id:'a',at:NOW-23*hour,ok:true,mode:'typing',partial:false,errorType:'correct'})}];
+captureActivity('synthetic',docs);await scheduled();
+const path='groups/group/activity/synthetic',initial=structuredClone(store.get(path)),initialWrites=writes.length;
+tick=NOW+2*hour; // no new answer event; local due has now passed
+scheduleActivity();await scheduled();
+const afterTime=structuredClone(store.get(path)),writesAfterTime=writes.length,currentDiagnostic=reviewDiagnosticStats(data,word,tick);
+// Change local state, without changing the existing immutable answer snapshot.
+data.records.b={seen:1,streak:0,reviewStage:0,due:NOW-hour};
+scheduleActivity();await scheduled();
+const afterLocal=structuredClone(store.get(path)),writesAfterLocal=writes.length,ack=JSON.parse(activityAcknowledged.get(path));
+return {initial,initialWrites,afterTime,writesAfterTime,currentDiagnostic,afterLocal,writesAfterLocal,ack};
+})();`)();
+assert.equal(activity.initial.review.overdue,0);
+assert.equal(activity.currentDiagnostic.overdue,1);
+assert.equal(activity.afterTime.review.overdue,0);
+assert.equal(activity.writesAfterLocal,activity.initialWrites);
+assert.equal(activity.ack.review.records,2);assert.equal(activity.afterLocal.review.records,1);
+console.log(JSON.stringify({scope:'synthetic timestamps and group data; actual source models; local fake transaction store only',day,activity},null,2));

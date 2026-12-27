@@ -1,4 +1,4 @@
-# Словарь и педагогическая проверка — контрольная точка 16
+# Словарь и педагогическая проверка — контрольная точка 17
 Объект: main 00ba891934159b52a87b308033959e4d21a04618. Украинский перевод вне объёма, никакие отсутствующие UK поля не учитываются как ошибки. Никакого расширения B1+/B2/C1, резерв не считается проверенным.
 
 ## Источники
@@ -152,3 +152,8 @@ A1 JSON: 832 строк; A2 JSON: 630; B1 исходные chunks: 3 659 (1 006 
 - Goethe pages A1 76–155, accumulated 144 exact headword/page and 11 form/phrase evidence (optional notation or example). Position 128 sich ausziehen: optional marker, printed example transitive, independent sense pending.
 - Independent recorded fields A1 13–22: ten additional card entries, 14 total usage variants. Two Bank homonyms independently verified; source links, restricted sense and example checks in independent-A1-fields.tsv. Opa uses PONS indexed entry; Moment reverse PONS; A2 degree source of bisschen pending. Exercise certification not done.
 - Overlap 481–560: 23 additional pairs of recorded distinct senses, 119 total, 238 directions, 880 candidates.
+
+## Дополнение 17
+- Goethe positions 156–255, accumulated 231 exact page/headword, 23 form/phrase/notation, one related-form-only gut-recovery (page 11 besser); directional Akk an source page 9 only spatial Dativ/temporal examples, exact sense pending. No full CEFR certification.
+- Independent recorded fields 23–35 (35 cumulative, 22 same-sense usage variants); Billett verified by Duden yet rejected in travel-ticket despite own note, AUD-046; Swiss Straße/Strasse control passes.
+- Overlap 561–640: 39 additional distinct recorded pairs; 158 total, 316 directions, 841 candidates.

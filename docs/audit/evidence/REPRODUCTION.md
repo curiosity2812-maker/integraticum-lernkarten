@@ -245,3 +245,6 @@ Run selection-search-audit.mjs.txt as .mjs from audit-work beside catalog.json a
 
 ## Checkpoint 16
 Run session-import-audit.mjs.txt and pause-answer-audit.mjs.txt as .mjs inside audit-work, catalog.json beside scripts, unchanged ../audit-baseline/index.html. Actual source snippets and synthetic arrays. Workspace transport, account, DOM and persistence boundaries stubbed; no remote operations. Import fixtures test valid/malformed backups and delayed file read with synthetic account transition. Pause fixture actual classifier c0; save/UI stubbed, refresh routines actual; no confirmed event loss. Evidence JSON and source ledgers saved.
+
+## Checkpoint 17
+Run date-deletion-audit.mjs.txt, activity-audit.mjs.txt and swiss-ticket-audit.mjs.txt as .mjs in audit-work, catalog.json beside script, unchanged ../audit-baseline/index.html. Actual source functions, synthetic dates, fake snapshot/transaction, no network or production writes. NaN is local model only. Teacher diagnostics explicit snapshot timestamp, false acknowledgment reproduced independently. Source ledgers and overlaps updated.

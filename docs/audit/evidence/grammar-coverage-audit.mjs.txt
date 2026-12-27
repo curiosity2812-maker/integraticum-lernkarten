@@ -1,0 +1,67 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8'),s=read('index.html'),catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u),i=s.indexOf('function adaptiveMode('),j=s.indexOf('function exerciseMode(',i);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n)+'\n'+s.slice(i,j);
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+String.raw`
+const uiText=(a,b)=>a;const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));contextTrainingRows=bank;
+
+const out={governed:[],boundaryControls:[],nounFlags:[],nounSameAsPlural:[],governedExamples:[],conjugationCheck:[],answers:[],plurals:[]};
+const idmap=new Map(pool.map(w=>[w.id,w]));
+for(const w of pool){
+ if(w.part==='verb'){
+  const raw=[w.grammar_hint,w.note].filter(x=>typeof x==='string').join(' ');
+  const pattern=[...raw.matchAll(/\b(an|auf|aus|bei|für|gegen|in|mit|nach|über|um|unter|von|vor|zu|zwischen)\s*\+\s*(Akkusativ|Dativ|Genitiv|Akk\.|Dat\.|Gen\.)/giu)].map(m=>({prep:m[1],case:m[2],offset:m.index}));
+  const unicodePattern=[...raw.matchAll(/(?<![\p{L}\p{M}])(an|auf|aus|bei|für|gegen|in|mit|nach|über|um|unter|von|vor|zu|zwischen)\s*\+\s*(Akkusativ|Dativ|Genitiv|Akk\.|Dat\.|Gen\.)/giu)].map(m=>({prep:m[1],case:m[2],offset:m.index}));
+  const result=governedCases(w),q=lexicalQuestion('verb_government',w,pool,'ru',()=>0);
+  out.governed.push({id:w.id,level:w.level,de:w.de,ru:w.ru,raw,pattern,unicodePattern,result,q});
+  const f=regularConjugation(w);
+  if(f){
+   const qs=f.map((a,i)=>({person:a[0],answer:a[1],q:lexicalQuestion('conjugation',w,pool,'ru',()=> (i+.1)/f.length)}));
+   out.conjugationCheck.push({id:w.id,de:w.de,level:w.level,forms:w.forms,qs});
+  }
+ }
+ if(w.part==='noun'){
+  const f=nounLearningForms(w);
+  if(f?.plurals.includes(w.de))out.nounSameAsPlural.push({id:w.id,de:w.de,lemma:w.lemma,ru:w.ru,forms:w.forms,parsed:f,question:lexicalQuestion('plural',w,pool,'ru',()=>.51)});
+  const raw=w.forms||'';
+  if(w.de.startsWith('die ')&&(raw===w.de||raw.startsWith(w.de+' ')||raw.startsWith(w.de+';')||raw.startsWith(w.de+'·')||/только\s+(?:в\s+)?(?:Plural|множеств)|^Singular:/i.test(raw)))
+    out.nounFlags.push({id:w.id,de:w.de,ru:w.ru,lemma:w.lemma,forms:raw,parsed:f,article:lexicalQuestion('article',w,pool,'ru',()=>0),plural:lexicalQuestion('plural',w,pool,'ru',()=>0)});
+ }
+}
+// Parser-only controls, not linguistic claims about synthetic data.
+for(const grammar_hint of ['Управление: über + Akkusativ','Управление: auf + Akkusativ','Управление: sich auf + Akkusativ']){
+ const w={...idmap.get('b1-aufregen-get-worked-up'),grammar_hint,note:''};
+ out.boundaryControls.push({grammar_hint,result:governedCases(w)});
+}
+const candidates=['anfangen-begin','goethe-eb6910259852eac75a7b-1','a1-274-1','a1-300-1','a1-607-1','a1-540-1','a1-570-2','dict_8d420bd733d1b4d8f567','dict_316a5686474973b82a20','dict_306adf834ce4bac7ec32','dict_3bec63ac154786a269a9','dict_8e1badbbb1cb7a332abb','dict_a067470e0e9fe8668017','b1-aufregen-get-worked-up','b1-erkundigen-inquire','b1-fuerchten-reflexive','b1-gewoehnen-reflexive','b1-klagen-complain','b1-konzentrieren-focus','b1-protestieren-object','b1-reagieren-react','b1-verzichten-do-without','b1-zweifeln-doubt','b1-hinweisen-point-out','b1-warnen-warning','b1-verwechseln-confuse','b1-verlassen-rely','b1-achten-pay-attention','b1-halten-follow-rules','b1-leiden-disease'];
+for(const id of candidates){
+ const w=idmap.get(id);if(!w)throw Error(id);
+ out.governedExamples.push({...out.governed.find(x=>x.id===id),example:w.example,instruction:learningInstruction('verb_government',w)});
+}
+for(const [id,answers] of [
+ ['b1-kurz-vor-kurzem',['vor Kurzem','vor kurzem']],['b1-kurz-seit-kurzem',['seit Kurzem','seit kurzem']],
+ ['b1-kennenlernen-experience',['kennenlernen','kennen lernen']],
+ ['b1-nutzen-use',['nutzen','nützen']],['b1-runterwerfen-down',['runterwerfen','hinunterwerfen']],['b1-herausfinden-discover',['herausfinden','rausfinden']],
+ ['b1-hinter-adjectival',['hintere','hinterer','hinteres']],['b1-mittler-middle',['mittlere','mittlerer','mittleres']],
+ ['b1-koennen-probability',['Es kann sein, dass …','Es kann sein, dass','Es kann sein, dass es regnet.']],
+ ['b1-lassen-commission',['etwas machen lassen','das Fahrrad reparieren lassen']],
+ ['b1-lassen-permission',['jemanden etwas tun lassen','die Kinder spielen lassen']],
+ ['b1-moechten-polite-directive',['Sie möchten bitte …','Sie möchten bitte','Sie möchten bitte Platz nehmen.']],
+ ['b1-los-start-command',['Los!','Los']],
+ ['b1-karotte-carrot',['die Karotte','die Möhre','das Rüebli']],['b1-klassenarbeit-test',['die Klassenarbeit','die Schularbeit']],
+ ['b1-konfituere-jam',['die Konfitüre','die Marmelade']],['b1-marmelade-jam',['die Marmelade','die Konfitüre']],
+ ['b1-kloss-dumpling',['der Kloß','der Knödel']],
+ ['dict_8bca29bd21d8ae3b8702',['die Nummer','die Nummern']],
+ ['b1-tropfen-medicine',['die Tropfen','der Tropfen']]
+]){
+ const w=idmap.get(id);if(!w)throw Error(id);
+ out.answers.push({id,de:w.de,ru:w.ru,forms:w.forms,note:w.note,grammar_hint:w.grammar_hint,example:w.example,instruction:learningInstruction('typing',w),answers:answers.map(answer=>({answer,result:classifyVocabularyAnswer(answer,w,pool,'ru')}))});
+}
+for(const id of ['b1-halt-stop-noun','b1-herr-man','b1-herz-organ','b1-kapitel-chapter','b1-girokonto-current-account','b1-lager-storage','b1-lexikon-reference','b1-mensa-canteen','b1-muesli-cereal','dict_8bca29bd21d8ae3b8702','b1-tropfen-medicine','b1-unterlagen-documents','b1-medien-mass-media','b1-zutaten-ingredients']){
+ const w=idmap.get(id);if(!w)throw Error(id);
+ const q=lexicalQuestion('plural',w,pool,'ru',()=>.51),a=lexicalQuestion('article',w,pool,'ru',()=>.51);
+ out.plurals.push({id,de:w.de,ru:w.ru,forms:w.forms,lemma:w.lemma,parsed:nounLearningForms(w),q,a,articleInstruction:learningInstruction('article',w,a||{}),evaluations:q?.options.map(option=>({option,result:validateLexicalAnswer(q,option)}))});
+}
+return out;
+`);
+console.log(JSON.stringify(run(catalog,JSON.parse(read('data/thematic_sets/reviewed.json')),JSON.parse(read('data/context_training/reviewed.json'))),null,2));

@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 12
+# Реестр проверок — контрольная точка 13
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -70,3 +70,9 @@
 - Homonym counterfactual: full pool vs same pool minus only sibling on sitzen/blitzen; positive controls erschrecken/brechen. No change to production or baseline. Inspect evidence/verb-coverage-summary.json.
 - Conjugation 129 generated, 84 B1 skipped weak-looking candidates; 25 source governedCases entries (not necessarily all eligible). Additional classifier tests including regional forms, punctuation, named noun, plural parser/samples and negative controls in summary.
 - Primary B1 through 800, overlap through 240; 35 recorded sense mismatches/70 directional acceptances, remaining 964 candidates. Independent source verification not credited; next A1 #1.
+
+## Дополнение 13
+- All 910 reviewed verb records: actual governedCases and lexicalQuestion; complete per-ID raw hint/regex/actual question in government-A1.tsv, government-A2.tsv, government-B1-1..3.tsv. Native prep+case regex matched 187 IDs (25 generated,162 omitted); Unicode-aware comparison matched 196 (25 generated,171 omitted), including 20 records whose explicit über + case native regex never recognizes. 27 named skips with examples and 3 positives + 3 synthetic parser controls. Not all skipped candidates valid valency; no production edits.
+- All 129 generated regularConjugation IDs, each of 5 person slots: 645 questions actual correct matches generator target; not independent morphology certification. Per-question options/target in conjugation-person-ledger-1..3.tsv.
+- All reviewed nouns checked for parsed plural containing displayed headword, 2 IDs. die Nummer false singular answer actual generated and validator accepts; normative correct plural absent from options; Jeans control correct syncretic plural. 21 narrow plural/singular format candidates actual article/plural; die Tropfen medical sense false singular instruction confirmed, others control/candidate. Target 14 plural examples and 20 classifier fixtures preserved. 
+- B1 primary through 1200, overlap through 320 (+16 distinct recorded senses). Goethe A1 positions 1–12 official PDF printed pages verified; full lingo pending; evidence/independent-A1-headwords.tsv.

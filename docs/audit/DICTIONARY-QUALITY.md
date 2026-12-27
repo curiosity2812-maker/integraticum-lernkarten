@@ -1,4 +1,4 @@
-# Словарь и педагогическая проверка — контрольная точка 12
+# Словарь и педагогическая проверка — контрольная точка 13
 Объект: main 00ba891934159b52a87b308033959e4d21a04618. Украинский перевод вне объёма, никакие отсутствующие UK поля не учитываются как ошибки. Никакого расширения B1+/B2/C1, резерв не считается проверенным.
 
 ## Источники
@@ -127,3 +127,11 @@ A1 JSON: 832 строк; A2 JSON: 630; B1 исходные chunks: 3 659 (1 006 
 - Verb forms: полный пул 910; 171 ни одного варианта, 110 частично, 629 все допустимые времена. Queue fixture 110→2 при fixed random=.45 (AUD-047). Два подтверждённых homonym skips, 130 parsed non-simple skips — кандидаты покрытия (AUD-048). Conjugation 129/910; 84 weak-looking кандидата, конкретные примеры abonnieren/akzeptieren/dienen/erledigen (AUD-049).
 - Орфография/варианты: nicht in Frage kommen (029), Gerne geschehen! (050), Friseur/Coiffeur, Gehsteig/Gehweg/Trottoir, Geldautomat/Bancomat/Bankomat (046); Gott кандидат (032).
 - Fleck и Forum не генерируют plural из-за формата (037); расхождение Forum и дополнительный кандидат Fleck требуют редакционной сверки (051). Источники, точные ответы и ограничения в BUG-REGISTRY и evidence.
+
+## Дополнение 13
+- Первично: A1 918/918, A2 786/786, B1 1200/2080 = 2904/3784. Контекст 1000/1000 первичный. Independent Goethe A1 headword/page 12/918, у 9 noun headwords plural indications совпали, Küche plural отсутствует в выбранной статье, два глагола — headword only. Не полная аттестация; evidence/independent-A1-headwords.tsv.
+- Overlap позиции 1–320, 51 distinct recorded sense pair, 102 directional acceptances, 948 candidates (AUD-035).
+- Government 25/910 generates; 196 explicit Unicode-aware prep+case, 171 skipped candidates (not all true valency); 27 конкретных пропусков + 3 controls. 20 explicit über records, native regex 0. AUD-052.
+- Conjugation 129 eligible / 645 person questions: all passed source-target contract, not independent linguistic certification. 
+- Plural die Nummer (A2) actual correct answer in question is singular; die Nummern hidden, accepted only in unused set. AUD-054. die Tropfen medicine falsely assigned singular article die; AUD-053. Jeans valid control. Eight additional template/annotation plural skips AUD-037 (16 total examples).
+- Orthographic variants vor kurzem, seit kurzem, kennen lernen, nützen (own note, Duden meaning-specific preference) rejected, AUD-029. Expanded metatemplate coverage AUD-030; Austrian Schularbeit rejected on unqualified Klassenarbeit prompt AUD-046. Other regional controls accepted. See registry and examples.

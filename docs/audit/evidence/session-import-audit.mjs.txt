@@ -1,0 +1,40 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const s=readFileSync('../audit-baseline/index.html','utf8');
+const take=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);assert(i>=0&&j>i,a);return s.slice(i,j)};
+const workspace=new Function(take('let workspaceStop=','function workspaceFlush(')+take('function syncWorkspace(user)','window.integraticumWorkspace=')+take('function savedLearningSnapshot','function unifiedLearningSets')+String.raw`
+const KEY='test',db={},window={},localStorage={getItem:()=>null,setItem:()=>{}};
+const p={recent:[],recentTimes:{},favorites:[],focus:false,dailyGoal:10,newGoal:10,reviewGoal:10,planLevel:"A1",textSize:"normal",orthography:"ch"};const comfortPrefs=()=>p,normalizeComfort=x=>x,saveComfort=()=>{},applyComfort=()=>{},scheduleActivity=()=>{},progressStatus=()=>{},workspaceFlush=()=>{};
+let accountDataUid='synthetic',page='session',callback;const collection=()=>({}),onSnapshot=(r,o,f)=>{callback=f;return ()=>{}};
+const initial={learningId:'s',queue:[{id:'a',tries:0},{id:'b',tries:0},{id:'c',tries:0}],index:0,results:[],correct:0};
+const data={learningSessions:[structuredClone(initial)],sets:[],custom:[],lang:'ru',writing:'de',newCount:10,reviewCount:10,selectedSets:[]};
+let session=structuredClone(initial);const save=()=>workspaceCapture();
+const wrap=x=>({kind:'learningSessions',key:'s',payload:JSON.stringify(x),deleted:false});
+const passed={...initial,index:1,correct:1,results:[{id:'a',ok:true}]};
+const failed={...initial,index:1,correct:0,results:[{id:'a',ok:false}],queue:[...initial.queue,{id:'a',tries:1}]};
+const a=workspaceResolve(wrap(passed),wrap(failed),wrap(initial),'conflict');
+const b=workspaceResolve(wrap(failed),wrap(passed),wrap(initial),'conflict');
+const advanced={...initial,index:2,correct:2,results:[{id:'a',ok:true},{id:'b',ok:true}]};
+syncWorkspace({uid:'synthetic'});
+callback({docs:[{data:()=>wrap(advanced)}],size:1,metadata:{fromCache:false,hasPendingWrites:false}});
+const afterSnapshot={saved:data.learningSessions[0].index,active:session.index};
+session.index=1;session.results=[{id:'a',ok:true}];session.correct=1;persistLearning();
+const pending=workspacePending.get('learningSessions:s');
+const {base,...payload}=pending;const chosen=workspaceResolve(payload,wrap(advanced),base,'conflict');
+return {equalIndex:{a:JSON.parse(a.main.payload),b:JSON.parse(b.main.payload),copyA:!!a.copy,copyB:!!b.copy},stale:{afterSnapshot,localSaved:data.learningSessions[0].index,pendingBase:JSON.parse(base.payload).index,chosen:JSON.parse(chosen.main.payload),copy:!!chosen.copy}};
+`)();
+assert.equal(workspace.equalIndex.a.queue.length,3);assert.equal(workspace.equalIndex.b.queue.length,4);assert(!workspace.equalIndex.copyA&&!workspace.equalIndex.copyB);
+assert.deepEqual(workspace.stale.afterSnapshot,{saved:2,active:0});assert.equal(workspace.stale.pendingBase,2);assert.equal(workspace.stale.chosen.index,1);
+const importer=await new Function('return (async()=>{'+take('async function importData(file)','\n')+take('function homeLearningSummary(workspace)','function homeNextLessons')+String.raw`
+const defaults={version:2,sets:[],custom:[],records:{},history:[],learningSessions:[]};let data=structuredClone(defaults),accountDataUid='A',notices=[],saved=[],summary;
+const save=()=>saved.push({uid:accountDataUid,value:structuredClone(data)}),go=()=>{summary=homeLearningSummary(data)},confirm=()=>true,uiText=(a,b)=>a,showNotice=(msg,type)=>notices.push({msg,type});
+const run=async x=>{notices=[];saved=[];summary=null;data=structuredClone(defaults);await importData({text:async()=>JSON.stringify(x)});return {notices,saved,summary}};
+const good=await run(defaults),badSessions=await run({...defaults,learningSessions:{}}),badHistory=await run({...defaults,history:[null]});
+notices=[];saved=[];let release;accountDataUid='A';const job=importData({text:()=>new Promise(r=>release=r)});
+accountDataUid='B';data={...defaults,sets:[{id:'b',name:'B'}]};release(JSON.stringify({...defaults,sets:[{id:'a',name:'A'}]}));await job;
+return {good,badSessions,badHistory,switched:{saved,notices}};
+})();`)();
+assert.equal(importer.good.notices.length,0);
+for(const x of [importer.badSessions,importer.badHistory]){assert.equal(x.saved.length,1);assert.equal(x.notices[0].type,'error')}
+assert.equal(importer.switched.saved[0].uid,'B');assert.equal(importer.switched.saved[0].value.sets[0].id,'a');
+console.log(JSON.stringify({scope:'actual source logic; local synthetic data; UI/storage/cloud transport stubbed; no real account or network',workspace,importer},null,2));

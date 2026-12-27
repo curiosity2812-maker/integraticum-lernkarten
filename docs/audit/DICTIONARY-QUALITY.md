@@ -1,4 +1,4 @@
-# Словарь и педагогическая проверка — контрольная точка 15
+# Словарь и педагогическая проверка — контрольная точка 16
 Объект: main 00ba891934159b52a87b308033959e4d21a04618. Украинский перевод вне объёма, никакие отсутствующие UK поля не учитываются как ошибки. Никакого расширения B1+/B2/C1, резерв не считается проверенным.
 
 ## Источники
@@ -147,3 +147,8 @@ A1 JSON: 832 строк; A2 JSON: 630; B1 исходные chunks: 3 659 (1 006 
 - Independent recorded fields A1 1–12: Duden and PONS, original examples and notes evaluated manually; 8 same-sense usage variants examined along with primary fields. Separate independent-A1-fields.tsv; no exercise certification. c2 Schrank/Kasten actual rejected even though its own note and Duden confirm the regional sense.
 - Overlap positions 1–480, 96 distinct recorded sense pairs / 192 directions / 903 remaining candidates.
 - Search misses actual listed inflections in 9 fixtures, not missing from data. 180 current filter parity checks pass.
+
+## Дополнение 16
+- Goethe pages A1 76–155, accumulated 144 exact headword/page and 11 form/phrase evidence (optional notation or example). Position 128 sich ausziehen: optional marker, printed example transitive, independent sense pending.
+- Independent recorded fields A1 13–22: ten additional card entries, 14 total usage variants. Two Bank homonyms independently verified; source links, restricted sense and example checks in independent-A1-fields.tsv. Opa uses PONS indexed entry; Moment reverse PONS; A2 degree source of bisschen pending. Exercise certification not done.
+- Overlap 481–560: 23 additional pairs of recorded distinct senses, 119 total, 238 directions, 880 candidates.

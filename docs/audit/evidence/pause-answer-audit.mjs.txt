@@ -1,0 +1,17 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync('../audit-baseline/'+p,'utf8'),s=read('index.html'),catalog=JSON.parse(readFileSync('catalog.json','utf8'));
+const a=s.indexOf('const exerciseRegistry='),b=s.indexOf('function startSession('),c=s.indexOf('function norm(s)'),d=s.indexOf('function checkTyped()'),l=s.indexOf('function reviewedCatalogLevel('),m=s.indexOf('function refreshPendingVerbQuestions('),n=s.indexOf('function resumeLearning(i)',m),u=s.indexOf('function learningInstruction('),v=s.indexOf('function lexicalControls(',u),i=s.indexOf('function adaptiveMode('),j=s.indexOf('function exerciseMode(',i);
+const code=s.slice(u,v)+'\n'+s.slice(a,b)+'\n'+s.slice(c,d)+'\n'+s.slice(l,s.indexOf('\n  }',l)+4)+'\n'+s.slice(m,n)+'\n'+s.slice(i,j);
+
+const take=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length));
+const run=new Function('catalog','reviewedThematicSets','bank',code+'\n'+take('function checkTyped()','function skipQuestion()')+take('function releaseSessionView()','\n')+take('function resumeLearning(i)','function unifiedLearningSets')+String.raw`
+const uiText=(a,b)=>a;const pool=prepareLexicalPool(catalog.filter(reviewedLexeme));contextTrainingRows=bank;
+const allWords=()=>catalog;const w=pool.find(x=>x.id==='c0'),word=id=>pool.find(x=>x.id===id);
+const window={integraticumAuthReady:true},data={lang:'ru',learningSessions:[],history:[],records:{}};
+let session={learningId:'s',index:0,queue:[{id:w.id,exercise:'typing',tries:0}],results:[],correct:0},answer=w.de,feedback=null,revealed=false,learningSetup=false,page='session';
+const save=()=>{},render=()=>{},go=p=>page=p,confirm=()=>true,showNotice=()=>{};
+const snapshot=()=>({page,answer,feedback,index:session?.index??null,saved:data.learningSessions[0]||null,history:data.history.length});
+checkTyped();const checked=snapshot();pauseSession();const paused=snapshot();resumeLearning(0);const resumed=snapshot();
+return {scope:'production classifier, checkTyped, pause, snapshot, and resume; UI and save stubbed; refresh routines actual; no actual account',checked,paused,resumed};
+`);
+console.log(JSON.stringify(run(catalog,[],[]),null,2));

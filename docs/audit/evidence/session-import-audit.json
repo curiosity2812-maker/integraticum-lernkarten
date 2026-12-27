@@ -1,0 +1,188 @@
+{
+  "scope": "actual source logic; local synthetic data; UI/storage/cloud transport stubbed; no real account or network",
+  "workspace": {
+    "equalIndex": {
+      "a": {
+        "learningId": "s",
+        "queue": [
+          {
+            "id": "a",
+            "tries": 0
+          },
+          {
+            "id": "b",
+            "tries": 0
+          },
+          {
+            "id": "c",
+            "tries": 0
+          }
+        ],
+        "index": 1,
+        "results": [
+          {
+            "id": "a",
+            "ok": true
+          }
+        ],
+        "correct": 1
+      },
+      "b": {
+        "learningId": "s",
+        "queue": [
+          {
+            "id": "a",
+            "tries": 0
+          },
+          {
+            "id": "b",
+            "tries": 0
+          },
+          {
+            "id": "c",
+            "tries": 0
+          },
+          {
+            "id": "a",
+            "tries": 1
+          }
+        ],
+        "index": 1,
+        "results": [
+          {
+            "id": "a",
+            "ok": false
+          }
+        ],
+        "correct": 0
+      },
+      "copyA": false,
+      "copyB": false
+    },
+    "stale": {
+      "afterSnapshot": {
+        "saved": 2,
+        "active": 0
+      },
+      "localSaved": 1,
+      "pendingBase": 2,
+      "chosen": {
+        "learningId": "s",
+        "queue": [
+          {
+            "id": "a",
+            "tries": 0
+          },
+          {
+            "id": "b",
+            "tries": 0
+          },
+          {
+            "id": "c",
+            "tries": 0
+          }
+        ],
+        "index": 1,
+        "results": [
+          {
+            "id": "a",
+            "ok": true
+          }
+        ],
+        "correct": 1
+      },
+      "copy": false
+    }
+  },
+  "importer": {
+    "good": {
+      "notices": [],
+      "saved": [
+        {
+          "uid": "A",
+          "value": {
+            "version": 2,
+            "sets": [],
+            "custom": [],
+            "records": {},
+            "history": [],
+            "learningSessions": []
+          }
+        }
+      ],
+      "summary": {
+        "studied": 0,
+        "mastered": 0,
+        "accuracy": null,
+        "pending": null
+      }
+    },
+    "badSessions": {
+      "notices": [
+        {
+          "msg": "Файл не подходит для версии 0.2. Импорт не выполнен.",
+          "type": "error"
+        }
+      ],
+      "saved": [
+        {
+          "uid": "A",
+          "value": {
+            "version": 2,
+            "sets": [],
+            "custom": [],
+            "records": {},
+            "history": [],
+            "learningSessions": {}
+          }
+        }
+      ],
+      "summary": null
+    },
+    "badHistory": {
+      "notices": [
+        {
+          "msg": "Файл не подходит для версии 0.2. Импорт не выполнен.",
+          "type": "error"
+        }
+      ],
+      "saved": [
+        {
+          "uid": "A",
+          "value": {
+            "version": 2,
+            "sets": [],
+            "custom": [],
+            "records": {},
+            "history": [
+              null
+            ],
+            "learningSessions": []
+          }
+        }
+      ],
+      "summary": null
+    },
+    "switched": {
+      "saved": [
+        {
+          "uid": "B",
+          "value": {
+            "version": 2,
+            "sets": [
+              {
+                "id": "a",
+                "name": "A"
+              }
+            ],
+            "custom": [],
+            "records": {},
+            "history": [],
+            "learningSessions": []
+          }
+        }
+      ],
+      "notices": []
+    }
+  }
+}

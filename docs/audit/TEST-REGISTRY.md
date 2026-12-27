@@ -1,4 +1,4 @@
-# Реестр проверок — контрольная точка 15
+# Реестр проверок — контрольная точка 16
 Исходный main 00ba891934159b52a87b308033959e4d21a04618. Все проверки локальные, синтетические, если прямо не указано иное. Никаких изменений исходника, базы или сайта в этой точке.
  
 | Проверка | Результат | Ограничение |
@@ -88,3 +88,9 @@
 - Actual dictionaryResults: 180 seeded filter/query parity checks vs independent direct linear predicate of current contract, 0 mismatches; 9 real inflected queries miss targets and 9 lemma controls pass. Query scope gap, may be requirement candidate.
 - Actual classifier c2: Schrank correct, Kasten meaning error; independently supported regional counterpart at Duden cited by own hint. Source evidence in independent-A1-fields.tsv (12 core fields plus 8 usage variants), 75 Goethe headword/phrase/form rows.
 - Actual GitHub five historical patches reviewed; record commit SHA and patch in evidence/history-review-audit.json. No full historical diff pass claimed. Browser binary still absent, no production account touched.
+
+## Дополнение 16
+- Actual workspaceResolve/syncWorkspace/workspaceCapture/persistLearning on synthetic snapshot: equal-index divergent retry discarded without copy; remote index 2 followed by stale active index 1 produces pending base 2, resolver selects 1. Mocked transport, no Firestore writes.
+- Actual importData/homeLearningSummary: valid backup control; bad learningSessions and null history entry each reach save, then error notice. Synthetic deferred file read and account context switch: save invoked in B for backup initiated in A. Actual account/cloud integration still pending.
+- Actual classifier/checkTyped/pauseSession/resumeLearning: valid die Wohnung shown correct, pause/resume resets feedback+answer before nextQuestion. Not committed history loss.
+- Goethe 80 more page/headword checks, 10 more independent recorded fields; overlap 80 more pairs primary screened. All source files untouched.
